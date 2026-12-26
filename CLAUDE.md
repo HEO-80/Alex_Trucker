@@ -89,6 +89,7 @@ Incluye también el aviso de licencia de Godot, accesible desde esa pantalla. Lo
 
 - `export_presets.cfg` tiene el preajuste Web, sin hilos para que funcione en itch.io y en móviles.
 - Exportar: `godot --headless --path . --export-release Web build/web/index.html` y comprimir el contenido de `build/web` en un zip con `index.html` en la raíz. `build/` no se sube.
+- Los canales de sonido van en `default_bus_layout.tres`. Creados desde código, la versión web se queda muda.
 - `experimental_virtual_keyboard` tiene que seguir activado: sin él no sale el teclado del móvil para escribir el nombre.
 
 ## Estructura

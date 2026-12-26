@@ -17,12 +17,10 @@ var _baja: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	# Un canal aparte para bajar la música en los diálogos sin tocar su volumen
+	# Los canales están en default_bus_layout.tres: si se crean aquí, en la web no suena nada.
+	# "dialogo" es aparte para bajar la música al hablar sin tocar su volumen.
 	for canal: String in CANALES + ["dialogo"]:
-		AudioServer.add_bus()
-		_bus[canal] = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(_bus[canal], canal)
-	AudioServer.set_bus_send(_bus.dialogo, "musica")
+		_bus[canal] = AudioServer.get_bus_index(canal)
 	for canal in CANALES:
 		_aplicar(canal)
 
