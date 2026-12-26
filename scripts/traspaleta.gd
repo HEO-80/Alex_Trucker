@@ -1,0 +1,295 @@
+class_name Traspaleta
+extends Node2D
+## Alex con un vehículo: movimiento con inercia, horquilla y equilibrio.
+## La posición es el centro de la máquina en el suelo. El nivel (almacen.gd)
+## dice qué sitios están libres.
+
+signal carga_caida(palet: Palet, cajas_rotas: int)
+
+const CUERPO := Vector2(44, 26)
+const PIES := Vector2(24, 14)
+const ALTO_ALEX := 108.0
+const ALZADO := 9.0
+
+var tipo: TipoVehiculo
+var nivel: Node  ## Tiene cabe(), palet_en(), donde_soltar(), factor_suelo(), bache_en()...
+var vel := Vector2.ZERO
+var dir := Vector2i.RIGHT
+var palet: Palet
+var equilibrio := 0.0
+
+var _maquina := Sprite2D.new()
+var _alex := Sprite2D.new()
+var _fotogramas := {}
+var _lado_alex := 1
+var _paso := 0.0
+var _alzado := 0.0
+var _desvio_palet := Vector2.ZERO  # el palet llega a su sitio con suavidad
+var _desvio := Vector2.ZERO  # y la máquina también, si al girar se aparta
+var _bache_actual := -1
+var _ignorados: Array[Palet] = []  # el palet que lleva y los que acaba de soltar
+
+
+func _ready() -> void:
+	y_sort_enabled = true
+	for s: Sprite2D in [_maquina, _alex]:
+		s.centered = false
+		s.scale = Palet.MEDIA_ESCALA
+		add_child(s)
+	for vista in ["lado", "arriba", "abajo"]:
+		var lista: Array[Texture2D] = []
+		for n in range(1, 5):
+			var ruta := "res://assets/sprites/alex_%s_%d.png" % [vista, n]
+			if ResourceLoader.exists(ruta):
+				lista.append(load(ruta))
+		_fotogramas[vista] = lista
+	_dibujar()
+
+
+## Un paso de juego. `entrada`: dirección de 0 a 1. `inclinar`: de -1 a 1.
+func mover(entrada: Vector2, inclinar: float, delta: float) -> void:
+	_revisar_ignorados()
+	_girar(entrada)
+	var vmax := tipo.velocidad * (palet.tipo.velocidad if palet else 1.0)
+	var suelo: float = nivel.factor_suelo(_punto_apoyo())
+	if suelo < 1.0 and vel.length() > vmax * suelo:
+		_empujar(-vel * 0.6)
+		vel = vel.normalized() * vmax * suelo
+	var objetivo := entrada.limit_length() * vmax * suelo
+	var antes := vel
+	var frena := objetivo.length() < vel.length() or objetivo.dot(vel) < 0
+	vel = vel.move_toward(objetivo, (tipo.frenada if frena else tipo.aceleracion) * delta)
+	_empujar(vel - antes)
+
+	var paso: Vector2 = vel * delta
+	paso.x += nivel.ayuda(self, entrada) * delta
+	_avanzar(Vector2(paso.x, 0))
+	_avanzar(Vector2(0, paso.y))
+	_revisar_bache()
+
+	if palet:
+		equilibrio = move_toward(equilibrio, 0.0, Ajustes.RECUPERACION * delta)
+		equilibrio += inclinar * Ajustes.INCLINAR * delta
+		if absf(equilibrio) >= 100.0:
+			_volcar()
+	_animar(delta)
+
+
+func punto_horquilla(d := dir) -> Vector2:
+	return position + tipo.punto_palet(d)
+
+
+func _punto_apoyo() -> Vector2:
+	return palet.position if palet else position
+
+
+## Cambio de velocidad -> desequilibrio. La carga se va al lado contrario.
+func _empujar(cambio: Vector2) -> void:
+	if palet:
+		_desequilibrar(-(cambio.x + cambio.y * Ajustes.EMPUJE_VERTICAL) * Ajustes.EMPUJE)
+
+
+## Todo lo que mueve la carga pasa por aquí: tipo de palet y habilidad de Alex.
+func _desequilibrar(cantidad: float) -> void:
+	if palet:
+		var habilidad: float = Guardado.leer("habilidad")
+		equilibrio += cantidad * palet.tipo.inestabilidad * habilidad
+
+
+func _girar(entrada: Vector2) -> void:
+	if entrada.length() < 0.2:
+		return
+	# El eje actual tiene ventaja, para que en diagonal no cambie sin parar
+	var ventaja := Vector2(1.25, 1.0) if dir.x != 0 else Vector2(1.0, 1.25)
+	var nueva := Vector2i(0, int(signf(entrada.y)))
+	if absf(entrada.x) * ventaja.x > absf(entrada.y) * ventaja.y:
+		nueva = Vector2i(int(signf(entrada.x)), 0)
+	if nueva == dir:
+		return
+	# Dentro del camión, atrás es marcha atrás
+	if nueva == -dir and nivel.en_camion(self):
+		return
+	if _ignorados.any(func(p: Palet) -> bool: return p != palet):
+		return
+	var sitio := _sitio_para_girar(nueva)
+	if sitio == Vector2.INF:
+		return
+	var antes := punto_horquilla()
+	_desvio += position - sitio
+	position = sitio
+	dir = nueva
+	if palet:
+		_desvio_palet = antes - punto_horquilla()
+		_desequilibrar(Ajustes.EMPUJE_GIRO * vel.length() / tipo.velocidad * (dir.x if dir.x != 0 else -dir.y))
+	_dibujar()
+
+
+## Dónde queda la máquina al girar, o Vector2.INF si no puede.
+func _sitio_para_girar(nueva: Vector2i) -> Vector2:
+	return position if _cabe_en(position, nueva) else Vector2.INF
+
+
+## Si la máquina o Alex pisan una zona del suelo.
+func pisa(zona: Rect2) -> bool:
+	return _huellas(position, dir).any(func(r: Rect2) -> bool: return r.grow(8).intersects(zona))
+
+
+func _cabe_en(pos: Vector2, d: Vector2i) -> bool:
+	for r in _huellas(pos, d):
+		if not nivel.cabe(r, _ignorados):
+			return false
+	if palet:
+		var centro := pos + tipo.punto_palet(d)
+		var h := Palet.HUELLA * float(nivel.escala_en(centro))
+		return nivel.cabe(Rect2(centro - h / 2, h), _ignorados)
+	return true
+
+
+## Lo que ocupan en el suelo la máquina y Alex.
+func _huellas(pos: Vector2, d: Vector2i) -> Array[Rect2]:
+	# De lado, el palet llega más cerca del centro de la máquina
+	var centro := pos - Vector2(14.0 * d.x, 0)
+	return [Rect2(centro - CUERPO / 2, CUERPO), Rect2(pos + tipo.punto_alex(d) - PIES / 2, PIES)]
+
+
+## Un palet recién soltado puede tocar la máquina al encajar en su casilla.
+## No la bloquea mientras se separa, pero no deja acercarse más.
+func _revisar_ignorados() -> void:
+	_ignorados = _ignorados.filter(func(p: Palet) -> bool:
+		return p == palet or (is_instance_valid(p) and _huellas(position, dir).any(
+			func(r: Rect2) -> bool: return r.intersects(p.huella()))))
+
+
+func _se_acerca_a_ignorado(paso: Vector2) -> bool:
+	return _ignorados.any(func(p: Palet) -> bool:
+		return p != palet and paso.dot(p.position - position) > 0)
+
+
+func _avanzar(paso: Vector2) -> void:
+	if paso == Vector2.ZERO:
+		return
+	if _cabe_en(position + paso, dir) and not _se_acerca_a_ignorado(paso):
+		position += paso
+		return
+	# Choque: se para en seco ese eje
+	var golpe := vel * paso.abs().normalized()
+	if golpe.length() > 25.0:
+		_empujar(-golpe)
+		_desequilibrar(signf(golpe.x + golpe.y) * golpe.length() * Ajustes.EMPUJE_CHOQUE)
+	vel -= golpe
+
+
+func _revisar_bache() -> void:
+	var bache: int = nivel.bache_en(_punto_apoyo())
+	if bache != _bache_actual and bache >= 0 and vel.length() > Ajustes.VELOCIDAD_BACHE:
+		var lado := signf(equilibrio) if absf(equilibrio) > 1.0 else -signf(vel.x + vel.y)
+		_desequilibrar(lado * Ajustes.EMPUJE_BACHE * vel.length() / tipo.velocidad)
+	_bache_actual = bache
+
+
+## Sube o baja la horquilla: coge el palet que tenga debajo o suelta el que lleva.
+func usar_horquilla() -> void:
+	if palet == null:
+		var p: Palet = nivel.palet_en(punto_horquilla())
+		if p == null:
+			_alzado = ALZADO  # sube y vuelve a bajar en vacío
+			return
+		palet = p
+		_ignorados.append(p)
+		# Si centrado en la horquilla no cabe, la máquina se arrima al palet
+		if not _cabe_en(position, dir):
+			var arrimada := p.position - tipo.punto_palet(dir)
+			if not _cabe_en(arrimada, dir):
+				palet = null
+				_ignorados.erase(p)
+				_alzado = ALZADO
+				return
+			position = arrimada
+		palet.casilla = Vector2i(-1, -1)
+		_desvio_palet = palet.position - punto_horquilla()
+		equilibrio = 0.0
+		nivel.palet_cogido(palet)
+		return
+	if not nivel.puede_soltar(palet):
+		return
+	var suelto := palet
+	palet = null
+	suelto.tambalear(0)
+	suelto.levantar(0)
+	equilibrio = 0.0
+	_desvio_palet = Vector2.ZERO
+	nivel.palet_soltado(suelto)
+
+
+func _volcar() -> void:
+	var caido := palet
+	palet = null
+	_ignorados.erase(caido)
+	caido.levantar(0)
+	var rotas := caido.volcar(signf(equilibrio))
+	equilibrio = 0.0
+	carga_caida.emit(caido, rotas)
+
+
+func _altura_horquilla() -> float:
+	return ALZADO if palet else 0.0
+
+
+func _velocidad_horquilla() -> float:
+	return 50.0
+
+
+func _animar(delta: float) -> void:
+	_alzado = move_toward(_alzado, _altura_horquilla(), _velocidad_horquilla() * delta)
+	_desvio = _desvio.move_toward(Vector2.ZERO, 260.0 * delta)
+	_paso += vel.length() * delta
+	if palet:
+		_desvio_palet = _desvio_palet.move_toward(Vector2.ZERO, 620.0 * delta)
+		palet.position = punto_horquilla() + _desvio_palet
+		palet.scale = Vector2.ONE * float(nivel.escala_en(palet.position))
+		palet.levantar(_alzado)
+		palet.tambalear(equilibrio)
+	_dibujar()
+
+
+func _dibujar() -> void:
+	var vista := "lado"
+	var ancla := tipo.ancla_lado
+	_maquina.texture = tipo.textura_lado
+	if dir.y != 0:
+		vista = "arriba" if dir.y < 0 else "abajo"
+		ancla = tipo.ancla_arriba if dir.y < 0 else tipo.ancla_abajo
+		_maquina.texture = tipo.textura_arriba if dir.y < 0 else tipo.textura_abajo
+	else:
+		_lado_alex = dir.x
+	_maquina.flip_h = dir.x < 0
+	if dir.x < 0:
+		ancla.x = _maquina.texture.get_width() * 0.5 - ancla.x
+	_maquina.offset = -ancla * 2.0
+
+	# Alex. Si faltan sus dibujos de espaldas o de frente, se usa el de lado.
+	var fotos: Array = _fotogramas[vista]
+	var pies := tipo.punto_alex(dir)
+	var refleja := false
+	if fotos.is_empty():
+		fotos = _fotogramas["lado"]
+		pies.x -= 22.0 * _lado_alex  # las manos, sobre el mango
+		vista = "lado"
+	var tiempo := int(_paso / 24.0)
+	var foto: Texture2D
+	if vista == "lado":
+		foto = fotos[tiempo % fotos.size()]
+		refleja = _lado_alex < 0
+	else:  # 1, 2, 1 reflejada, 2
+		foto = fotos[(tiempo % 2) % fotos.size()]
+		refleja = tiempo % 4 == 2
+	_alex.texture = foto
+	_alex.flip_h = refleja
+	_alex.position = pies
+	# Con un solo dibujo, un leve balanceo al andar
+	var bote := 1.5 * absf(sin(_paso / 24.0 * PI)) if fotos.size() == 1 else 0.0
+	_alex.offset = Vector2(-foto.get_width() / 2.0, -(6 + ALTO_ALEX + bote) * 2.0)
+
+
+func parte_mas_alta() -> float:
+	return palet.position.y - palet.alto_carga() * palet.scale.y - _alzado

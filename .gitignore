@@ -1,0 +1,6 @@
+.godot/
+build/
+
+# Originales de música y sonidos: el juego lleva los suyos en assets/audio
+music/
+sounds/

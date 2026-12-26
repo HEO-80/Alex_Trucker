@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TipoVehiculo" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/tipo_vehiculo.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/traspaleta_lado.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/traspaleta_arriba.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/traspaleta_abajo.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"traspaleta"
+nombre = "Traspaleta"
+velocidad = 215.0
+aceleracion = 420.0
+frenada = 520.0
+textura_lado = ExtResource("2")
+textura_arriba = ExtResource("3")
+textura_abajo = ExtResource("4")
+ancla_lado = Vector2(35, 70)
+ancla_arriba = Vector2(25.5, 78)
+ancla_abajo = Vector2(25.5, 65)
+palet_lado = Vector2(48, 2)
+palet_arriba = Vector2(0, -50)
+palet_abajo = Vector2(0, 45)
+alex_lado = Vector2(-51, -1)
+alex_arriba = Vector2(0, 50)
+alex_abajo = Vector2(0, -27)

@@ -1,0 +1,581 @@
+class_name Almacen
+extends Node2D
+## Base del almacén: escenario, controles, marcadores, tiempo y paneles.
+## Coordenadas: 1280x720. pantalla_1.gd pone los palets, la máquina y las reglas.
+
+enum Estado { JUGANDO, PAUSA, FIN }
+
+# Límites del suelo por el que se puede andar
+const SUELO := Rect2(62, 232, 1156, 458)
+# Hueco que ocupa el camión con las puertas abiertas
+const CAMION := Rect2(458, -60, 364, 362)
+const RADIO_SUELO := Vector2(46, 24)
+
+var estado := Estado.JUGANDO
+var tiempo := 0.0
+var cajas_rotas := 0
+var palets: Array[Palet] = []
+var traspaleta: Traspaleta  ## La máquina que se maneja: la traspaleta o el toro
+
+# Lo que rellena cada prueba antes de llamar a _montar()
+var tiempo_total := 0.0
+var tipos: Array[TipoPalet] = []
+var sitios: Array[Vector2] = []  ## Dónde sale cada palet
+var baches: Array[Vector2] = []
+var huecos: Array[Vector2] = []
+var objetos: Array = []  ## [imagen, centro del suelo, huella que bloquea el paso]
+
+var _solidos: Array[Rect2] = []
+var _toques := {}  # dedo -> "mover" | "inclinar" | "horquilla"
+var _inicio_mover := Vector2.ZERO
+var _inicio_inclinar := 0.0
+var _arrastre := Vector2.ZERO
+var _inclinar_tactil := 0.0
+
+var _mundo: Node2D
+var _casilla: Polygon2D
+var _medidor: Medidor
+var _interfaz: Control
+var _panel: Control
+var _titulo: Control
+var _pista: Label  ## Lo que toca hacer ahora
+var _flecha := Sprite2D.new()  ## Señala dónde
+var _c_tiempo: Contador
+var _c_puntos: Contador
+var _c_dinero: Contador
+var _c_palets: Contador
+var _c_rotas: Contador
+var _c_caidas: Contador  ## Palets caídos en este pedido
+var _txt_estado: Label
+var _btn_pausa: Button
+var _btn_horquilla: Control
+var _btn_inclinar: Control
+
+
+func _montar() -> void:
+	tiempo = tiempo_total
+	Sonido.tocar("almacen")
+	_montar_almacen()
+	_montar_interfaz()
+	_actualizar_marcadores()
+	_guiar()
+	if Ayuda.toca("%s%d" % [Guardado.leer("fase"), Guardado.leer("pedido")]):
+		_ver_controles("EMPEZAR")
+
+
+# --- Lo que decide cada prueba -----------------------------------------------
+
+func palets_cargados() -> int:
+	return palets.filter(func(p: Palet): return p.casilla.x >= 0).size()
+
+
+func puntos() -> int:
+	return 0
+
+
+## Lo que se dibuja en el suelo, debajo de los objetos.
+func _pintar_suelo() -> void:
+	pass
+
+
+func _maquina() -> Traspaleta:
+	return null
+
+
+## Si la zona del camión deja pasar este rectángulo.
+func _cabe_en_camion(_r: Rect2) -> bool:
+	return false
+
+
+func en_camion(_t: Traspaleta) -> bool:
+	return false
+
+
+func escala_en(_p: Vector2) -> float:
+	return 1.0
+
+
+## Empujón lateral suave para encarar un sitio, en px/s.
+func ayuda(_t: Traspaleta, _entrada: Vector2) -> float:
+	return 0.0
+
+
+func puede_soltar(_p: Palet) -> bool:
+	return true
+
+
+func palet_soltado(_p: Palet) -> void:
+	_actualizar_marcadores()
+
+
+func _marcar_casilla() -> void:
+	pass
+
+
+func _ganar() -> void:
+	pass
+
+
+## Lo que toca hacer: [texto, sitio que señala la flecha].
+func _que_toca() -> Array:
+	return ["", Vector2.ZERO]
+
+
+## Título y objetivo de la prueba, para la pantalla de controles.
+func _objetivo() -> Array[String]:
+	return ["", ""]
+
+
+# --- Escenario ---------------------------------------------------------------
+
+func _montar_almacen() -> void:
+	# El fondo se prolonga por los bordes en pantallas más anchas o más altas
+	var fondo := Polygon2D.new()
+	fondo.texture = load("res://assets/fondos/muelle.png")
+	var escala := 1280.0 / fondo.texture.get_width()
+	var esquinas := PackedVector2Array([Vector2(-600, -500), Vector2(1880, -500), Vector2(1880, 1220), Vector2(-600, 1220)])
+	fondo.polygon = esquinas
+	var uv := PackedVector2Array()
+	for p in esquinas:
+		uv.append((p + Vector2(0, 6)) / escala)
+	fondo.uv = uv
+	add_child(fondo)
+
+	_texto_suelo("MUELLE 3", Vector2(320, 296))
+	_texto_suelo("ZONA DE CARGA", Vector2(972, 296))
+	_pintar_suelo()
+
+	var tex_camion: Texture2D = load("res://assets/sprites/camion.png")
+	var camion := _sprite(tex_camion, Vector2(458, -47))
+	camion.centered = false
+	add_child(camion)
+	for i in baches:
+		add_child(_sprite(load("res://assets/sprites/bache.png"), i))
+	for i in huecos:
+		add_child(_sprite(load("res://assets/sprites/hueco.png"), i))
+
+	_casilla = Polygon2D.new()
+	add_child(_casilla)
+
+	_mundo = Node2D.new()
+	_mundo.y_sort_enabled = true
+	add_child(_mundo)
+
+	# El marco de arriba del camión tapa lo que hay dentro
+	var marco := AtlasTexture.new()
+	marco.atlas = tex_camion
+	marco.region = Rect2(0, 0, tex_camion.get_width(), 263)
+	var techo := _sprite(marco, Vector2(458, -47))
+	techo.centered = false
+	techo.z_index = 10
+	add_child(techo)
+
+	for o in objetos:
+		var huella: Vector2 = o[2]
+		var s := _sprite(load("res://assets/sprites/%s.png" % o[0]), o[1])
+		s.offset.y = -s.texture.get_height() / 2.0 + huella.y  # apoyado en el suelo
+		_mundo.add_child(s)
+		_solidos.append(Rect2(o[1] - huella / 2, huella))
+
+	for i in tipos.size():
+		_poner_palet(tipos[i], sitios[i])
+	traspaleta = _maquina()
+	traspaleta.nivel = self
+	traspaleta.carga_caida.connect(_al_caer_carga)
+	_mundo.add_child(traspaleta)
+
+	_medidor = Medidor.new()
+	_medidor.visible = false
+	add_child(_medidor)
+
+	_flecha.texture = load("res://assets/sprites/flecha_ruta.png")
+	_flecha.scale = Palet.MEDIA_ESCALA
+	_flecha.rotation = PI / 2
+	_flecha.z_index = 20
+	add_child(_flecha)
+
+	var camara := Camera2D.new()
+	camara.position = Vector2(640, 360)
+	add_child(camara)
+
+
+func _sprite(tex: Texture2D, pos: Vector2) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.scale = Palet.MEDIA_ESCALA
+	s.position = pos
+	return s
+
+
+func _texto_suelo(contenido: String, centro: Vector2) -> void:
+	var t := Label.new()
+	t.text = contenido
+	t.add_theme_font_override("font", Ui.fuente())
+	t.add_theme_font_size_override("font_size", 22)
+	t.add_theme_color_override("font_color", Color("d9a934", 0.9))
+	t.size = Vector2(240, 30)
+	t.position = centro - t.size / 2
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(t)
+
+
+func _poner_palet(tipo: TipoPalet, pos: Vector2) -> void:
+	var p := Palet.crear(tipo, pos)
+	palets.append(p)
+	_mundo.add_child(p)
+
+
+# --- Lo que la máquina pregunta al nivel --------------------------------------
+
+func cabe(r: Rect2, ignorar: Array[Palet]) -> bool:
+	if r.intersects(CAMION):
+		if not _cabe_en_camion(r):
+			return false
+	elif not SUELO.encloses(r):
+		return false
+	for s in _solidos:
+		if s.intersects(r):
+			return false
+	for p in palets:
+		if p not in ignorar and p.huella().grow(-3).intersects(r):
+			return false
+	return true
+
+
+func factor_suelo(p: Vector2) -> float:
+	for h in huecos:
+		if _pisa(p, h):
+			return Ajustes.VELOCIDAD_HUECO
+	return 1.0
+
+
+func bache_en(p: Vector2) -> int:
+	for i in baches.size():
+		if _pisa(p, baches[i]):
+			return i
+	return -1
+
+
+func _pisa(p: Vector2, centro: Vector2) -> bool:
+	return ((p - centro) / RADIO_SUELO).length() < 1.0
+
+
+func palet_en(punto: Vector2) -> Palet:
+	var mejor: Palet = null
+	for p in palets:
+		var d := (p.position - punto).abs()
+		if d.x < 30 and d.y < 26 and (mejor == null or d.length() < (mejor.position - punto).length()):
+			mejor = p
+	return mejor
+
+
+func palet_cogido(_p: Palet) -> void:
+	_actualizar_marcadores()
+
+
+# --- Partida -----------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if estado != Estado.JUGANDO:
+		return
+	var entrada := Input.get_vector("izquierda", "derecha", "arriba", "abajo") + _arrastre
+	var inclinar := Input.get_axis("inclinar_izquierda", "inclinar_derecha") + _inclinar_tactil
+	traspaleta.mover(entrada.limit_length(), clampf(inclinar, -1, 1), delta)
+	_marcar_casilla()
+	if traspaleta.palet:
+		_medidor.mostrar(traspaleta.equilibrio, Vector2(traspaleta.palet.position.x, maxf(traspaleta.parte_mas_alta() - 22, 110)))
+	else:
+		_medidor.visible = false
+	tiempo = maxf(tiempo - delta, 0)
+	_actualizar_marcadores()
+	_guiar()
+	if tiempo <= 0:
+		_perder()
+
+
+## Dice qué hacer ahora y lo señala. Si la carga se inclina, eso va primero.
+func _guiar() -> void:
+	var toca := _que_toca()
+	var e := traspaleta.equilibrio
+	var peligro := traspaleta.palet != null and absf(e) >= Ajustes.EQUILIBRIO_CUIDADO
+	_pista.text = toca[0]
+	if peligro and Ui.tactil:
+		_pista.text = "¡SE INCLINA! DESLIZA INCLINAR A LA " + ("IZQUIERDA" if e > 0 else "DERECHA")
+	elif peligro:
+		_pista.text = "¡SE INCLINA! MANTÉN PULSADA LA " + ("Q" if e > 0 else "E")
+	_pista.add_theme_color_override("font_color", Ui.ROJO if peligro else Ui.AMARILLO)
+	_flecha.visible = toca[1] != Vector2.ZERO
+	_flecha.position = toca[1] + Vector2(0, 8 * sin(Time.get_ticks_msec() / 160.0))
+
+
+## "PULSA ESPACIO..." o "TOCA SUBIR / BAJAR...".
+func _con_horquilla(para: String) -> String:
+	return ("TOCA SUBIR / BAJAR " if Ui.tactil else "PULSA ESPACIO ") + para
+
+
+func _al_caer_carga(p: Palet, rotas: int) -> void:
+	cajas_rotas += rotas
+	Sonido.sonar("cajas_rotas")
+	palets.erase(p)
+	_reponer.call_deferred(p.tipo, p.origen)
+
+
+## Sale otro palet igual en su sitio o en uno de reserva, cuando esté despejado.
+func _reponer(tipo: TipoPalet, pos: Vector2) -> void:
+	await get_tree().create_timer(1.0).timeout
+	while true:
+		for sitio in sitios_para_reponer(pos):
+			var zona := Rect2(sitio - Palet.HUELLA / 2, Palet.HUELLA).grow(6)
+			if cabe(zona, []) and not traspaleta.pisa(zona):
+				_poner_palet(tipo, sitio)
+				return
+		await get_tree().create_timer(0.3).timeout
+
+
+func sitios_para_reponer(origen: Vector2) -> Array[Vector2]:
+	return [origen]
+
+
+func _ensenar_cobro(titulo: String, c: Dictionary, botones: Array) -> void:
+	_panel = Ui.cobro(_interfaz, titulo, c, botones)
+	_c_dinero.contar(c.dinero_antes, c.dinero, Ui.euros)
+
+
+func _perder() -> void:
+	estado = Estado.FIN
+	Partida.anotar(0, cajas_rotas)
+	_fin_de_partida()
+	_panel = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], [["REINTENTAR", _repetir], ["MENÚ", _ir_al_menu]])
+
+
+func _fin_de_partida() -> void:
+	_soltar_dedos()
+	_casilla.visible = false
+	_medidor.visible = false
+	_flecha.visible = false
+	for c: Control in [_titulo, _btn_pausa, _btn_horquilla, _btn_inclinar]:
+		c.visible = false
+
+
+func _pausar() -> void:
+	if estado == Estado.JUGANDO:
+		estado = Estado.PAUSA
+		_soltar_dedos()
+		_panel = Ui.cuadro(_interfaz, "PAUSA", [], [["CONTINUAR", _continuar], ["CONTROLES", _ver_controles], ["MENÚ", _ir_al_menu]])
+	elif estado == Estado.PAUSA:
+		_continuar()
+
+
+func _ver_controles(texto_boton := "CONTINUAR") -> void:
+	estado = Estado.PAUSA
+	if is_instance_valid(_panel):
+		_panel.queue_free()
+	var o := _objetivo()
+	_panel = Ayuda.mostrar(_interfaz, o[0], o[1], Ayuda.controles_almacen(), texto_boton, _continuar)
+
+
+func _continuar() -> void:
+	_panel.queue_free()
+	estado = Estado.JUGANDO
+
+
+func _repetir() -> void:
+	get_tree().reload_current_scene()
+
+
+func _ir_al_menu() -> void:
+	get_tree().change_scene_to_file("res://escenas/menu.tscn")
+
+
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_APPLICATION_PAUSED and estado == Estado.JUGANDO:
+		_pausar()
+
+
+# --- Controles ---------------------------------------------------------------
+
+func _input(evento: InputEvent) -> void:
+	if evento.is_action_pressed("pausa"):
+		_pausar()
+	if estado != Estado.JUGANDO:
+		return
+	if evento.is_action_pressed("horquilla"):
+		traspaleta.usar_horquilla()
+	elif evento is InputEventScreenTouch:
+		if evento.pressed:
+			_poner_dedo(evento.index, evento.position)
+		else:
+			_quitar_dedo(evento.index)
+	elif evento is InputEventScreenDrag:
+		match _toques.get(evento.index, ""):
+			"mover":
+				var d: Vector2 = evento.position - _inicio_mover
+				_arrastre = Vector2.ZERO if d.length() < Ajustes.ARRASTRE_MINIMO else (d / Ajustes.ARRASTRE_MAXIMO).limit_length()
+			"inclinar":
+				_inclinar_tactil = clampf((evento.position.x - _inicio_inclinar) / Ajustes.ARRASTRE_INCLINAR, -1, 1)
+
+
+func _poner_dedo(dedo: int, pos: Vector2) -> void:
+	if _btn_pausa.get_global_rect().has_point(pos):
+		return
+	if _btn_horquilla.get_global_rect().has_point(pos):
+		_toques[dedo] = "horquilla"
+		_btn_horquilla.modulate = Color(0.72, 0.72, 0.72)
+		traspaleta.usar_horquilla()
+	elif _btn_inclinar.get_global_rect().has_point(pos):
+		_toques[dedo] = "inclinar"
+		_btn_inclinar.modulate = Color(0.72, 0.72, 0.72)
+		_inicio_inclinar = pos.x
+	elif not _toques.values().has("mover"):
+		_toques[dedo] = "mover"
+		_inicio_mover = pos
+
+
+func _quitar_dedo(dedo: int) -> void:
+	match _toques.get(dedo, ""):
+		"mover":
+			_arrastre = Vector2.ZERO
+		"inclinar":
+			_inclinar_tactil = 0.0
+			_btn_inclinar.modulate = Color.WHITE
+		"horquilla":
+			_btn_horquilla.modulate = Color.WHITE
+	_toques.erase(dedo)
+
+
+func _soltar_dedos() -> void:
+	for dedo in _toques.keys():
+		_quitar_dedo(dedo)
+
+
+# --- Interfaz ----------------------------------------------------------------
+
+func _montar_interfaz() -> void:
+	var capa := CanvasLayer.new()
+	add_child(capa)
+	_interfaz = Control.new()
+	_interfaz.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	capa.add_child(_interfaz)
+	Ui.ajustar_a_zona_segura(_interfaz)
+
+	_titulo = Ui.panel()
+	_pista = Ui.texto("", 28, Ui.AMARILLO)
+	_titulo.add_child(_pista)
+	_anclar(_titulo, 0.5, 1.0, Vector2(0, 6))
+
+	_c_tiempo = _contador("icono_tiempo", 176, 0.0, Vector2(4, 4))
+	_c_puntos = _contador("estrella", 176, 0.0, Vector2(4, 66))
+	_c_dinero = _contador("icono_moneda", 200, 0.0, Vector2(4, 128))
+	_c_palets = _contador("tienda_carton", 170, 0.5, Vector2(-160, 4))
+	_c_rotas = _contador("icono_caja_rota", 140, 0.5, Vector2(0, 4))
+	_c_caidas = _contador("palet_roto", 160, 0.5, Vector2(155, 4))
+	_txt_estado = _marcador("ESTADO CARGA:", 1.0, Vector2(6, -6))
+
+	_btn_horquilla = _boton_tactil("SUBIR / BAJAR", 0.0)
+	_btn_inclinar = _boton_tactil("INCLINAR", 1.0)
+	if not Ui.tactil:
+		_letrero_tecla(_btn_horquilla, "ESPACIO")
+		_letrero_tecla(_btn_inclinar, "Q / E")
+	var icono := TextureRect.new()
+	icono.texture = load("res://assets/sprites/icono_horquilla.png")
+	_centrar_icono(_btn_horquilla, icono, Rect2(56, 8, 68, 68))
+	for i in 2:
+		var caja := TextureRect.new()
+		caja.texture = load("res://assets/sprites/caja.png")
+		_centrar_icono(_btn_inclinar, caja, Rect2(42 + i * 46, 22, 50, 42))
+		caja.pivot_offset = Vector2(25, 21)
+		caja.rotation = [-0.3, 0.45][i]
+
+	_btn_pausa = Ui.boton_icono("icono_pausa")
+	_btn_pausa.focus_mode = Control.FOCUS_NONE
+	_btn_pausa.pressed.connect(_pausar)
+	_anclar(_btn_pausa, 1.0, 0.0, Vector2(-8, 56))
+
+
+func _anclar(c: Control, x: float, y: float, desvio: Vector2) -> void:
+	_interfaz.add_child(c)
+	c.anchor_left = x
+	c.anchor_right = x
+	c.anchor_top = y
+	c.anchor_bottom = y
+	c.grow_horizontal = [Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN][int(x * 2)]
+	c.grow_vertical = Control.GROW_DIRECTION_END if y == 0.0 else Control.GROW_DIRECTION_BEGIN
+	c.offset_left = desvio.x
+	c.offset_right = desvio.x
+	c.offset_top = desvio.y
+	c.offset_bottom = desvio.y
+
+
+func _contador(icono: String, ancho: float, x: float, desvio: Vector2) -> Contador:
+	var c := Contador.new(icono, ancho)
+	_anclar(c, x, 0.0, desvio)
+	return c
+
+
+func _marcador(titulo: String, x: float, desvio: Vector2) -> Label:
+	var p := Ui.panel()
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 10)
+	fila.add_child(Ui.texto(titulo, 28))
+	var valor := Ui.texto("", 28, Ui.AMARILLO)
+	fila.add_child(valor)
+	p.add_child(fila)
+	_anclar(p, x, 0.0, desvio)
+	return valor
+
+
+func _boton_tactil(contenido: String, x: float) -> Control:
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", Ui.estilo_panel(0.82))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.custom_minimum_size = Vector2(180, 112)
+	_anclar(p, x, 1.0, Vector2(12 if x == 0.0 else -12, -12))
+	var t := Ui.texto(contenido, 21)
+	t.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	t.offset_top = -36
+	t.offset_bottom = -8
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(t)
+	return p
+
+
+func _letrero_tecla(b: Control, tecla: String) -> void:
+	var t := Ui.texto(tecla, 26, Ui.AMARILLO, 10)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_child(t)
+	t.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	t.offset_top = -34
+	t.offset_bottom = 0
+
+
+func _centrar_icono(padre: Control, t: TextureRect, r: Rect2) -> void:
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	padre.add_child(t)
+	t.position = r.position
+	t.size = r.size
+
+
+func _actualizar_marcadores() -> void:
+	var s := ceili(tiempo)
+	@warning_ignore("integer_division")
+	_c_tiempo.poner("%02d:%02d" % [s / 60, s % 60])
+	_c_tiempo.color(Ui.ROJO if tiempo < Ajustes.AVISO_TIEMPO else Color.WHITE)
+	_c_puntos.poner(str(puntos()))
+	_c_dinero.poner(Ui.euros(Guardado.leer("dinero")))
+	_c_palets.poner("%d/%d" % [palets_cargados(), tipos.size()])
+	_c_rotas.poner(str(cajas_rotas))
+	var caidas := int(Guardado.leer("pedido_caidas"))
+	_c_caidas.poner("%d/%d" % [caidas, Ajustes.MAX_CAIDAS])
+	_c_caidas.color(Ui.ROJO if caidas >= Ajustes.MAX_CAIDAS - 1 else Color.WHITE)
+	var e := absf(traspaleta.equilibrio)
+	var texto := "OK"
+	var color := Ui.VERDE
+	if e >= Ajustes.EQUILIBRIO_PELIGRO:
+		texto = "PELIGRO"
+		color = Ui.ROJO
+	elif e >= Ajustes.EQUILIBRIO_CUIDADO:
+		texto = "CUIDADO"
+		color = Ui.AMARILLO
+	_txt_estado.text = texto
+	_txt_estado.add_theme_color_override("font_color", color)

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="TipoPalet" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/tipo_palet.gd" id="1"]
+[ext_resource type="Resource" path="res://datos/cajas/carga_pesada.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/palet.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/palet_roto.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"pesado"
+nombre = "Pesado"
+medida = Vector2i(12, 8)
+casillas_camion = Vector2i(2, 1)
+textura = ExtResource("3")
+textura_rota = ExtResource("4")
+caja = ExtResource("2")
+cajas_por_capa = 1
+alturas = 1
+ancho_caja = 74.0
+aplasta_cajas = true
+inestabilidad = 0.5
+velocidad = 0.6

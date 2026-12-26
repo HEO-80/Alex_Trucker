@@ -1,0 +1,84 @@
+class_name Ayuda
+## Pantalla de objetivo y controles. Sale antes de cada parte y desde la pausa.
+## Enseña las teclas en PC y los gestos en el móvil.
+
+const GIROS := {"derecha": 0.0, "abajo": PI / 2, "izquierda": PI, "arriba": -PI / 2}
+const FLECHAS := ["arriba", "abajo", "izquierda", "derecha"]
+
+static var automatica := true  ## Sale sola al empezar cada parte
+static var vistas := {}  ## Las que ya han salido solas desde que se abrió el juego
+
+
+## Si toca enseñarla. Al reintentar no vuelve a salir.
+static func toca(clave: String) -> bool:
+	if not automatica or vistas.has(clave):
+		return false
+	vistas[clave] = true
+	return true
+
+
+## `filas`: [teclas o iconos, qué hacen].
+static func mostrar(padre: Node, titulo: String, objetivo: String, filas: Array, texto_boton: String, cerrar: Callable) -> Control:
+	var c := Ui.cuadro(padre, titulo, [], [[texto_boton, cerrar]], -1, false)
+	var columna: Control = c.get_meta("columna")
+	var meta := Ui.texto(objetivo, 27)
+	meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var lista: Array[Control] = [meta]
+	for f in filas:
+		var linea := HBoxContainer.new()
+		linea.add_theme_constant_override("separation", 8)
+		var teclas := HBoxContainer.new()
+		teclas.custom_minimum_size.x = 390
+		teclas.alignment = BoxContainer.ALIGNMENT_END
+		for t: String in f[0]:
+			teclas.add_child(_tecla(t))
+		linea.add_child(teclas)
+		var que := Ui.texto("  " + f[1], 27, Ui.AMARILLO)
+		que.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linea.add_child(que)
+		lista.append(linea)
+	for i in lista.size():
+		columna.add_child(lista[i])
+		columna.move_child(lista[i], 1 + i)
+	return c
+
+
+static func controles_trayecto() -> Array:
+	if Ui.tactil:
+		return [[FLECHAS, "El camión va hacia ese lado"], [["FRENAR"], "Frenar"]]
+	return [[FLECHAS + ["WASD"], "El camión va hacia ese lado"], [["ESPACIO"], "Frenar"], [["ESC"], "Pausa"]]
+
+
+static func controles_almacen() -> Array:
+	if Ui.tactil:
+		return [[["ARRASTRA EL DEDO"], "Moverse"], [["SUBIR / BAJAR"], "Coger y soltar el palet"],
+			[["INCLINAR"], "Mantén y desliza: endereza la carga"]]
+	return [[FLECHAS + ["WASD"], "Moverse"], [["ESPACIO"], "Coger y soltar el palet"],
+		[["Q", "E"], "Enderezar la carga"], [["ESC"], "Pausa"]]
+
+
+static func _tecla(nombre: String) -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Ui.estilo_imagen("placa_nombre", Vector4(24, 24, 24, 24), Vector4(16, 2, 16, 4)))
+	p.custom_minimum_size = Vector2(56, 53)
+	if nombre in GIROS:
+		p.add_child(flecha(nombre, 28))
+	else:
+		var t := Ui.texto(nombre, 26)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		p.add_child(t)
+	return p
+
+
+## Flecha hacia un lado. Va dentro de otro control porque los contenedores quitan el giro.
+static func flecha(lado: String, tam: float) -> Control:
+	var marco := Control.new()
+	marco.custom_minimum_size = Vector2(tam, tam)
+	marco.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	marco.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var i := Ui.imagen("flecha_ruta", Vector2(tam, tam))
+	i.pivot_offset = Vector2(tam, tam) / 2
+	i.rotation = GIROS[lado]
+	marco.add_child(i)
+	return marco

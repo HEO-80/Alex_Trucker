@@ -1,0 +1,442 @@
+"""Prepara las imágenes de arte_original/ y deja el resultado en assets/.
+
+Uso, desde la raíz del proyecto:  python herramientas/preparar_imagenes.py
+Necesita: pip install pillow numpy scipy
+
+Los originales no se modifican. Los sprites se guardan al DOBLE del tamaño que
+tienen en el juego (que los muestra al 50 %) para que se vean nítidos en móviles
+con más resolución que 1280x720.
+Las imágenes opcionales que falten se avisan y se saltan: al añadirlas a
+arte_original/ basta con volver a ejecutar el script.
+"""
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage as nd
+
+RAIZ = Path(__file__).resolve().parent.parent
+ORIGEN = RAIZ / "arte_original"
+SPRITES = RAIZ / "assets" / "sprites"
+FONDOS = RAIZ / "assets" / "fondos"
+DOBLE = 2
+
+# Alto de Alex en el juego y lienzo común de sus fotogramas (en px de juego)
+ALEX_ALTO = 108
+ALEX_LIENZO = (130, 120)
+ALEX_MARGEN = 6  # hueco sobre la gorra
+
+
+def verdor(a):
+    return a[..., 1] - np.maximum(a[..., 0], a[..., 2])
+
+
+def quitar_verde(im):
+    """Fondo verde a transparente, sin borde verde. El tono se mide en las esquinas."""
+    a = np.asarray(im.convert("RGB")).astype(np.float32)
+    esquinas = np.concatenate([a[:12, :12].reshape(-1, 3), a[:12, -12:].reshape(-1, 3)])
+    fondo = float(np.median(verdor(esquinas)))
+    if fondo < 30:
+        raise SystemExit("La imagen no tiene fondo verde")
+    if fondo > 150:
+        # Verde puro: se mira la pureza, no el brillo. Así se van también las
+        # sombras y no se agujerea la furgoneta, que es de un verde apagado
+        alfa = 1 - np.clip((verdor(a) / np.maximum(a[..., 1], 40) - 0.45) / 0.3, 0, 1)
+    else:
+        alfa = 1 - np.clip((verdor(a) - 0.2 * fondo) / (0.45 * fondo), 0, 1)
+    # La franja reflectante del pantalón es amarillo verdosa: no es fondo
+    alfa[a[..., 0] > 0.88 * a[..., 1]] = 1
+    borde = nd.binary_dilation(alfa < 1, iterations=4)
+    a[..., 1] = np.where(borde, np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2])), a[..., 1])
+    return np.dstack([a, alfa * 255])
+
+
+def quitar_magenta(im):
+    """Fondo magenta puro a transparente, sin borde rosa."""
+    a = np.asarray(im.convert("RGB")).astype(np.float32)
+    menor = np.minimum(a[..., 0], a[..., 2])
+    alfa = 1 - np.clip(((menor - a[..., 1]) / np.maximum(menor, 40) - 0.45) / 0.3, 0, 1)
+    borde = nd.binary_dilation(alfa < 1, iterations=5)
+    sobra = np.where(borde, np.maximum(menor - a[..., 1], 0), 0)
+    a[..., 0] -= sobra
+    a[..., 2] -= sobra
+    return np.dstack([a, alfa * 255])
+
+
+def quitar_cuadricula(im):
+    """Fondo claro cuadriculado de las fichas a transparente."""
+    a = np.asarray(im.convert("RGB")).astype(np.float32)
+    claro = (a.min(-1) > 178) & (a.max(-1) - a.min(-1) < 45)
+    zonas, n = nd.label(claro)
+    bordes = set(np.unique(np.concatenate([zonas[0], zonas[-1], zonas[:, 0], zonas[:, -1]])))
+    fondo = np.isin(zonas, list(bordes - {0}))
+    # Huecos cerrados (entre brazo y cuerpo): tienen el tono azulado del papel
+    for i, caja in enumerate(nd.find_objects(zonas), 1):
+        if i in bordes:
+            continue
+        m = zonas[caja] == i
+        if m.sum() > 120:
+            r, _, b = np.median(a[caja][m], axis=0)
+            if b - r >= 6 and b > 235:
+                fondo[caja] |= m
+    fondo = nd.binary_dilation(fondo, iterations=1)
+    return np.dstack([a, np.where(fondo, 0, 255)])
+
+
+def limpiar(a, minimo=60, solo_mayor=False):
+    """Borra motas sueltas (o todo menos la pieza mayor) y recorta."""
+    zonas, n = nd.label(a[..., 3] > 40)
+    tam = nd.sum_labels(np.ones_like(zonas), zonas, np.arange(1, n + 1))
+    buenas = [int(tam.argmax()) + 1] if solo_mayor else list(np.flatnonzero(tam >= minimo) + 1)
+    m = np.isin(zonas, buenas)
+    a = a.copy()
+    a[..., 3] *= nd.binary_dilation(m, iterations=1)
+    ys, xs = np.where(m)
+    return a[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
+
+
+def reducir(a, escala):
+    """Reduce con alfa premultiplicado, para que no aparezcan halos."""
+    alto, ancho = a.shape[:2]
+    tam = (max(1, round(ancho * escala)), max(1, round(alto * escala)))
+    alfa = a[..., 3:4] / 255
+    capas = [a[..., i] * alfa[..., 0] for i in range(3)] + [a[..., 3]]
+    capas = [np.asarray(Image.fromarray(c.astype(np.float32)).resize(tam, Image.LANCZOS)) for c in capas]
+    f = np.clip(capas[3], 0, 255)
+    rgb = np.stack(capas[:3], -1) / np.maximum(f, 1)[..., None] * 255
+    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), f]).round().astype(np.uint8))
+
+
+def guardar(im, nombre, carpeta=SPRITES):
+    im.save(carpeta / f"{nombre}.png")
+    print(f"  {nombre}.png  {im.width}x{im.height}")
+
+
+def abrir(nombre):
+    return Image.open(ORIGEN / nombre)
+
+
+def pieza(hoja, caja, ancho, nombre):
+    """Recorta un objeto de una hoja ya sin fondo y lo deja a `ancho` px de juego."""
+    x0, y0, x1, y1 = caja
+    a = limpiar(hoja[y0:y1, x0:x1])
+    im = reducir(a, ancho * DOBLE / a.shape[1])
+    guardar(im, nombre)
+    return im
+
+
+def rejilla(archivo, columnas, escala, nombres, quitar=quitar_verde):
+    """Separa una hoja en rejilla: cada mancha va a la celda de su centro.
+
+    `escala` es px de juego por px del original, igual para toda la hoja.
+    """
+    h = quitar(abrir(archivo))
+    filas = len(nombres) // columnas
+    zonas, n = nd.label(nd.binary_dilation(h[..., 3] > 60, iterations=3))
+    centros = nd.center_of_mass(np.ones_like(zonas), zonas, np.arange(1, n + 1))
+    areas = nd.sum_labels(np.ones_like(zonas), zonas, np.arange(1, n + 1))
+    grandes = [i for i in range(n) if areas[i] > areas.max() * 0.1]
+    # Los trozos sueltos (un papel, una caja) van con el objeto grande más cercano
+    cerca = [i if i in grandes else min(grandes, key=lambda g: np.hypot(*np.subtract(centros[i], centros[g])))
+             for i in range(n)]
+    centros = [centros[i] for i in cerca]
+    celda = [0] + [int(y * filas / h.shape[0]) * columnas + int(x * columnas / h.shape[1]) + 1 for y, x in centros]
+    celdas = np.array(celda)[zonas]
+    for i, nombre in enumerate(nombres, 1):
+        if nombre:
+            a = h.copy()
+            a[..., 3] *= celdas == i
+            guardar(reducir(limpiar(a), escala * DOBLE), nombre)
+
+
+def vehiculos():
+    print("Toro con Alex (09)")
+    rejilla("09_alex_toro.png", 3, 0.18, ["toro_lado", "toro_arriba", "toro_abajo"])
+    print("Camión de reparto (14)")
+    rejilla("14_camion_vistas.png", 3, 0.226, [
+        "reparto_lado", "reparto_diagonal_arriba", "reparto_diagonal_abajo",
+        "reparto_arriba", "reparto_abajo", "reparto_accidente"])
+    print("Los que se cruzan (15)")
+    rejilla("15_se_cruzan.png", 4, 0.16, [
+        "cruza_anciana", "cruza_nino", "cruza_perro", "cruza_gallina",
+        "cruza_oveja", "cruza_vaca", "cruza_jabali", "cruza_anciana_enfadada"])
+    print("Tráfico (16 y 18)")
+    rejilla("16_trafico.png", 4, 0.26, [
+        "trafico_azul_lado", "trafico_furgoneta_lado", "trafico_policia_lado", "trafico_rival_lado",
+        "trafico_rojo_lado", "trafico_tractor_lado", "piquete_barricada", "piquete_grupo"])
+    coches = ["azul", "rojo", "furgoneta", "policia", "rival", "tractor"]
+    rejilla("18_trafico_frente_espaldas.png", 6, 0.21,
+            [f"trafico_{c}_abajo" for c in coches] + [f"trafico_{c}_arriba" for c in coches])
+
+
+def ensanchar(im, ancho, desde, hasta):
+    """Alarga un bocadillo sin deformarlo: repite en espejo su franja central.
+
+    `desde` y `hasta` son fracciones del ancho. No deben tocar el pico y, en el
+    grito, caen en dos puntas para que no se note la unión.
+    """
+    a = np.asarray(im)
+    x0, x1 = round(a.shape[1] * desde), round(a.shape[1] * hasta)
+    franja = a[:, x0:x1]
+    trozos, largo = [a[:, :x1]], a.shape[1]
+    while largo < ancho:
+        trozos += [franja[:, ::-1], franja]
+        largo += franja.shape[1] * 2
+    return Image.fromarray(np.concatenate(trozos + [a[:, x1:]], 1))
+
+
+def interfaz():
+    print("Bocadillos y paneles (21)")
+    nombres = ["bocadillo", "bocadillo_grito", "bocadillo_piensa", "placa_nombre",
+               "placa_contador", "ventana", "ficha_producto", "barra_vacia"]
+    rejilla("21_bocadillos_paneles.png", 4, 0.5, nombres, quitar_magenta)
+    # Los bocadillos se enseñan al 60 %; los paneles, a su tamaño, estirando el centro
+    for nombre, desde, hasta in (("bocadillo", 0.45, 0.6), ("bocadillo_grito", 0.498, 0.7), ("bocadillo_piensa", 0.4, 0.75)):
+        guardar(ensanchar(Image.open(SPRITES / f"{nombre}.png"), 1600, desde, hasta), nombre)
+    for nombre, escala in (("placa_nombre", 0.3), ("placa_contador", 0.4), ("ventana", 0.45), ("ficha_producto", 0.48), ("barra_vacia", 0.36)):
+        im = np.asarray(Image.open(SPRITES / f"{nombre}.png")).astype(np.float32)
+        guardar(reducir(im, escala), nombre)
+
+    print("Iconos (22)")
+    rejilla("22_iconos.png", 6, 0.26, [
+        "icono_moneda", "icono_monedas", "icono_billetes", "icono_factura", "estrella", "estrella_vacia",
+        "icono_tiempo", "icono_trofeo", "icono_brazo", "icono_caja_rota", "icono_engranaje", "icono_carrito",
+        "icono_grafico", "icono_nota", "icono_altavoz", "icono_pausa", "icono_volver", "icono_candado"], quitar_magenta)
+    # Las ondas del altavoz son casi del color del fondo: quedan restos sueltos
+    im = np.asarray(Image.open(SPRITES / "icono_altavoz.png")).astype(np.float32)
+    guardar(reducir(limpiar(im, solo_mayor=True), 1), "icono_altavoz")
+    print("Tienda (23)")
+    rejilla("23_tienda.png", 4, 0.34, [
+        "tienda_carton", "tienda_carton_reforzado", "tienda_plastico", "tienda_metalica",
+        "tienda_fleje", "tienda_maquina_flejes", "tienda_herramientas", "tienda_ayudante",
+        "tienda_camion", "tienda_almacen", "tienda_muelle", "tienda_hangar"], quitar_magenta)
+
+
+def objetos():
+    print("Traspaletas (06)")
+    h = quitar_verde(abrir("06_carga.png"))
+    # Misma escala en las tres vistas: 571 px del original = 122 px de juego
+    e = 122 / 571
+    pieza(h, (40, 190, 640, 615), round(571 * e), "traspaleta_lado")
+    pieza(h, (875, 240, 1140, 705), round(240 * e), "traspaleta_arriba")
+    pieza(h, (1545, 55, 1815, 710), round(240 * e), "traspaleta_abajo")
+
+    print("Camión y almacén (07)")
+    h = quitar_verde(abrir("07_camion_almacen.png"))
+    pieza(h, (60, 120, 1305, 1390), 364, "camion")
+    for nombre, caja, ancho in [
+        ("bache", (1335, 165, 1790, 445), 112),
+        ("hueco", (1800, 165, 2255, 460), 112),
+        ("cono", (2320, 140, 2580, 455), 34),
+        ("caja_suelta", (1415, 620, 1725, 930), 46),
+        ("cajas_monton", (1822, 585, 2220, 945), 82),
+        ("caja_abierta", (2262, 615, 2615, 930), 62),
+        ("pila_palets", (1370, 1050, 1770, 1445), 84),
+        ("palet_gris_deco", (1808, 1160, 2237, 1445), 84),
+        ("estanteria", (2287, 1020, 2625, 1455), 84),
+    ]:
+        pieza(h, caja, ancho, nombre)
+
+    print("Palets y cajas (08)")
+    h = quitar_verde(abrir("08_palets_cajas_toro.png"))
+    pieza(h, (275, 100, 777, 402), 80, "palet")
+    pieza(h, (1918, 100, 2412, 435), 80, "palet_roto")
+    pieza(h, (357, 490, 695, 775), 52, "caja")
+    pieza(h, (1141, 482, 1563, 780), 64, "caja_rota")
+    pieza(h, (1952, 457, 2370, 775), 74, "carga_pesada")
+
+
+def medidas_alex(a):
+    """Ancho de la gorra (rojo) y centro de cabeza y torso, para alinear."""
+    rojo = (a[..., 0] > 150) & (a[..., 1] < 80) & (a[..., 2] < 80) & (a[..., 3] > 128)
+    xs = np.where(rojo.sum(0) > 3)[0]
+    arriba = a[: a.shape[0] // 2, :, 3] > 128
+    return xs.max() - xs.min() + 1, (np.where(arriba)[1]).mean()
+
+
+def fotograma(a, escala, centro, nombre):
+    im = reducir(a, escala)
+    lienzo = Image.new("RGBA", (ALEX_LIENZO[0] * DOBLE, ALEX_LIENZO[1] * DOBLE))
+    lienzo.paste(im, (round(lienzo.width / 2 - centro * escala), ALEX_MARGEN * DOBLE))
+    guardar(lienzo, nombre)
+
+
+def cintura(a):
+    """Fila donde acaba la camiseta amarilla y borde delantero de la figura ahí."""
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    amarillo = (r > 190) & (g > 120) & (g < 0.88 * r) & (b < 90) & (a[..., 3] > 128)
+    n = a.shape[0]
+    filas = np.where(amarillo[int(n * 0.45):int(n * 0.58)].sum(1) > 12)[0]
+    fila = int(n * 0.45) + filas.max() + 1
+    return fila, np.where(amarillo[fila - 12:fila].any(0))[0].max()
+
+
+def con_torso(torso, piernas):
+    """Une las piernas de una postura al torso que agarra la traspaleta.
+
+    En las posturas nuevas Alex lleva los brazos caídos: así no le saltan al andar.
+    """
+    escala = medidas_alex(torso)[0] / medidas_alex(piernas)[0]
+    p = np.asarray(reducir(piernas, escala)).astype(np.float32).copy()
+    corte_t, frente_t = cintura(torso)
+    corte_p, frente_p = cintura(p)
+    p = p[corte_p - 4:]
+    # La mano que queda sobre el pantalón se tapa con su color
+    piel = (p[..., 0] > 120) & (p[..., 0] > p[..., 2] * 1.45) & (p[..., 1] < 0.86 * p[..., 0])
+    piel[int(len(p) * 0.3):] = False
+    p[nd.binary_dilation(piel, iterations=5) & (np.arange(len(p)) < len(p) * 0.3)[:, None], :3] = (46, 46, 50)
+    dx = frente_t - frente_p
+    izq = max(0, -dx)
+    ancho = max(izq + torso.shape[1], izq + dx + p.shape[1])
+    sal = np.zeros((corte_t - 4 + len(p), ancho, 4), np.float32)
+    sal[corte_t - 4:, izq + dx:izq + dx + p.shape[1]] = p
+    t = torso[:corte_t]
+    zona = sal[:corte_t, izq:izq + t.shape[1]]
+    alfa = t[..., 3:] / 255
+    zona[:] = np.where(alfa > 0.5, t, zona)
+    return sal
+
+
+def alex():
+    print("Alex empujando (03, 04 y 05)")
+    lado = quitar_verde(abrir("03_alex_lado_1.png"))
+    # Salieron cuatro figuras casi iguales; la última es la única que no toca a otra
+    figuras = {1: limpiar(lado[:, 1287:], solo_mayor=True)}
+    if (ORIGEN / "03_alex_lado_234.png").exists():
+        h = quitar_verde(abrir("03_alex_lado_234.png"))
+        zonas, n = nd.label(h[..., 3] > 128)
+        tam = nd.sum_labels(np.ones_like(zonas), zonas, np.arange(1, n + 1))
+        tres = sorted((np.argsort(tam)[-3:] + 1), key=lambda i: nd.find_objects(zonas)[i - 1][1].start)
+        for num, i in enumerate(tres, 2):
+            f = h.copy()
+            f[..., 3] *= nd.binary_dilation(zonas == i)
+            figuras[num] = con_torso(figuras[1], limpiar(f, solo_mayor=True))
+    for num in (2, 3, 4):
+        if (ORIGEN / f"03_alex_lado_{num}.png").exists():
+            figuras[num] = limpiar(quitar_verde(abrir(f"03_alex_lado_{num}.png")), solo_mayor=True)
+    vistas = {"lado": figuras}
+    # Paso y parado de espaldas, paso y parado de frente
+    h = quitar_verde(abrir("04_05_alex_arriba_abajo.png"))
+    cuarto = h.shape[1] // 4
+    cuatro = [limpiar(h[:, i * cuarto:(i + 1) * cuarto], solo_mayor=True) for i in range(4)]
+    vistas["arriba"] = {1: cuatro[0], 2: cuatro[1]}
+    vistas["abajo"] = {1: cuatro[2], 2: cuatro[3]}
+    for vista, figs in vistas.items():
+        faltan = [n for n in range(1, 5 if vista == "lado" else 3) if n not in figs]
+        if faltan:
+            print(f"  FALTAN posturas de Alex, vista {vista}: {faltan}")
+        if 1 not in figs:
+            continue
+        base = figs[1 if vista == "lado" else 2]  # de espaldas y de frente, el parado
+        gorra1, _ = medidas_alex(base)
+        escala1 = ALEX_ALTO * DOBLE / base.shape[0]
+        for num, f in sorted(figs.items()):
+            gorra, centro = medidas_alex(f)
+            fotograma(f, escala1 * gorra1 / gorra, centro, f"alex_{vista}_{num}")
+
+
+def fichas():
+    print("Retratos y figuras (01 y 02)")
+    datos = {
+        "alex": ("01_alex_ficha.jpg", {
+            "cara_seguro": (365, 55, 508, 216), "cara_asustado": (518, 55, 663, 216),
+            "cara_tranquilo": (670, 55, 822, 216),
+            "frente": (32, 306, 332, 1100), "lado": (336, 306, 545, 1100)}),
+        "jefe": ("02_jefe_ficha.jpg", {
+            "cara_serio": (365, 60, 514, 220), "cara_furioso": (516, 60, 666, 220),
+            "cara_sonriente": (662, 55, 820, 256),
+            "frente": (22, 330, 352, 1100), "accion": (522, 330, 862, 1100)}),
+    }
+    for quien, (archivo, piezas) in datos.items():
+        h = quitar_cuadricula(abrir(archivo))
+        for nombre, (x0, y0, x1, y1) in piezas.items():
+            a = limpiar(h[y0:y1, x0:x1], solo_mayor=True)
+            guardar(reducir(a, 1.0), f"{quien}_{nombre}")
+
+
+def menu():
+    print("Piezas del menú (13)")
+    h = quitar_verde(abrir("13_menu_piezas.png"))
+    pieza(h, (635, 85, 2055, 750), 600, "titulo")
+    pieza(h, (180, 840, 1540, 1460), 640, "camion_menu")
+    for nombre, y in (("jugar", 846), ("salir", 1049), ("vacio", 1252)):
+        a = limpiar(h[y:y + 200, 1788:2462], solo_mayor=True)
+        # El vacío se estira por el centro en Godot (9 trozos): va a tamaño real
+        d = 1 if nombre == "vacio" else DOBLE
+        im = reducir(a, 350 * d / a.shape[1]).resize((350 * d, 98 * d), Image.LANCZOS)
+        for estado, brillo, baja in (("", 1.0, 0), ("_pulsado", 0.72, 4)):
+            b = np.asarray(im).astype(np.float32)
+            b[..., :3] *= brillo
+            lienzo = Image.new("RGBA", (im.width, im.height + 4 * d))
+            lienzo.paste(Image.fromarray(b.astype(np.uint8)), (0, baja * d))
+            guardar(lienzo, f"boton_{nombre}{estado}")
+
+
+def fondos():
+    print("Fondos (10, 11 y 12)")
+    for nombre, destino in (("10_fondo_muelle", "muelle"), ("11_fondo_intro", "intro"), ("12_fondo_menu", "menu")):
+        if not (ORIGEN / f"{nombre}.png").exists():
+            print(f"  FALTA {nombre}.png")
+            continue
+        im = abrir(f"{nombre}.png").convert("RGB")
+        ancho = min(1920, im.width)
+        im = im.resize((ancho, round(im.height * ancho / im.width)), Image.LANCZOS)
+        guardar(im, destino, FONDOS)
+
+
+def iconos():
+    """Iconos de la interfaz de la pantalla 1, con los colores de la referencia."""
+    print("Iconos de interfaz")
+    n = 24
+    im = Image.new("RGBA", (n, n))
+    d = ImageDraw.Draw(im)
+    marino, claro, luz = (24, 38, 58, 255), (160, 196, 220, 255), (214, 234, 246, 255)
+    arriba = [(11, 1), (12, 1), (18, 7), (18, 8), (14, 8), (14, 10), (9, 10), (9, 8), (5, 8), (5, 7)]
+    for puntos in (arriba, [(x, n - 1 - y) for x, y in arriba]):
+        d.polygon(puntos, fill=claro, outline=marino)
+    d.rectangle((9, 11, 14, 12), fill=luz)
+    guardar(im.resize((n * 5, n * 5), Image.NEAREST), "icono_horquilla")
+    amarillo = (246, 190, 52, 255)
+    # Nube de humo del tubo de escape, para el menú
+    im = Image.new("RGBA", (20, 20))
+    d = ImageDraw.Draw(im)
+    bolas = [(6, 11, 5), (13, 11, 5), (10, 7, 5), (10, 13, 5)]
+    for crece, dy, tono in ((1, 0, (96, 98, 108, 255)), (0, 0, (176, 178, 186, 255)), (-2, -1, (214, 215, 220, 255))):
+        for x, y, r in bolas:
+            r += crece
+            d.ellipse((x - r, y - r + dy, x + r, y + r + dy), fill=tono)
+    guardar(im.resize((80, 80), Image.NEAREST), "humo")
+    dibujos = {
+        "icono_izquierda": ([[(3, 11), (12, 2), (12, 7), (20, 7), (20, 16), (12, 16), (12, 21), (3, 12)]], claro),
+        "icono_acelerar": ([[(11, 2), (12, 2), (20, 10), (20, 14), (12, 7), (11, 7), (3, 14), (3, 10)],
+                            [(11, 10), (12, 10), (20, 18), (20, 22), (12, 15), (11, 15), (3, 22), (3, 18)]], claro),
+        "icono_frenar": ([[(7, 2), (16, 2), (21, 7), (21, 16), (16, 21), (7, 21), (2, 16), (2, 7)]], (214, 72, 60, 255)),
+        "flecha_ruta": ([[(2, 3), (21, 11), (21, 12), (2, 20), (7, 12), (7, 11)]], amarillo),
+        "icono_sonido": ([[(2, 8), (6, 8), (12, 3), (12, 20), (6, 15), (2, 15)],
+                          [(15, 8), (17, 8), (17, 15), (15, 15)], [(19, 5), (21, 5), (21, 18), (19, 18)]], claro),
+        "icono_mudo": ([[(2, 8), (6, 8), (12, 3), (12, 20), (6, 15), (2, 15)]], (120, 134, 150, 255)),
+    }
+    for nombre, (formas, color) in dibujos.items():
+        im = Image.new("RGBA", (n, n))
+        d = ImageDraw.Draw(im)
+        for puntos in formas:
+            d.polygon(puntos, fill=color, outline=marino)
+        if nombre == "icono_frenar":
+            d.rectangle((6, 10, 17, 13), fill=luz)
+        im = im.resize((n * 5, n * 5), Image.NEAREST)
+        guardar(im, nombre)
+        if nombre == "icono_izquierda":
+            guardar(im.transpose(Image.FLIP_LEFT_RIGHT), "icono_derecha")
+
+
+if __name__ == "__main__":
+    SPRITES.mkdir(parents=True, exist_ok=True)
+    FONDOS.mkdir(parents=True, exist_ok=True)
+    objetos()
+    vehiculos()
+    interfaz()
+    alex()
+    fichas()
+    menu()
+    fondos()
+    iconos()

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TipoVehiculo" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/tipo_vehiculo.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/toro_lado.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/toro_arriba.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/toro_abajo.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"toro"
+nombre = "Toro"
+velocidad = 235.0
+aceleracion = 380.0
+frenada = 480.0
+textura_lado = ExtResource("2")
+textura_arriba = ExtResource("3")
+textura_abajo = ExtResource("4")
+ancla_lado = Vector2(62, 112)
+ancla_arriba = Vector2(37.75, 125)
+ancla_abajo = Vector2(41.5, 110)
+palet_lado = Vector2(100, 1)
+palet_arriba = Vector2(0, -107)
+palet_abajo = Vector2(0, 64)
+cuerpo_lado = Rect2(-58, -16, 116, 32)
+cuerpo_arriba = Rect2(-36, -40, 72, 92)
+cuerpo_abajo = Rect2(-40, -45, 80, 85)
