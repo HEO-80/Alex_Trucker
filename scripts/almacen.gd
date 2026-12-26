@@ -30,6 +30,7 @@ var _toques := {}  # dedo -> "mover" | "inclinar" | "horquilla"
 var _inicio_mover := Vector2.ZERO
 var _inicio_inclinar := 0.0
 var _arrastre := Vector2.ZERO
+var _cruz := {}  # solo en el móvil: lado -> BotonTactil
 var _inclinar_tactil := 0.0
 
 var _mundo: Node2D
@@ -279,6 +280,10 @@ func _physics_process(delta: float) -> void:
 	if estado != Estado.JUGANDO:
 		return
 	var entrada := Input.get_vector("izquierda", "derecha", "arriba", "abajo") + _arrastre
+	for lado: String in _cruz:
+		_cruz[lado].pintar(false)
+		if _cruz[lado].pulsado:
+			entrada += Vector2.from_angle(Ayuda.GIROS[lado])
 	var inclinar := Input.get_axis("inclinar_izquierda", "inclinar_derecha") + _inclinar_tactil
 	traspaleta.mover(entrada.limit_length(), clampf(inclinar, -1, 1), delta)
 	_marcar_casilla()
@@ -418,13 +423,16 @@ func _input(evento: InputEvent) -> void:
 func _poner_dedo(dedo: int, pos: Vector2) -> void:
 	if _btn_pausa.get_global_rect().has_point(pos):
 		return
+	for b: BotonTactil in _cruz.values():
+		if b.get_global_rect().has_point(pos):
+			return
 	if _btn_horquilla.get_global_rect().has_point(pos):
 		_toques[dedo] = "horquilla"
-		_btn_horquilla.modulate = Color(0.72, 0.72, 0.72)
+		_btn_horquilla.modulate = BotonTactil.tono(true)
 		traspaleta.usar_horquilla()
 	elif _btn_inclinar.get_global_rect().has_point(pos):
 		_toques[dedo] = "inclinar"
-		_btn_inclinar.modulate = Color(0.72, 0.72, 0.72)
+		_btn_inclinar.modulate = BotonTactil.tono(true)
 		_inicio_inclinar = pos.x
 	elif not _toques.values().has("mover"):
 		_toques[dedo] = "mover"
@@ -437,15 +445,17 @@ func _quitar_dedo(dedo: int) -> void:
 			_arrastre = Vector2.ZERO
 		"inclinar":
 			_inclinar_tactil = 0.0
-			_btn_inclinar.modulate = Color.WHITE
+			_btn_inclinar.modulate = BotonTactil.tono(false)
 		"horquilla":
-			_btn_horquilla.modulate = Color.WHITE
+			_btn_horquilla.modulate = BotonTactil.tono(false)
 	_toques.erase(dedo)
 
 
 func _soltar_dedos() -> void:
 	for dedo in _toques.keys():
 		_quitar_dedo(dedo)
+	for b: BotonTactil in _cruz.values():
+		b.soltar()
 
 
 # --- Interfaz ----------------------------------------------------------------
@@ -471,8 +481,11 @@ func _montar_interfaz() -> void:
 	_c_caidas = _contador("palet_roto", 160, 0.5, Vector2(155, 4))
 	_txt_estado = _marcador("ESTADO CARGA:", 1.0, Vector2(6, -6))
 
-	_btn_horquilla = _boton_tactil("SUBIR / BAJAR", 0.0)
-	_btn_inclinar = _boton_tactil("INCLINAR", 1.0)
+	# En el móvil, la cruz de flechas a la izquierda y los otros dos, uno sobre otro a la derecha
+	if Ui.tactil:
+		_cruz = BotonTactil.cruz(_interfaz)
+	_btn_horquilla = _boton_tactil("SUBIR / BAJAR", 1.0 if Ui.tactil else 0.0, -136.0 if Ui.tactil else -12.0)
+	_btn_inclinar = _boton_tactil("INCLINAR", 1.0, -12.0)
 	if not Ui.tactil:
 		_letrero_tecla(_btn_horquilla, "ESPACIO")
 		_letrero_tecla(_btn_inclinar, "Q / E")
@@ -524,12 +537,13 @@ func _marcador(titulo: String, x: float, desvio: Vector2) -> Label:
 	return valor
 
 
-func _boton_tactil(contenido: String, x: float) -> Control:
+func _boton_tactil(contenido: String, x: float, y: float) -> Control:
 	var p := Panel.new()
 	p.add_theme_stylebox_override("panel", Ui.estilo_panel(0.82))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.custom_minimum_size = Vector2(180, 112)
-	_anclar(p, x, 1.0, Vector2(12 if x == 0.0 else -12, -12))
+	_anclar(p, x, 1.0, Vector2(12 if x == 0.0 else -12, y))
+	p.modulate = BotonTactil.tono(false)
 	var t := Ui.texto(contenido, 21)
 	t.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	t.offset_top = -36

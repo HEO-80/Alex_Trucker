@@ -490,11 +490,9 @@ func _montar_interfaz() -> void:
 	capa.add_child(_interfaz)
 	Ui.ajustar_a_zona_segura(_interfaz)
 	# Cruz de flechas a la izquierda y freno a la derecha
-	_boton("izquierda", "izquierda", 0.0, Vector2(12, -164))
-	_boton("derecha", "derecha", 0.0, Vector2(220, -164))
-	_boton("arriba", "arriba", 0.0, Vector2(116, -220))
-	_boton("abajo", "abajo", 0.0, Vector2(116, -112))
-	_boton("frenar", "icono_frenar", 1.0, Vector2(-142, -142), 130)
+	_botones = BotonTactil.cruz(_interfaz)
+	_botones.frenar = BotonTactil.crear("icono_frenar", Vector2(130, 130))
+	_botones.frenar.poner_en(_interfaz, 1.0, Vector2(-142, -142))
 	_botones.frenar.letrero("FRENAR" if Ui.tactil else "ESPACIO")
 
 	_aviso = Ui.panel()
@@ -517,20 +515,6 @@ func _montar_interfaz() -> void:
 	_btn_pausa.offset_right = -16
 	_btn_pausa.offset_top = 16
 	_btn_pausa.offset_bottom = 112
-
-
-func _boton(nombre: String, icono: String, x: float, pos: Vector2, lado := 100.0) -> void:
-	var b := BotonTactil.crear(icono, Vector2(lado, lado))
-	_interfaz.add_child(b)
-	b.anchor_left = x
-	b.anchor_right = x
-	b.anchor_top = 1.0
-	b.anchor_bottom = 1.0
-	b.offset_left = pos.x
-	b.offset_right = pos.x + lado
-	b.offset_top = pos.y
-	b.offset_bottom = pos.y + lado
-	_botones[nombre] = b
 
 
 func _unhandled_input(evento: InputEvent) -> void:

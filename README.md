@@ -48,7 +48,7 @@ Cada pedido da de una a tres estrellas: por terminarlo, por no romper cajas y po
 
 | En el almacén | Móvil | PC |
 |---|---|---|
-| Moverse | Deslizar el dedo | Flechas o WASD |
+| Moverse | Cruz de flechas o arrastrar el dedo | Flechas o WASD |
 | Subir y bajar la horquilla | Botón Subir/Bajar | Espacio |
 | Inclinar la carga | Botón Inclinar, deslizando a los lados | Q / E |
 

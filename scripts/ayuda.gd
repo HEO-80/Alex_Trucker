@@ -51,7 +51,7 @@ static func controles_trayecto() -> Array:
 
 static func controles_almacen() -> Array:
 	if Ui.tactil:
-		return [[["ARRASTRA EL DEDO"], "Moverse"], [["SUBIR / BAJAR"], "Coger y soltar el palet"],
+		return [[FLECHAS, "Moverse. También arrastrando el dedo"], [["SUBIR / BAJAR"], "Coger y soltar el palet"],
 			[["INCLINAR"], "Mantén y desliza: endereza la carga"]]
 	return [[FLECHAS + ["WASD"], "Moverse"], [["ESPACIO"], "Coger y soltar el palet"],
 		[["Q", "E"], "Enderezar la carga"], [["ESC"], "Pausa"]]

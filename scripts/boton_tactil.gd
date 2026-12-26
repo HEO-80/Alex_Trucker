@@ -19,6 +19,38 @@ static func crear(icono: String, tam := Vector2(118, 118)) -> BotonTactil:
 	return b
 
 
+## Lo pega a una esquina de abajo: `x` 0 izquierda, 1 derecha.
+func poner_en(padre: Control, x: float, pos: Vector2) -> void:
+	padre.add_child(self)
+	anchor_left = x
+	anchor_right = x
+	anchor_top = 1.0
+	anchor_bottom = 1.0
+	offset_left = pos.x
+	offset_right = pos.x + custom_minimum_size.x
+	offset_top = pos.y
+	offset_bottom = pos.y + custom_minimum_size.y
+	pintar(false)
+
+
+## Cruz de flechas abajo a la izquierda: {lado: botón}.
+static func cruz(padre: Control) -> Dictionary:
+	var sitios := {"izquierda": Vector2(12, -164), "derecha": Vector2(220, -164), "arriba": Vector2(116, -220), "abajo": Vector2(116, -112)}
+	var botones := {}
+	for lado: String in sitios:
+		botones[lado] = crear(lado, Vector2(100, 100))
+		botones[lado].poner_en(padre, 0.0, sitios[lado])
+	return botones
+
+
+## El color de un botón táctil. En el móvil son algo transparentes.
+static func tono(apretado: bool) -> Color:
+	var c := Color(0.72, 0.72, 0.72) if apretado else Color.WHITE
+	if Ui.tactil:
+		c.a = minf(1.0, Ajustes.OPACIDAD_BOTONES + (0.3 if apretado else 0.0))
+	return c
+
+
 func letrero(contenido: String) -> void:
 	var t := Ui.texto(contenido, 24)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -54,9 +86,9 @@ func soltar() -> void:
 ## Se ilumina para llamar la atención, o se oscurece si está pulsado.
 func pintar(llamar: bool) -> void:
 	if pulsado:
-		modulate = Color(0.72, 0.72, 0.72)
+		modulate = tono(true)
 	elif llamar:
 		var f := 1.25 + 0.35 * sin(Time.get_ticks_msec() / 130.0)
 		modulate = Color(f, f, f)
 	else:
-		modulate = Color.WHITE
+		modulate = tono(false)

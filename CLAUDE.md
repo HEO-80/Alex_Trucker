@@ -34,6 +34,7 @@ El plan completo del juego está en `docs/progresion.md`. Está hecha la fase 1 
 - Todo se maneja con táctil y también con teclado, para poder probar en el PC.
 - El camión va hacia el lado de la pantalla que se pulsa, no gira como visto desde la cabina. Si ese lado es el de la carretera, sigue su carril y toma la curva; con dos flechas va en diagonal. Espacio o FRENAR frena; la flecha contraria frena y da marcha atrás.
 - Antes de cada parte sale una pantalla con el objetivo y los controles (`scripts/ayuda.gd`), y el tiempo no corre. Se puede volver a ver desde la pausa. En PC habla de teclas y en móvil de botones (`Ui.tactil`).
+- En el móvil, los botones táctiles son algo transparentes (`OPACIDAD_BOTONES`). Cruz de flechas a la izquierda; en el almacén, Subir/Bajar e Inclinar a la derecha, uno sobre otro.
 - En el almacén, el rótulo de abajo dice qué toca hacer y una flecha lo señala.
 - 2D. Todo el juego en vista cenital de tres cuartos, como un RPG de 16 bits, también la carretera.
 - En la pantalla 1 están los tres obstáculos del diseño: baches, huecos y cajas en el pasillo.
@@ -171,7 +172,7 @@ En los primeros `PEDIDOS_CON_AVISO` pedidos con el toro, la casilla sale en verd
 
 | Acción | Móvil | PC |
 |---|---|---|
-| Moverse en cuatro direcciones, con inercia | Arrastrar el dedo | WASD o flechas |
+| Moverse en cuatro direcciones, con inercia | Cruz de flechas o arrastrar el dedo | WASD o flechas |
 | Subir o bajar la horquilla | Botón Subir/Bajar | Espacio |
 | Inclinar la carga | Mantener Inclinar y deslizar a los lados | Q / E |
 

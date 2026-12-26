@@ -68,6 +68,7 @@ const MAX_VACIOS_APILADOS := 5
 const MAX_CAIDAS := 3  ## Por pedido. A la tercera, despedido
 const PEDIDOS_CON_AVISO := 2  ## Los primeros con el toro avisan en verde o rojo de lo que se cae
 
+const OPACIDAD_BOTONES := 0.55  ## En el móvil, para ver lo que hay debajo. 1 = nada transparentes
 const AVISO_TIEMPO := 15.0  ## El reloj se pone rojo al bajar de aquí
 
 # --- Movimiento (velocidad y aceleración de cada vehículo: datos/vehiculos/) ---
