@@ -508,7 +508,10 @@ func _sacudir(fuerza: float, motivo: String) -> void:
 
 
 ## En la contrarreloj, la policía sale una vez, a media ruta y en una recta.
+## Mientras dura, la carretera se despeja: con un coche delante y otro de frente no hay salida.
 func _dar_alto() -> void:
+	if persecucion.activa() and persecucion.alto:
+		_despejar(3000.0, true)
 	if _alto_dado or Pedido.especial(pedido) != "contrarreloj" or persecucion.activa():
 		return
 	if recorrido < lerpf(_inicio, _s_accidente, Ajustes.ALTO_POLICIA) or not _tranquilo(true):
@@ -724,13 +727,13 @@ func _hay_lio() -> bool:
 
 ## Hay una llamada esperando: quita los coches que aún no se ven y el de delante acelera,
 ## para que llegue un rato sin tráfico. Las patrullas se quedan.
-func _despejar() -> void:
+func _despejar(hasta := INF, policias := false) -> void:
 	for c: Coche in coches.duplicate():
 		if c.es_rival():
 			continue
 		var d := c.position - camion.position
 		if d.length() > 950:
-			if not c.es_policia():
+			if (policias or not c.es_policia()) and d.length() < hasta:
 				coches.erase(c)
 				c.queue_free()
 		elif c.ida and d.dot(c.rumbo()) > 0:

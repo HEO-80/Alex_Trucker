@@ -65,7 +65,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | 5 | Al acabar, reto de La Torre |
 | 6 | El jefe cambia la entrega |
 | 7 | Muelle lleno con más camiones |
-| 8 | Contrarreloj. La policía da el alto: si se para, no se llega a tiempo |
+| 8 | Contrarreloj. La policía da el alto: si se para, no se llega a tiempo. Mientras persigue, no hay tráfico |
 | 9 | Camiones de la competencia que cierran el paso |
 | 10 | Al acabar, reto de La Torre |
 | 11 | Muelle lleno con el toro. Si no se tiene, lo presta el jefe |

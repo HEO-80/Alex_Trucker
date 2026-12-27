@@ -4,6 +4,7 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 27-12-2026, falta que Héctor lo pruebe
 
+- En el contrarreloj la carretera se despeja durante la persecución: a veces no había forma de escapar
 - Al repetir un viaje perdido ya no se vuelven a cobrar sus golpes y multas
 - Palets cruzados desde el pedido 3: se giran con Girar o la R. Cargados así ocupan el doble y se mueven más en el viaje
 - Pruebas automáticas de guardado, dinero, cobro, pedidos, carga y apilar, en `pruebas/`
