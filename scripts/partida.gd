@@ -82,9 +82,26 @@ static func multa_policia(euros: float) -> void:
 	Guardado.sumar("dinero_multas", euros)
 	if Guardado.leer("deuda") > 0:
 		Guardado.sumar("deuda", euros)
-		Guardado.guardar()
+		_contar_multa(0, euros, 0)
 	else:
 		apuntar("Multa de la policía", -euros)
+		_contar_multa(0, 0, euros)
+
+
+static func _contar_multa(bolsillo: float, deuda: float, cobro: float) -> void:
+	var m: Array = Guardado.leer("viaje_multas")
+	Guardado.escribir("viaje_multas", [m[0] + bolsillo, m[1] + deuda, m[2] + cobro])
+
+
+## El viaje se repite desde el principio: sus golpes y multas no se cobran dos veces.
+static func devolver_multas() -> void:
+	var m: Array = Guardado.leer("viaje_multas")
+	Guardado.sumar("dinero", m[0])
+	Guardado.sumar("deuda", -m[1])
+	if m[2] > 0:
+		apuntar("Multa de la policía", m[2])
+		Guardado.escribir("apuntes", Guardado.leer("apuntes").filter(func(a: Array) -> bool: return a[1] != 0), false)
+	Guardado.escribir("viaje_multas", [0.0, 0.0, 0.0])
 
 
 ## Cómo está Alex en el pedido que empieza.
@@ -304,6 +321,7 @@ static func acabar_viaje(carga: Array, rotas: int, sobra: float, limite: float) 
 	_sumar_fase(sobra, limite, rotas)
 	Guardado.escribir("carga", carga, false)
 	ViajeGuardado.borrar(false)
+	Guardado.escribir("viaje_multas", [0.0, 0.0, 0.0], false)
 	Guardado.escribir("viaje_sobra", sobra, false)
 	Guardado.escribir("fase", "descarga", false)
 	anotar(0, rotas)
@@ -365,6 +383,7 @@ static func _a_cero() -> void:
 	Guardado.escribir("fase", "carga", false)
 	Guardado.escribir("carga", [], false)
 	ViajeGuardado.borrar(false)
+	Guardado.escribir("viaje_multas", [0.0, 0.0, 0.0], false)
 	for clave in ["pedido_rotas", "pedido_sobra", "pedido_limite", "pedido_usado", "viaje_sobra", "pedido_caidas"]:
 		Guardado.escribir(clave, 0.0, false)
 	for clave in ["pedido_tarde", "pedido_precintado"]:
@@ -385,4 +404,4 @@ static func multar(euros: float) -> void:
 	var de_bolsillo := minf(euros, Guardado.leer("dinero"))
 	Guardado.sumar("dinero", -de_bolsillo)
 	Guardado.sumar("deuda", euros - de_bolsillo)
-	Guardado.guardar()
+	_contar_multa(de_bolsillo, euros - de_bolsillo, 0)

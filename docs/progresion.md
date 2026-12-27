@@ -168,6 +168,8 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 **Ánimo:** contento, la carga se mueve un poco menos; triste, un poco más. Se ve en su cara.
 
+**Repetir un viaje:** si se acaba el tiempo, los golpes y multas de ese intento no se cobran. Con un accidente grave, solo se paga el último golpe.
+
 **Excusas:** cuando le echan la bronca, Alex elige entre tres. La buena deja el castigo a la mitad y la mala lo sube. Repetir la misma dos veces seguidas con la misma persona no cuela.
 
 **Contestador:** si no se coge, apunta el mensaje. El jefe se enfada menos, la novia perdona la primera, las invitaciones se guardan y solo pasan las ofertas buenas. Se apaga en Opciones. Coger la llamada sigue saliendo mejor.

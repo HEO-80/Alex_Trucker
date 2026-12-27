@@ -4,6 +4,7 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 27-12-2026, falta que Héctor lo pruebe
 
+- Al repetir un viaje perdido ya no se vuelven a cobrar sus golpes y multas
 - Palets cruzados desde el pedido 3: se giran con Girar o la R. Cargados así ocupan el doble y se mueven más en el viaje
 - Pruebas automáticas de guardado, dinero, cobro, pedidos, carga y apilar, en `pruebas/`
 - Menos marcadores a la vez, un solo cartel y el móvil espera a un rato sin tráfico ni cruces

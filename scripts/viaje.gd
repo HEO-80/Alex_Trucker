@@ -603,6 +603,7 @@ func _accidente_grave() -> void:
 	estado = Estado.ESCENA
 	_recoger_mandos()
 	camion.vel = 0
+	Partida.devolver_multas()
 	Partida.multar(Ajustes.MULTA_CHOQUE)
 	Partida.game_over(carga.rotas)
 	Sonido.sonar("frenazo")
@@ -672,6 +673,7 @@ func _perder() -> void:
 	estado = Estado.ESCENA
 	_recoger_mandos()
 	ViajeGuardado.borrar(false)
+	Partida.devolver_multas()
 	Partida.tarde()
 	Partida.anotar(0, carga.rotas)
 	_cuadro = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], [

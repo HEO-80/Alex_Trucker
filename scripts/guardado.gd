@@ -79,6 +79,7 @@ const POR_DEFECTO := {
 	"maquina_novia": 0.0,  # veces seguidas que le ha saltado el contestador
 	"contestador_activo": true,  # se apaga en Opciones
 	"invitacion": "",  # id de la llamada del amigo que se contesta al llegar
+	"viaje_multas": [0.0, 0.0, 0.0],  # las de este viaje: del bolsillo, a la deuda y al cobro
 	"apuntes": [],  # lo que se suma o se resta en el próximo cobro: [motivo, euros]
 	"jefe_explicado": false,
 	"policia_explicada": false,
