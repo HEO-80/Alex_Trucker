@@ -33,7 +33,6 @@ const LISTA: Array[Dictionary] = [
 ]
 const DIFICULTADES := [1, 5, 10, 14]  ## Como en ese pedido
 const DINEROS := [0, 1000, 50000]
-const ESPERA_LLAMADA := 1500.0
 const NEVERAS_HELADA := 8  ## Las que lleva el camión, apiladas
 
 # Las opciones, mientras el juego está abierto
@@ -195,12 +194,6 @@ static func quien_llama() -> String:
 ## Aquí el móvil suena aunque el pedido sea de los primeros.
 static func suena() -> bool:
 	return activa and actual.id in ["llamadas", "cambio"]
-
-
-## Con un coche pegado podría no sonar en todo el viaje. En una prueba de llamadas, pasado
-## un rato suena igual. `pasados`: px desde donde tenía que sonar.
-static func ya_toca(pasados: float) -> bool:
-	return suena() and pasados > ESPERA_LLAMADA
 
 
 static func largo_camino(casillas: int) -> int:

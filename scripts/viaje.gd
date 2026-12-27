@@ -790,7 +790,7 @@ func _mover_movil(delta: float) -> void:
 		return
 	if not telefono.ocupado() and (not _del_jefe.is_empty() or (not _timbres.is_empty() and recorrido > _timbres[0] - 1200)):
 		_despejar()
-	if telefono.ocupado() or not tranquilo or (_hay_lio() and not (_timbres and Probar.ya_toca(recorrido - _timbres[0]))):
+	if telefono.ocupado() or not tranquilo or (_hay_lio() and not _ya_toca()):
 		return
 	if not _del_jefe.is_empty():
 		if _espera_otra <= 0:
@@ -798,6 +798,13 @@ func _mover_movil(delta: float) -> void:
 	elif not _timbres.is_empty() and recorrido > _timbres[0]:
 		_timbres.pop_front()
 		_llamar()
+
+
+## Un coche pegado todo el viaje dejaría a Alex sin el cambio de entrega: pasado un rato,
+## suena igual. Las curvas, los animales y los piquetes se siguen respetando.
+func _ya_toca() -> bool:
+	var cambia: bool = entrega.tipo != "" and entrega.estado == Entrega.DORMIDO
+	return (cambia or Probar.suena()) and not _timbres.is_empty() and recorrido - _timbres[0] > Ajustes.LLAMADA_INSISTE
 
 
 func _llamar() -> void:

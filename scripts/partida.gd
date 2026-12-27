@@ -247,7 +247,9 @@ static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) ->
 	var extra := roundf(pago * (paga_nivel() - 1.0))
 	var mejoras := roundf(pago * paga_mejoras())
 	var rapidez := segundos * Ajustes.EUROS_SEGUNDO
-	var descuento := roundf(rotas * Ajustes.EUROS_CAJA_ROTA * parte_rotas)
+	# En el primero todavía no se han explicado los flejes: el jefe riñe, pero no descuenta
+	var perdona: bool = Guardado.leer("pedido") <= Ajustes.PEDIDO_SIN_DESCUENTO and rotas > 0
+	var descuento := 0.0 if perdona else roundf(rotas * Ajustes.EUROS_CAJA_ROTA * parte_rotas)
 	var apuntes: Array = Guardado.leer("apuntes")
 	var suelto := 0.0
 	for a: Array in apuntes:
@@ -265,7 +267,7 @@ static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) ->
 		["%d %s" % [palets, "neveras entregadas" if neveras else "palets entregados"], pago, "Por cada palet que llega, cobras.", true],
 		["Pedido de nivel %d (+%d %%)" % [nivel() + 1, tanto_por_ciento()], extra, "Por tus méritos te encargan pedidos que pagan más.", true],
 		["Rapidez: te %s %d s" % ["ha sobrado" if segundos == 1 else "han sobrado", segundos], rapidez, "Si llegas pronto, te doy un extra.", true],
-		["%d %s" % [rotas, ("nevera rota" if neveras else "caja rota") if rotas == 1 else ("neveras rotas" if neveras else "cajas rotas")], -descuento, "Caja rota, caja que pagas. Precinta los palets.", true],
+		["%d %s" % [rotas, ("nevera rota" if neveras else "caja rota") if rotas == 1 else ("neveras rotas" if neveras else "cajas rotas")] + (": en el primer pedido no se pagan" if perdona else ""), -descuento, "Caja rota, caja que pagas. Precinta los palets.", true],
 		["Total del viaje", total, "Esto es lo que has ganado.", false],
 	]
 	for a: Array in apuntes:

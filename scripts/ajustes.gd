@@ -40,6 +40,7 @@ const MEJORAS := {
 }
 const EUROS_ARREGLO := 30.0  ## Por cada bache o hueco arreglado con las herramientas
 const EUROS_SEGUNDO := 2.0  ## Por cada segundo que sobra en el viaje
+const PEDIDO_SIN_DESCUENTO := 1  ## Hasta este pedido, las cajas rotas no se cobran
 const EUROS_CAJA_ROTA := 20.0  ## Lo que se descuenta por cada una
 const MULTA_CHOQUE := 50.0  ## Euros por cada golpe a un coche. Si no llega, va a la deuda
 const SEGUNDOS_GUARDAR := 4.0  ## Cada cuánto se guarda el viaje a medias
@@ -120,6 +121,7 @@ const HUECO_BACHES_MIN := 800.0
 const PEDIDO_LLAMADAS := 3  ## Desde este pedido llaman en la carretera
 const LLAMADAS_DOS := 28  ## Casillas de camino desde las que puede haber dos llamadas
 const LLAMADA_DE_FRENTE := 700.0  ## No suena con un coche de frente más cerca que esto, en px
+const LLAMADA_INSISTE := 1500.0  ## Px después de los que el jefe llama aunque haya tráfico, si cambia la entrega
 const LLAMADA_AL_LADO := 380.0  ## Ni con otro al lado
 const SEGUNDOS_TIMBRE := 7.0  ## Lo que suena si no se coge
 const LETRAS_LLAMADA := 32.0  ## Por segundo, mientras hablan

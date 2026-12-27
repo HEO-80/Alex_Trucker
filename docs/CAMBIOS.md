@@ -4,6 +4,8 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 27-12-2026, falta que Héctor lo pruebe
 
+- El jefe llama siempre que cambia la entrega, aunque haya un coche pegado todo el rato
+- En el pedido 1 no se descuentan las cajas rotas
 - Menú de PRUEBAS: se entra directo en 18 minijuegos, con una partida aparte. Botón en el menú y F1. Solo en Godot y en el APK de pruebas
 - La explicación del jefe en el primer cobro se quedaba parada con el ratón, el dedo o Intro
 - El botón elegido se ve en amarillo, y en la lista de partidas se da la vuelta al llegar al final

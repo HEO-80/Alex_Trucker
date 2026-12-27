@@ -51,7 +51,8 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - La parte 1 son 14 pedidos, cada uno con algo suyo (`ESPECIALES` en `ajustes.gd`). El almacén se compra al acabar el 14.
 - Comprar tiene que compensar: acabar antes que sin comprar nada.
 - Un palet cruzado se gira con Girar o la R. Cargado así ocupa 2x2 y se mueve más.
-- Solo los marcadores que hacen falta y un cartel cada vez. El móvil no suena con tráfico cerca ni en cruces.
+- Solo los marcadores que hacen falta y un cartel cada vez. El móvil no suena con tráfico cerca ni en cruces; el jefe, si cambia la entrega, acaba llamando aunque haya coches.
+- En el pedido 1 no se descuentan las cajas rotas: los flejes se explican en el 2.
 - Al dejar al jefe se pierde lo comprado. Se conservan dinero, méritos, habilidad, móvil, contestador y manos libres.
 
 ## Créditos

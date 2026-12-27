@@ -150,7 +150,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 **Hecho.** Desde el pedido 3, una por viaje, o dos en los largos. Quién llama, frases, respuestas y efectos están en `datos/llamadas.json`, para añadir más sin tocar código. Cualquier pedido se puede acabar sin coger ninguna.
 
-- **Cuándo suena:** con la carretera despejada, sin tráfico cerca ni cruces. No suena en los pedidos 8, 13 y 14.
+- **Cuándo suena:** con la carretera despejada, sin tráfico cerca ni cruces. Si el jefe tiene que cambiar la entrega y no se despeja, llama igual al cabo de un rato. No suena en los pedidos 8, 13 y 14.
 - **Móvil viejo:** pone "Llamada entrante", llame quien llame. El bueno enseña nombre y cara.
 - **Hablando con el móvil en la mano** se conduce peor y la policía puede verlo. Con manos libres, no.
 
@@ -196,17 +196,17 @@ Solo cuentan las cajas que llegan. El premio es su número al cuadrado, en euros
 
 ## El cobro y la deuda
 
-**Hecho.** Se cobra una vez, al descargar. La rapidez cuenta solo en el viaje. La mitad del cobro va a la deuda, en cada viaje. Las multas que no se pueden pagar la aumentan. La primera vez, el jefe explica cada línea.
+**Hecho.** Se cobra una vez, al descargar. La rapidez cuenta solo en el viaje. La mitad del cobro va a la deuda, en cada viaje. Las multas que no se pueden pagar la aumentan. La primera vez, el jefe explica cada línea. En el pedido 1 las cajas rotas no se descuentan, porque los flejes se explican en el 2.
 
-| Ejemplo | Euros |
+| Ejemplo, desde el pedido 2 | Euros |
 |---|---|
-| 5 palets entregados | +210 |
+| 5 palets entregados | +225 |
 | Rapidez: te han sobrado 40 s | +80 |
 | 3 cajas rotas | -60 |
-| Total del viaje | 230 |
-| Pago de la deuda (la mitad) | -115 |
-| Para ti | 115 |
-| Deuda pendiente | 4.885 |
+| Total del viaje | 245 |
+| Pago de la deuda (la mitad) | -123 |
+| Para ti | 122 |
+| Deuda pendiente | 4.877 |
 
 Cada palet paga 42 € en el primer pedido y 3 € más en cada uno, hasta 120 €.
 
@@ -336,6 +336,19 @@ Imagen: `41_contestador_conductores.png`.
 
 - **Avión:** palets mucho más grandes, asegurados con red. Son los pedidos que mejor pagan.
 - **Barco:** contenedores, desde el puerto.
+
+## Minijuegos nuevos
+
+Para la segunda versión. **Pendientes**, sin construir ninguno.
+
+| Minijuego | Cómo es |
+|---|---|
+| El motor | Avería del camión. Se quitan las piezas en el orden correcto, se cambia la rota y se vuelve a montar a contrarreloj. Se alterna con el puzle de tuberías |
+| El código del muelle | Se llega de noche y la puerta pide clave. Cuadrícula de códigos de dos cifras: se elige uno de la fila marcada, después uno de la columna del elegido, y así, alternando, hasta formar la clave pedida antes de que acabe el tiempo. Con nombre y aspecto propios, sin copiar los de otro juego |
+| El rebaño | Transportar ganado vivo, que ya sale en `diseno.md`. Hay que meter las ovejas en el camión sin que se escapen, moviendo a Alex alrededor para empujarlas hacia la rampa |
+| El albarán | Comparar el papel con la carga que llega y encontrar los errores (cantidad, tipo de caja, destino) antes de firmar. Firmar algo mal cuesta dinero |
+| Cambiar la rueda | Pinchazo en la carretera. Aflojar y apretar las tuercas en cruz, tocando en el momento justo |
+| La cinta | Pasan paquetes por una cinta cada vez más rápido y se manda cada uno a su camión según el color |
 
 ## Por decidir
 

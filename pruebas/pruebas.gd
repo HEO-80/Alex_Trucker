@@ -163,7 +163,14 @@ func _cuadra(c: Dictionary) -> void:
 
 func _cobro() -> void:
 	Guardado.escribir("deuda", 5000.0)
-	var paga := roundf(5 * Partida.euros_palet(1))
+	var regalo := Partida.cobrar(5, 0.0, 13)
+	_es("en el primer pedido las cajas rotas no se pagan", regalo.total, roundf(5 * Partida.euros_palet(1)))
+	_cuadra(regalo)
+
+	_nueva()
+	Guardado.escribir("pedido", 2.0)
+	Guardado.escribir("deuda", 5000.0)
+	var paga := roundf(5 * Partida.euros_palet(2))
 	var c := Partida.cobrar(5, 40.9, 3)
 	_es("palets, rapidez y cajas rotas", c.total, paga + 40 * Ajustes.EUROS_SEGUNDO - 3 * Ajustes.EUROS_CAJA_ROTA)
 	_es("la mitad va a la deuda", Guardado.leer("deuda"), 5000.0 - roundf(c.total / 2))
@@ -176,12 +183,14 @@ func _cobro() -> void:
 	_cuadra(c)
 
 	_nueva()
+	Guardado.escribir("pedido", 2.0)
 	c = Partida.cobrar(1, 0.0, 200)
 	_es("nunca se cobra en negativo", [c.total, Guardado.leer("dinero")], [0.0, 0.0])
 
 	_nueva()
 	Partida.apuntar("No cogiste el teléfono", -60.0)
 	Guardado.escribir("compras", ["maquina_flejes", "plastico"])
+	Guardado.escribir("pedido", 2.0)
 	c = Partida.cobrar(6, 10.0, 2, 0.5)
 	_cuadra(c)
 	_es("los apuntes se gastan", Guardado.leer("apuntes"), [])
