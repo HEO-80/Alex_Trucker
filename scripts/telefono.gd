@@ -136,6 +136,19 @@ func hablando() -> bool:
 	return estado == HABLA or estado == CONTESTA
 
 
+## Suena o está a medias.
+func sin_acabar() -> bool:
+	return estado == SUENA or hablando()
+
+
+func excusa_pendiente() -> String:
+	return _excusa if estado == EXCUSA else ""
+
+
+func nota() -> String:
+	return _txt_nota.text if _nota.visible else ""
+
+
 func sonar(l: Dictionary) -> void:
 	llamada = l
 	estado = SUENA

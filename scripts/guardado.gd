@@ -37,6 +37,7 @@ const POR_DEFECTO := {
 	"pedido_sobra": 0.0,
 	"pedido_limite": 0.0,
 	"pedido_usado": 0.0,
+	"viaje": {},  # el que está a medias. Lo lee y lo escribe viaje_guardado.gd
 	"viaje_sobra": 0.0,  # los segundos que sobraron en la carretera: se cobran
 	"pedido_caidas": 0.0,  # a la tercera, despedido
 	"pedidos_toro": 0.0,  # los hechos con el toro: al principio avisa de lo que se cae

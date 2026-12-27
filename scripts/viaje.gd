@@ -49,6 +49,7 @@ var _queda_mensaje := 0.0
 var _edificio: Sprite2D
 var _rotulo: Label
 var _inicio := 0.0
+var _sin_guardar := 0.0  # segundos desde la última vez
 
 
 func _preparar() -> void:
@@ -162,6 +163,10 @@ func _ready() -> void:
 	add_child(entrega)
 	_inicio = recorrido
 	_planear_llamadas()
+	if ViajeGuardado.hay(pedido, _semilla):
+		ViajeGuardado.seguir(self)
+		if estado == Estado.CONDUCIENDO:
+			_pausar()  # se sigue cuando el jugador esté listo
 	_marcar()
 
 
@@ -269,12 +274,18 @@ func _al_pedir(pide: Vector2) -> void:
 
 func _cambiar_camino(i: int, k: int) -> void:
 	_elegido[i] = k
+	trazar_ruta()
+
+
+## La ruta que se sigue ahora, con los rodeos elegidos.
+func trazar_ruta() -> void:
 	_ida = carretera.trazar(_casillas(_elegido))
 	_adelanta = false
 	recorrido = _ida.get_closest_offset(camion.position)
 	_s_accidente = _ida.get_closest_offset(Carretera.centro(llegada))
-	for j in _desvios.size():
-		_s_desde[j] = _ida.get_closest_offset(Carretera.centro(_desvios[j].desde))
+	_s_desde.clear()
+	for v in _desvios:
+		_s_desde.append(_ida.get_closest_offset(Carretera.centro(v.desde)))
 
 
 ## Qué flechas llevan a otro camino.
@@ -328,6 +339,27 @@ func _physics_process(delta: float) -> void:
 	_marcar()
 	if tiempo <= 0:
 		_perder()
+		return
+	_sin_guardar += delta
+	if _sin_guardar > Ajustes.SEGUNDOS_GUARDAR:
+		_guardar()
+
+
+func _guardar() -> void:
+	_sin_guardar = 0.0
+	if estado == Estado.CONDUCIENDO or estado == Estado.PAUSA:
+		ViajeGuardado.guardar(self)
+
+
+## Al pausar se guarda, y desde la pausa se sale al menú.
+func _pausar() -> void:
+	super()
+	_guardar()
+
+
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+		_guardar()
 
 
 ## Frenazos, curvas y baches de este tick.
@@ -401,6 +433,7 @@ func _pagar_golpe(que: String, fuerza: float, euros := Ajustes.MULTA_CHOQUE) -> 
 	var antes: float = Guardado.leer("dinero")
 	Partida.multar(euros)
 	_c_dinero.contar(antes, Guardado.leer("dinero"), Ui.euros, 0.6)
+	_guardar()
 
 
 func _avisar(pide: Vector2, sigue: bool, delta: float) -> void:
@@ -504,6 +537,7 @@ func _contestar_invitacion() -> void:
 func _perder() -> void:
 	estado = Estado.ESCENA
 	_recoger_mandos()
+	ViajeGuardado.borrar(false)
 	Partida.tarde()
 	Partida.anotar(0, carga.rotas)
 	_cuadro = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], [
@@ -765,13 +799,7 @@ func poner_destino(ruta: Array[Vector2i], casilla: Vector2i, rotulo: String) -> 
 		_desvios.clear()
 		_elegido.clear()
 		_marcado = -1
-	_ida = carretera.trazar(_casillas(_elegido))
-	_adelanta = false
-	recorrido = _ida.get_closest_offset(camion.position)
-	_s_accidente = _ida.get_closest_offset(Carretera.centro(llegada))
-	_s_desde.clear()
-	for v in _desvios:
-		_s_desde.append(_ida.get_closest_offset(Carretera.centro(v.desde)))
+	trazar_ruta()
 	tiempo += maxf(0.0, _s_accidente - recorrido - faltaba) / Ajustes.CAMION_VELOCIDAD * Ajustes.HOLGURA_CAMBIO
 	tiempo = maxf(tiempo, segundos_justos(_s_accidente - recorrido))
 	_rotulo.text = rotulo
@@ -796,6 +824,7 @@ func _empieza_persecucion() -> void:
 	_por_policia = true
 	telefono.cortar()
 	_por_policia = false
+	_guardar()
 	if Guardado.leer("policia_explicada"):
 		return
 	Guardado.escribir("policia_explicada", true)
@@ -835,12 +864,14 @@ func _multar(doble: bool) -> void:
 	var parado := roundf(Ajustes.MULTA_SEGUNDOS * juicio.parte)
 	var debia: bool = Guardado.leer("deuda") > 0
 	Partida.multa_policia(multa * veces)
+	tiempo = maxf(0.0, tiempo - parado * veces)
+	ViajeGuardado.guardar(self)  # cerrar el juego ahora no la quita ni la repite
 	var filas := [["Hablar con el móvil en la mano", "-" + Ui.euros(multa)]]
 	if doble:
 		filas.append(["Huir de la policía", "-" + Ui.euros(multa)])
 	filas.append(["Tiempo parado", "-%d s" % int(parado * veces)])
 	filas.append(["Se suma a la deuda" if debia else "Se descuenta del cobro", Ui.euros(multa * veces)])
-	_cuadro = Ui.cuadro(_interfaz, "MULTA", filas, [["CONTINUAR", _despues_de_multa.bind(parado * veces, volver)]], -1, false)
+	_cuadro = Ui.cuadro(_interfaz, "MULTA", filas, [["CONTINUAR", _despues_de_multa.bind(volver)]], -1, false)
 	var fotos := HBoxContainer.new()
 	fotos.alignment = BoxContainer.ALIGNMENT_CENTER
 	fotos.add_theme_constant_override("separation", 30)
@@ -851,9 +882,8 @@ func _multar(doble: bool) -> void:
 	columna.move_child(fotos, 1)
 
 
-func _despues_de_multa(parado: float, volver: Vector2) -> void:
+func _despues_de_multa(volver: Vector2) -> void:
 	_cuadro.queue_free()
-	tiempo = maxf(0.0, tiempo - parado)
 	var t := create_tween()
 	t.tween_property(camion, "position", volver, 0.5).set_trans(Tween.TRANS_SINE)
 	await t.finished

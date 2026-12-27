@@ -94,13 +94,27 @@ func _lejos(c: Node2D) -> float:
 	return c.position.distance_to(_viaje.camion.position)
 
 
+## La de un viaje a medias sigue detrás.
+func recuperar(d: Dictionary, donde: Vector2) -> void:
+	_soltar_patrulla(donde, d.rumbo, d.vel)
+	patrulla.parada = d.parada
+	huyendo = d.huyendo
+	_tiempo = d.tiempo
+	_perdida = d.perdida
+
+
 func _empezar(c: Coche) -> void:
-	patrulla = Patrulla.new()
-	patrulla.position = c.position
-	patrulla.rumbo = c.rumbo().angle()
-	patrulla.vel = c.vel
 	_viaje.coches.erase(c)
 	c.queue_free()
+	_soltar_patrulla(c.position, c.rumbo().angle(), c.vel)
+	empieza.emit()
+
+
+func _soltar_patrulla(donde: Vector2, p_rumbo: float, p_vel: float) -> void:
+	patrulla = Patrulla.new()
+	patrulla.position = donde
+	patrulla.rumbo = p_rumbo
+	patrulla.vel = p_vel
 	_viaje._mundo.add_child(patrulla)
 	patrulla.dibujar()
 	huyendo = false
@@ -109,7 +123,6 @@ func _empezar(c: Coche) -> void:
 	_quieto = 0
 	_pillado = 0
 	Sonido.tocar("persecucion")
-	empieza.emit()
 
 
 # --- Durante -----------------------------------------------------------------

@@ -9,6 +9,7 @@ enum { DORMIDO, AVISADO, SABE, HECHO }  ## AVISADO: ha llamado y Alex todavía n
 
 var tipo := ""  ## "obras", "espera", "direccion" o nada
 var estado := DORMIDO
+var abierta := false  ## Ya ha pasado el rato y se puede entregar
 
 var _viaje: ViajeEscena
 var _otra: Array[Vector2i] = []  # la ruta hasta la dirección nueva
@@ -101,6 +102,15 @@ func anular() -> void:
 	estado = HECHO
 
 
+## Un viaje a medias: monta lo que ya había en el destino.
+func recuperar(p_estado: int, puestos: bool, p_abierta: bool) -> void:
+	if puestos:
+		despertar()
+	if p_abierta:
+		_abrir()
+	estado = p_estado as int
+
+
 ## Alex ha oído el aviso: se marca el destino nuevo.
 func saber() -> void:
 	estado = SABE
@@ -140,6 +150,7 @@ func llegar() -> bool:
 
 
 func _abrir() -> void:
+	abierta = true
 	_puerta.texture = load("res://assets/sprites/puerta_abierta.png")
 	Sonido.sonar("palet_colocado")
 

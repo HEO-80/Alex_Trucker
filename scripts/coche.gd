@@ -6,6 +6,7 @@ const RADIO := 24.0
 const FRENADA := 300.0
 const ACELERACION := 90.0
 
+var numero := 0  ## Su puesto en el tráfico del viaje
 var linea: Curve2D
 var recorrido := 0.0
 var velocidad := 150.0
@@ -63,6 +64,14 @@ func avanzar(paso_libre: bool, delta: float) -> bool:
 	position = linea.sample_baked(recorrido)
 	_dibujar()
 	return recorrido < linea.get_baked_length() - 20
+
+
+## Lo deja en otro punto de su carril.
+func poner_en(donde: float, p_vel: float) -> void:
+	recorrido = donde
+	vel = p_vel
+	position = linea.sample_baked(donde)
+	_dibujar()
 
 
 func _dibujar() -> void:

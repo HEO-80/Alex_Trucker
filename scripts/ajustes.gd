@@ -34,6 +34,7 @@ const EUROS_PALET_MAX := 120.0
 const EUROS_SEGUNDO := 2.0  ## Por cada segundo que sobra en el viaje
 const EUROS_CAJA_ROTA := 20.0  ## Lo que se descuenta por cada una
 const MULTA_CHOQUE := 50.0  ## Euros por cada golpe a un coche. Si no llega, va a la deuda
+const SEGUNDOS_GUARDAR := 4.0  ## Cada cuánto se guarda el viaje a medias
 const SEGUNDOS_SIN_CHOQUE := 4.0  ## Después de un golpe no se puede recibir otro
 const CHOQUE_GRAVE := 320.0  ## Px/s entre los dos: a partir de aquí, game over
 const PARTE_DEUDA := 0.5  ## Fracción del cobro que va a pagar la deuda

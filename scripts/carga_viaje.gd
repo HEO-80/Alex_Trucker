@@ -95,6 +95,14 @@ func _peligro(i: int) -> float:
 	return _meneo[i] + (0.0 if carga[i][4] else 1.0)
 
 
+## Como estaba en un viaje a medias.
+func recuperar(p_carga: Array, p_rotas: int, meneo: Array) -> void:
+	carga = p_carga.duplicate(true)
+	rotas = p_rotas
+	_meneo.assign(meneo)
+	_pintar()
+
+
 ## De blanco a rojo según lo que le falta para que se rompa algo.
 func _pintar() -> void:
 	for i in carga.size():

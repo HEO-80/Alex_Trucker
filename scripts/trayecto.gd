@@ -155,6 +155,7 @@ func _objetivo() -> Array[String]:
 
 
 func _poner_coche(c: Coche) -> void:
+	c.numero = coches.size()
 	coches.append(c)
 	_mundo.add_child(c)
 

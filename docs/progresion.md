@@ -118,7 +118,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 - Al soltar los controles, el camión vuelve solo a su carril.
 
-**Fallo conocido:** salir al menú a mitad del viaje borra los daños, devuelve el tiempo y evita a la policía.
+- El viaje a medias se guarda: al salir y volver siguen el sitio, el tiempo, los daños, el tráfico, la policía y las llamadas.
 
 **Pendiente:** camiones de la competencia que cierran el paso.
 

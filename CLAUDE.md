@@ -21,7 +21,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - No construyas nada más de la parte 2, ni online, hasta que Héctor lo pida.
 - Llamadas, policía, excusas, muelles nuevos, muelle lleno, film, varios palets juntos, La Torre y las versiones web y Android están hechos y esperan a que Héctor los pruebe.
 - Decidido y sin hacer: habrá palets girados que enderezar. Está en `docs/progresion.md`.
-- Problemas conocidos: casi ninguna compra de la tienda compensa y salir al menú a mitad del viaje borra los daños y evita a la policía.
+- Problemas conocidos: casi ninguna compra de la tienda compensa.
 
 ## Decisiones vigentes
 
@@ -85,6 +85,7 @@ Música y sonidos: Pixabay
 Scripts que hay que conocer:
 
 - `ajustes.gd`: todos los valores para equilibrar. Los precios están en `datos/productos/`.
+- `viaje_guardado.gd`: el viaje a medias. Lo que cambie durante un viaje y deba seguir al volver se añade ahí, en `guardar()` y en `seguir()`.
 - `guardado.gd`: único sitio que lee y escribe partidas. Un dato nuevo va en `POR_DEFECTO`. Si cambia de significado, sube `VERSION` y conviértelo en `_migrar()`.
 - `partida.gd`: el ciclo, el cobro, los méritos y dejar al jefe. `Partida.propio()` dice si Alex ya tiene almacén.
 - `pedido.gd`: inventa cada pedido con su número y una semilla. Si cambia, cambian los pedidos a medias de las partidas guardadas.

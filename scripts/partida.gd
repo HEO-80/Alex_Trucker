@@ -277,6 +277,7 @@ static func acabar_carga(carga: Array, apilados: int, rotas: int, sobra: float, 
 static func acabar_viaje(carga: Array, rotas: int, sobra: float, limite: float) -> int:
 	_sumar_fase(sobra, limite, rotas)
 	Guardado.escribir("carga", carga, false)
+	ViajeGuardado.borrar(false)
 	Guardado.escribir("viaje_sobra", sobra, false)
 	Guardado.escribir("fase", "descarga", false)
 	anotar(0, rotas)
@@ -337,6 +338,7 @@ static func acabar_descarga(palets: int, apilados: int, rotas: int, sobra: float
 static func _a_cero() -> void:
 	Guardado.escribir("fase", "carga", false)
 	Guardado.escribir("carga", [], false)
+	ViajeGuardado.borrar(false)
 	for clave in ["pedido_rotas", "pedido_sobra", "pedido_limite", "pedido_usado", "viaje_sobra", "pedido_caidas"]:
 		Guardado.escribir(clave, 0.0, false)
 	for clave in ["pedido_tarde", "pedido_precintado"]:
