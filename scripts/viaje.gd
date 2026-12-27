@@ -432,8 +432,10 @@ func trazar_ruta() -> void:
 		_s_desde.append(_ida.get_closest_offset(Carretera.centro(v.desde)))
 
 
-## A qué lado sale un camino, yendo hacia el piquete.
+## A qué lado sale un camino: de la pantalla si se apunta, o yendo hacia el piquete.
 func _lado_salida(v: Dictionary, k: int) -> String:
+	if _apunta:
+		return _lado_de(Vector2(v.caminos[k][0] - v.desde).angle()).to_upper()
 	return "DERECHA" if Vector2(v.hasta - v.desde).cross(Vector2(v.caminos[k][0] - v.desde)) > 0 else "IZQUIERDA"
 
 
@@ -835,7 +837,7 @@ func _piquete_que_viene() -> int:
 func _mover_movil(delta: float) -> void:
 	if entrega.tipo != "" and not Guardado.leer("jefe_explicado") and recorrido > _inicio + 150:
 		Guardado.escribir("jefe_explicado", true)
-		_cartel("EL MÓVIL", "Si te llama el jefe, cógelo.\nPuede cambiar la entrega.")
+		_cartel("EL MÓVIL", "Si te llama el %s, cógelo.\nPuede cambiar la entrega." % ("cliente" if Partida.propio() else "jefe"))
 		return
 	var tranquilo := _tranquilo(not _del_jefe.is_empty())
 	telefono.tic(tranquilo, delta)
@@ -911,7 +913,7 @@ func _abrir_buzon(callado := false) -> void:
 	_buzon = {}
 	if l.is_empty():
 		return
-	if l.quien == "jefe":
+	if Llamadas.manda(l):
 		Partida.contestador_jefe()
 		_c_meritos.poner(str(int(Guardado.leer("meritos"))))
 		if not callado:
@@ -945,12 +947,12 @@ func _al_colgar(l: Dictionary, fin: String, respuesta: int) -> void:
 		_buzon = l
 		_espera_buzon = Ajustes.SEGUNDOS_CONTESTADOR
 		return
-	if _por_policia and l.quien == "jefe":
+	if _por_policia and Llamadas.manda(l):
 		_vez = 1  # la había cogido: volverá a llamar
 	if oida and l.has("nota"):
 		telefono.anotar(l.nota)
 	match l.quien:
-		"jefe":
+		"jefe", "cliente":
 			if oida:
 				_hacer_caso(l)
 			elif _vez < 2:
@@ -1007,15 +1009,6 @@ func anotar_nota(contenido: String) -> void:
 	telefono.anotar(contenido)
 
 
-## Una explicación con el juego parado.
-func _cartel(titulo: String, contenido: String) -> void:
-	estado = Estado.PAUSA
-	for b: BotonTactil in _botones.values():
-		b.soltar()
-	_cuadro = Ui.cuadro(_interfaz, titulo, [], [["CONTINUAR", _pausar]], -1, false)
-	Ui.poner_mensaje(_cuadro, contenido)
-
-
 func _process(delta: float) -> void:
 	super(delta)
 	telefono.visible = estado == Estado.CONDUCIENDO
@@ -1058,8 +1051,7 @@ func poner_destino(ruta: Array[Vector2i], casilla: Vector2i, rotulo: String) -> 
 func seguir() -> void:
 	tiempo = maxf(tiempo, segundos_justos(_s_accidente - recorrido))
 	camion.vel = 0
-	for b: BotonTactil in _botones.values():
-		b.visible = true
+	_poner_mandos()
 	_btn_pausa.visible = true
 	_aviso.visible = false
 	_queda_mensaje = 0

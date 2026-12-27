@@ -5,6 +5,7 @@ extends PantallaMenu
 var _btn_borrar: Button
 var _btn_ver: Button
 var _btn_maquina: Button
+var _btn_conducir: Button
 
 
 func _ready() -> void:
@@ -34,6 +35,7 @@ func _ready() -> void:
 		pie.remove_child(borrar)  # con la partida abierta, no
 	columna.add_child(pie)
 	if Partida.tiene("contestador"):
+		columna.add_theme_constant_override("separation", 4)  # para que quepa todo
 		_btn_maquina = Ui.boton("", 420)
 		_btn_maquina.icon = load("res://assets/sprites/contestador.png")
 		_btn_maquina.add_theme_constant_override("icon_max_width", 56)
@@ -41,6 +43,11 @@ func _ready() -> void:
 		_btn_maquina.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		columna.add_child(_btn_maquina)
 		_pintar_contestador()
+	_btn_conducir = Ui.boton("", 700)
+	_btn_conducir.pressed.connect(_cambiar_conducir)
+	_btn_conducir.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	columna.add_child(_btn_conducir)
+	_pintar_conducir()
 	FilaVolumen.enlazar([musica, efectos], volver, ver if not ver.disabled or encima else borrar)
 	if not encima:
 		borrar.focus_neighbor_top = efectos.barra.get_path()
@@ -51,9 +58,19 @@ func _ready() -> void:
 func _ver_explicaciones() -> void:
 	Guardado.escribir("explicacion", 0.0, false)
 	Guardado.escribir("jefe_explicado", false, false)
+	Guardado.escribir("conducir_explicado", false, false)
 	Guardado.escribir("policia_explicada", false, false)
 	Guardado.escribir("cobro_explicado", false)
 	abrir(Ui.avisar(interfaz, "EXPLICACIONES", "Saldrán otra vez en el próximo pedido."))
+
+
+func _cambiar_conducir() -> void:
+	Guardado.escribir("conducir", "volante" if Ayuda.apunta() else "apuntar")
+	_pintar_conducir()
+
+
+func _pintar_conducir() -> void:
+	_btn_conducir.text = "CONDUCIR: " + ("HACIA DONDE APUNTO" if Ayuda.apunta() else "VOLANTE")
 
 
 func _cambiar_contestador() -> void:

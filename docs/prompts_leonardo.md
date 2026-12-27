@@ -271,3 +271,7 @@ Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo y tamaño que `16_
 ## 53_campo_obstaculos.png
 
 Pixel art de 16 bits, contorno oscuro grueso, vista cenital de tres cuartos. Fondo magenta liso (#FF00FF). 4 columnas x 1 fila, separados: árbol frondoso, casa de campo pequeña, valla de madera, roca grande.
+
+## 54_palanca.png
+
+Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo azul marino y metal que los botones del juego. Fondo magenta liso (#FF00FF). 2 columnas x 1 fila, vistos de frente y separados: base redonda de palanca, azul oscuro con borde metálico y una flecha amarilla en cada uno de los cuatro lados; botón redondo amarillo de la palanca, más pequeño, con brillo.

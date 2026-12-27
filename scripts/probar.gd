@@ -19,7 +19,8 @@ const LISTA: Array[Dictionary] = [
 	{"id": "llamadas", "nombre": "VIAJE CON LLAMADAS", "estado": HECHO, "escena": "viaje", "fase": "viaje", "camino": 24,
 		"elige": ["¿QUIÉN LLAMA?", [["JEFE", "jefe"], ["NOVIA", "novia"], ["AMIGO", "amigo"], ["VECINA", "vecina"], ["VENDEDOR", "comercial"]]]},
 	{"id": "cambio", "nombre": "EL JEFE CAMBIA LA ENTREGA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "cambio", "camino": Ajustes.CAMINO_MAX,
-		"elige": ["¿QUÉ CAMBIA?", [["OBRAS", "obras"], ["MÁS TARDE", "espera"], ["OTRA DIRECCIÓN", "direccion"]]]},
+		"elige": ["¿QUÉ CAMBIA?", [["OBRAS", "obras"], ["MÁS TARDE", "espera"], ["OTRA DIRECCIÓN", "direccion"]]],
+		"elige2": ["¿QUIÉN LLAMA?", [["EL JEFE", 0], ["EL CLIENTE", 1]]]},
 	{"id": "policia", "nombre": "PERSECUCIÓN DE LA POLICÍA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "contrarreloj", "camino": 28},
 	{"id": "rivales", "nombre": "CAMIONES DE LA COMPETENCIA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "rivales", "camino": 24},
 	{"id": "muelle", "nombre": "MUELLE LLENO", "estado": HECHO, "escena": "pantalla_1", "fase": "carga", "especial": "muelle"},
@@ -51,7 +52,7 @@ static var sin_limite := false
 static var activa := false  ## Se está jugando una prueba
 static var actual := {}  ## Cuál: una de LISTA
 static var elegido := ""  ## Quién llama, qué cambia o qué se avería
-static var elegido2 := 0  ## La dificultad, en las que la preguntan aparte
+static var elegido2 := 0  ## Lo segundo que se pregunta: la dificultad o quién llama
 
 static var _semilla := 0.0
 static var _vistas: Variant = null  # las ayudas que ya había visto en su partida
@@ -161,6 +162,9 @@ static func _preparar() -> void:
 	if actual.fase == "descarga":
 		pon.call("viaje_sobra", 40.0)
 		pon.call("pedido_rotas", float(_carga().reduce(func(a: int, c: Array) -> int: return a + c[5], 0)))
+	if actual.id == "cambio" and elegido2 == 1:  # por su cuenta ya no hay jefe
+		pon.call("deuda", 0.0)
+		pon.call("almacen", "pequeno")
 	if actual.id == "despedida":
 		pon.call("deuda", 0.0)
 		pon.call("pedido", float(Vueltas.ultimo() + 1))

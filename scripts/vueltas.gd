@@ -95,10 +95,11 @@ static func consejo() -> String:
 	if j.is_empty():
 		return ""
 	var nombres: Array = ayudan(n).map(func(id: String) -> String: return Producto.uno(id).nombre.to_lower())
+	var que: String = j.nombre.replace("del jefe", "del cliente") if Partida.propio() else j.nombre
 	if nombres.is_empty():
-		return "Próximo pedido: %s." % j.nombre
+		return "Próximo pedido: %s." % que
 	var todos: String = nombres[0] if nombres.size() == 1 else ", ".join(nombres.slice(0, -1)) + " y " + nombres[-1]
-	return "Próximo pedido: %s. Te %s: %s" % [j.nombre, "ayuda" if nombres.size() == 1 else "ayudan", todos]
+	return "Próximo pedido: %s. Te %s: %s" % [que, "ayuda" if nombres.size() == 1 else "ayudan", todos]
 
 
 # --- Partidas de antes -------------------------------------------------------

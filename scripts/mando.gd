@@ -15,7 +15,7 @@ const PALANCA := {
 const RESPUESTAS := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B]
 const PLANTARSE := JOY_BUTTON_Y
 const NOMBRES := {  ## Con teclado y con mando
-	"acelerar": ["FLECHA ARRIBA", "RT"], "atras": ["FLECHA ABAJO", "LT"], "volante": ["FLECHAS", "PALANCA"],
+	"acelerar": ["FLECHA ARRIBA", "RT"], "atras": ["FLECHA ABAJO", "LT"], "volante": ["FLECHAS", "PALANCA"], "freno": ["ESPACIO", "LT"],
 	"horquilla": ["ESPACIO", "A"], "girar": ["R", "X"], "pausa": ["ESC", "START"],
 	"inclinar_izquierda": ["Q", "LB"], "inclinar_derecha": ["E", "RB"], "inclinar": ["Q / E", "LB / RB"],
 	"moverse": ["WASD", "PALANCA"], "plantarse": ["INTRO", "Y"], "0": ["1", "X"], "1": ["2", "Y"], "2": ["3", "B"],

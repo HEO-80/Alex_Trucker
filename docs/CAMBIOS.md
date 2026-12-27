@@ -2,6 +2,17 @@
 
 Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. Lo que pone "falta que Héctor lo pruebe" está hecho, pero solo lo ha probado un bot.
 
+## 28-12-2026, falta que Héctor lo pruebe
+
+- El camión va hacia donde se pulsa en la pantalla, mire hacia donde mire, en 360 grados
+- En el móvil, palanca redonda y un botón grande de frenar. En el PC, flechas, WASD o ratón: izquierdo para ir y derecho para frenar. En el mando, palanca y LT
+- El control de antes sigue en Opciones: "Conducir: volante"
+- Cartel "Pulsa hacia donde quieres ir" la primera vez, y "Cómo se juega" al día
+- Por su cuenta, el cliente llama para cambiar la entrega
+- La segunda vuelta paga alrededor de un 30 % más por pedido que la primera, en vez de casi el doble
+- La junta entre dos piezas de carretera ya no cuenta como hierba
+- Apuntadas la parte 2, con personal, y la parte 3 con el final. Sin construir
+
 ## 27-12-2026, falta que Héctor lo pruebe
 
 - El camión obedece siempre: ángulo libre, izquierda y derecha son las suyas y ya no sigue solo la carretera. Con pedales de acelerar y frenar, y marcha atrás

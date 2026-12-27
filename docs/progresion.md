@@ -31,7 +31,8 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Muelle lleno: vaciar y llenar varios camiones | Hecho |
 | Film transparente y retractiladora | Hecho |
 | Parte 2, pequeño | A medias: camión nuevo y sala vacía |
-| Parte 2, mediano, grande y puerto | Pendiente |
+| Parte 2: personal, mediano, grande y puerto | Pendiente |
+| Parte 3 y final | Pendiente |
 | Camiones de la competencia | Hecho, versión sencilla |
 | Neveras, carretera helada y curling | Hecho, versión sencilla |
 | Mando | Hecho. Falta probarlo a mano |
@@ -79,7 +80,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 - **Segunda vuelta y siguientes:** salen todos otra vez, en otro orden, con el jefe o por su cuenta. La primera de una vuelta nunca es la última de la anterior. Neveras, hielo y curling van seguidos. El pedido 1 se repite como un pedido normal con más palets y carretera más larga.
 - **Más difícil en cada vuelta**, hasta la cuarta, que es el tope: menos sitio al aparcar, más tubos, más palets en el muelle, menos tiempo en la moto y en la torre, más piquetes, más competencia, neveras más rápidas, más hielo y más golpes a la carga.
-- **Paga más:** un 15 % por vuelta, hasta el 45 %.
+- **Paga más:** la segunda vuelta, alrededor de un 30 % más por pedido que la primera con las mismas compras. Cada palet paga siempre 70 €, más un 30 % en la segunda, un 45 % en la tercera y un 60 % desde la cuarta.
 - **Llamadas y animales** salen en cualquier viaje. No cuentan como minijuego.
 - **El jefe avisa** al volver al almacén de qué pasa hoy, desde el pedido 2. Frases en `datos/encargos.json`. Por su cuenta no avisa.
 - **Partidas de antes:** siguen con los minijuegos que les falten y luego empiezan otra vuelta.
@@ -146,8 +147,11 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - Carretera por piezas en cualquier dirección, con tráfico, adelantamientos y baches.
 - En la calzada hay hoyos, hoyos con agua, que además frenan, y piedras. Despacio no pasa nada. Las grietas son decorado.
 - **Medidor del camión**, detrás de él: GIRO marca cuánto tira la carga hacia un lado y enciende hasta donde llegaría girando a tope a esa velocidad. FRENO se llena al frenar. En rojo, se rompen cajas.
-- **El camión obedece siempre.** Gira mientras se pulsa y se queda en la dirección en la que se suelta, en cualquier ángulo. Izquierda y derecha son las suyas. Parado no gira; despacio gira cerrado y rápido, más abierto. Tiene marcha atrás.
-- **Es viejo:** tarda en coger velocidad, da un tirón al arrancar, frena largo y se va muy poco a poco a la derecha. Las piezas de la tienda lo quitan.
+- **El camión va hacia donde se pulsa en la pantalla**, mire hacia donde mire. Lleva el morro hasta ahí por el lado más corto, haciendo la curva, y a la vez acelera. Al soltar, se queda en el ángulo que lleve y pierde velocidad. Con el freno, parado, marcha atrás. Nada lo lleva por la carretera.
+- **Se mueve en 360 grados.** Las 8 direcciones son solo las que se pueden pulsar con las flechas. Con la palanca del móvil, la del mando o el ratón va en el ángulo exacto. La palanca, cuanto más se empuja, más acelera.
+- **Si le falta mucho por girar, afloja solo** hasta 160 de los 280 px/s, para que la curva no sea enorme.
+- **En Opciones** se puede poner "Volante": izquierda y derecha del camión, con pedales de acelerar y frenar.
+- **Es viejo:** tarda en girar y en coger velocidad, da un tirón al arrancar y frena largo. Si no se pulsa nada, se va muy poco a poco a la derecha. Las piezas de la tienda lo quitan.
 - **Campo a través:** se sale y se entra por donde se quiera. Por la hierba va al 60 % y la carga se mueve más. Solo paran los edificios, las vallas, el piquete y los camiones aparcados. No hay dibujos de árboles, casas ni rocas para el campo.
 - Frenazos, baches, golpes y curvas rápidas rompen cajas, sobre todo en los palets sueltos.
 - Se cruzan personas y animales: en el pueblo, niños, abuelas, perros gatos y gallinas; en el campo, vacas, ovejas, jabalíes y alces. En la carretera helada, solo alces.
@@ -169,12 +173,13 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | Quién | Qué pasa |
 |---|---|
 | Jefe | Avisa de piquetes, de propinas y de cambios de entrega. Llama dos veces. No cogerlo cuesta 60 € y 2 méritos |
+| Cliente | Sustituye al jefe en los cambios de entrega cuando Alex va por su cuenta. Llama dos veces y no cogerlo cuesta lo mismo, sin excusas. Sale con la silueta de desconocido |
 | Novia | Tres corazones. Contestar bien da uno y no cogerlo o contestar mal lo quita. A cero, corta y no vuelve a llamar |
 | Amigos | Fiestas: 20 € y Alex se anima. Tras tres plantones seguidos dejan de llamar |
 | Vecina | La gotera: 40 € ahora u 80 al cobrar |
 | Vendedores | A veces la oferta es de verdad: 20 % de descuento, hasta el siguiente pedido. La de flejes a mitad de precio no sale mientras no se vendan |
 
-**Cambios de entrega**, una vez por vuelta, en su pedido. Si se coge al jefe, el destino nuevo se marca. Si no, se pierde tiempo y dinero:
+**Cambios de entrega**, una vez por vuelta, en su pedido. Si se coge al jefe, o al cliente, el destino nuevo se marca. Si no, se pierde tiempo y dinero:
 
 - **Obras:** la carga se deja en el almacén de al lado.
 - **Volver más tarde:** se espera en un aparcamiento sin gastar tiempo.
@@ -279,7 +284,7 @@ Botón RETOS del menú. Cada uno sale cuando ya se ha jugado una vez. Cuentan pa
 | Para ti | 122 |
 | Deuda pendiente | 4.877 |
 
-Cada palet paga 42 € en el primer pedido y 6 € más en cada uno, hasta 120 €.
+Cada palet paga 42 € en el primer pedido y 6 € más en cada uno de la primera vuelta. En las demás, 70 € más lo de la vuelta.
 
 Cada caja rota descuenta 10 €, y entre todas nunca más de la mitad de lo que pagan los palets: siempre se cobra algo.
 
@@ -386,13 +391,42 @@ Camión y muelle no se venden: el camión lo regala el jefe y cada almacén trae
 - Se conservan el dinero que sobra, los méritos y la habilidad. Se avisa antes de confirmar.
 - El jefe se despide con el texto de `diseno.md`, sin la parte de Suiza, y regala el camión nuevo.
 
-# Parte 2: por tu cuenta
+# Parte 2: por tu cuenta, Alex empresario
 
-Etapas, por orden. Al pasar de una a otra no se pierde nada.
+**Pendiente**, salvo lo que se diga. La idea general, que manda sobre lo demás de esta parte:
+
+- **La tienda cambia:** ya no se compran piezas sueltas. Se contrata gente y se amplía el negocio.
+- **Alex puede seguir cargando y conduciendo** cuando quiera, y gana más si lo hace él. Contratar sirve para llevar varios pedidos a la vez.
+- **Negocio:** varios almacenes, varios camiones y hangares para carga aérea.
+- **Los minijuegos se reutilizan:** cuando algo falla, Alex tiene que ir a resolverlo en persona.
+
+## Personal
+
+Se contrata en este orden. Cada uno cobra un sueldo en cada ronda de pedidos. Los hay baratos que fallan y caros que cumplen.
+
+| Orden | Quién | Qué hace |
+|---|---|---|
+| 1 | Mozo de almacén | Carga y precinta. También recoge las cajas del suelo |
+| 2 | Secretaria | Coge las llamadas, filtra a los vendedores y organiza los pedidos |
+| 3 | Primer camionero | Lleva un pedido |
+| 4 y 5 | Segundo y tercer camionero | Más pedidos a la vez |
+
+## Problemas nuevos
+
+- Un camionero llama con una excusa y Alex decide si se la cree.
+- Un cliente que no paga.
+- Una huelga, con el piquete en su propia puerta.
+- Un camión averiado.
+- La competencia le quita clientes.
+- Las nóminas.
+
+## Etapas
+
+Por orden. Al pasar de una a otra no se pierde nada.
 
 | Etapa | Qué trae | Estado |
 |---|---|---|
-| Pequeño | Camión propio, guardar palets, estanterías, ayudante, elevadora, toro y baterías | A medias: camión y sala vacía |
+| Pequeño | Camión propio, guardar palets, estanterías, personal, elevadora, toro y baterías | A medias: camión y sala vacía |
 | Mediano | Retráctil, más pisos y varios pedidos a la vez | Pendiente |
 | Grande | Trilateral, lateral y envíos en avión | Pendiente |
 | Puerto | Contenedores y envíos en barco | Pendiente |
@@ -440,17 +474,13 @@ Cada almacén es una sala para guardar, vista desde arriba y unida al muelle. El
 - Las de lateral, retráctil y trilateral se cambian con el toro: sin él no se pueden comprar.
 - A cero, la máquina va muy lenta, pero no se para: así nunca se bloquea la partida.
 
-## Ayudante
+## Camioneros
 
-Precinta los palets que se dejan en los flejes y recoge las cajas del suelo. Cobra un poco en cada viaje.
-
-## Conductores
-
-Para la segunda versión. Mientras ellos conducen, Alex sigue trabajando en el almacén, y al volver traen un informe. Conducir uno mismo siempre gana más: pagar sirve para llevar varios pedidos a la vez.
+Cómo puede ser cada uno. Mientras ellos conducen, Alex sigue trabajando en el almacén, y al volver traen un informe. Conducir uno mismo siempre gana más: pagar sirve para llevar varios pedidos a la vez.
 
 | Quién | Cómo es |
 |---|---|
-| Conductor barato | Se paga por viaje. Cobra poco, pero puede llegar tarde o romper cajas |
+| Conductor barato | Cobra poco, pero puede llegar tarde o romper cajas |
 | Conductora profesional | Cobra bastante más y casi nunca falla |
 | Alquiler de camión con conductor | Para un pedido suelto, si hay más pedidos que camiones |
 | Camión que va solo | Carísimo, del final del juego. No cobra ni se equivoca, pero hay que cargarle la batería |
@@ -459,8 +489,9 @@ Imagen: `41_contestador_conductores.png`.
 
 ## Avión y barco
 
-- **Avión:** palets mucho más grandes, asegurados con red. Son los pedidos que mejor pagan.
-- **Barco:** contenedores, desde el puerto.
+- **Avión:** desde un hangar, con palets mucho más grandes, asegurados con red. Son los pedidos que mejor pagan.
+- **Barco:** contenedores, desde un puerto propio.
+- Los envíos al extranjero son de la parte 3.
 
 ## Minijuegos nuevos
 
@@ -477,11 +508,21 @@ Para la segunda versión. **Pendientes**, sin construir ninguno.
 
 ## Por decidir
 
+- Qué pasa en la parte 2 con las piezas del camión, las cajas y las máquinas que hoy se compran en la tienda.
+
 - Cuánto paga cada palet guardado y de dónde salen.
 - Si el suelo cuenta como primera altura.
 - Si el protector de estanterías es decorado o se compra.
 - Si el mediano y el grande piden algo más que dinero.
 - Por dónde se pasa del muelle a la sala. Ahora, por los dos lados.
+
+# Parte 3 y final
+
+**Pendiente.**
+
+- **Comprar la empresa de su antiguo jefe**, que pasa a trabajar para Alex.
+- **Rutas internacionales:** Suiza, montaña y nieve, como dice `diseno.md`. Envíos en avión y en barco, con puerto propio.
+- **Final:** un conductor se pone malo y llega un chico nuevo, nervioso. Alex, desde el despacho: "¡Ah, así que tú eres el nuevo recluta! ¡Pues ya era hora!". Es la primera frase del juego, dicha ahora por él.
 
 # Ideas sin fecha
 

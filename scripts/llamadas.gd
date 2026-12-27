@@ -31,10 +31,15 @@ static func una(id: String) -> Dictionary:
 	return {}
 
 
-## La del jefe que cambia la entrega de esa manera.
+## Si la llamada es del que encarga el trabajo: llama dos veces y no cogerla cuesta.
+static func manda(l: Dictionary) -> bool:
+	return l.quien in ["jefe", "cliente"]
+
+
+## La que cambia la entrega de esa manera: del jefe o, por su cuenta, del cliente.
 static func del_cambio(tipo: String) -> Dictionary:
 	for l: Dictionary in datos().llamadas:
-		if l.get("cambio", "") == tipo:
+		if l.get("cambio", "") == tipo and (l.quien == "cliente") == Partida.propio():
 			return l
 	return {}
 

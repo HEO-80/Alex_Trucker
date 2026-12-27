@@ -33,6 +33,7 @@ var _fino := Partida.camion_fino()  # ni da tirones ni tarda tanto en coger velo
 var _tiron := 0.0  # segundos que le quedan al tirón de arrancar
 var _parado := 0.0  # segundos parado con el freno puesto, antes de ir marcha atrás
 var _dibujo: Vista
+var _lado := 0.0  # hacia dónde está girando al dar la vuelta
 
 
 func _ready() -> void:
@@ -44,10 +45,34 @@ func _ready() -> void:
 	dibujar()
 
 
+## Va hacia donde se apunta en la pantalla: lleva el morro hasta ese lado por el camino más
+## corto, haciendo la curva. En cualquier ángulo. Lo largo que es `hacia`, de 0 a 1, es lo
+## que se empuja la palanca: cuánto acelera. Cero: nadie pulsa, sigue como está y pierde velocidad.
+func apuntar(hacia: Vector2, freno: bool, delta: float) -> void:
+	var giro := 0.0
+	var tope := INF
+	if hacia != Vector2.ZERO:
+		var falta := angle_difference(rumbo, hacia.angle())
+		# Justo al contrario, los dos lados valen: sigue por el que empezó
+		if absf(falta) > 2.8 and _lado != 0.0 and signf(falta) != _lado:
+			falta = _lado * PI
+		_lado = signf(falta)
+		giro = clampf(falta * Ajustes.APUNTA_GIRO, -1, 1)
+		# Si le falta mucho por girar, afloja: a tope la curva sería enorme
+		tope = lerpf(Ajustes.CAMION_VELOCIDAD, Ajustes.APUNTA_VELOCIDAD, clampf((absf(falta) - 0.3) / 0.6, 0, 1))
+		tope = minf(tope, velocidad_maxima() * minf(1.0, hacia.length()))
+		if vel < 0.0:
+			giro = -giro  # marcha atrás, el morro va al revés que el volante
+	else:
+		_lado = 0.0
+	conducir(hacia != Vector2.ZERO and not freno, false, freno, giro, delta, tope, hacia == Vector2.ZERO)
+
+
 ## `giro`: -1 izquierda, 1 derecha, siempre las del camión. `atras`: frena y, ya parado,
-## va marcha atrás.
-func conducir(gas: bool, freno: bool, atras: bool, giro: float, delta: float) -> void:
-	var maxima := Ajustes.CAMION_VELOCIDAD * (1.0 if en_calzada() else Ajustes.CAMION_CAMPO)
+## va marcha atrás. `tope`: la velocidad que no pasa al girar. `suelto`: se puede ir solo.
+func conducir(gas: bool, freno: bool, atras: bool, giro: float, delta: float, tope := INF, suelto := true) -> void:
+	var maxima := velocidad_maxima()
+	var corre := minf(maxima, tope)
 	var frenada := Ajustes.CAMION_FRENADA * (Ajustes.HIELO_FRENADA if hielo else 1.0) * _frenos
 	var acelera := Ajustes.CAMION_ACELERACION * (Ajustes.CAMION_FINO if _fino else 1.0)
 	if freno or (atras and vel > 0):
@@ -61,8 +86,10 @@ func conducir(gas: bool, freno: bool, atras: bool, giro: float, delta: float) ->
 		_parado = 0.0
 		if absf(vel) < 2.0 and _tiron <= 0 and not _fino:
 			_tiron = Ajustes.CAMION_TIRON
-		if vel < maxima:
-			vel = move_toward(vel, maxima, (frenada if vel < 0 else acelera * _fuerza_tiron()) * delta)
+		if vel < corre:
+			vel = move_toward(vel, corre, (frenada if vel < 0 else acelera * _fuerza_tiron()) * delta)
+		elif vel <= maxima:
+			vel = move_toward(vel, corre, Ajustes.APUNTA_AFLOJA * delta)
 	else:
 		_parado = 0.0
 		vel = move_toward(vel, 0, Ajustes.CAMION_ROCE * delta)
@@ -73,7 +100,7 @@ func conducir(gas: bool, freno: bool, atras: bool, giro: float, delta: float) ->
 	giro = clampf(giro, -1, 1)
 	volante = move_toward(volante, giro, Ajustes.CAMION_VOLANTE * (1.5 if absf(giro) < absf(volante) else 1.0) * delta)
 	var gira := volante * giro_maximo() * signf(vel)
-	if giro == 0.0 and volante == 0.0 and vel > 0:
+	if suelto and giro == 0.0 and volante == 0.0 and vel > 0:
 		gira = Ajustes.CAMION_SE_VA * _se_va * vel / Ajustes.CAMION_VELOCIDAD
 	rumbo = wrapf(rumbo + gira * delta, -PI, PI)
 
@@ -91,6 +118,10 @@ func conducir(gas: bool, freno: bool, atras: bool, giro: float, delta: float) ->
 func _fuerza_tiron() -> float:
 	var va := 1.0 - _tiron / Ajustes.CAMION_TIRON
 	return 1.0 if _tiron <= 0 else (2.4 if va < 0.35 else 0.1 if va < 0.75 else 1.2)
+
+
+func velocidad_maxima() -> float:
+	return Ajustes.CAMION_VELOCIDAD * (1.0 if en_calzada() else Ajustes.CAMION_CAMPO)
 
 
 func en_calzada() -> bool:

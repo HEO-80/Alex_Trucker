@@ -107,7 +107,7 @@ static func planton(parte := 1.0) -> int:
 
 ## Al jefe le ha saltado el contestador: se enfada menos.
 static func contestador_jefe() -> int:
-	return _enfadar("Al jefe le saltó el contestador", Ajustes.CONTESTADOR_EUROS, Ajustes.CONTESTADOR_MERITOS)
+	return _enfadar("Al %s le saltó el contestador" % ("cliente" if propio() else "jefe"), Ajustes.CONTESTADOR_EUROS, Ajustes.CONTESTADOR_MERITOS)
 
 
 static func _enfadar(motivo: String, euros: float, meritos: int) -> int:
@@ -231,7 +231,7 @@ static func frenada_suave() -> float:
 
 ## Por cuánto se multiplica lo que se paga en esta vuelta.
 static func paga_vuelta(n := int(Guardado.leer("pedido"))) -> float:
-	return 1.0 + Ajustes.PAGA_VUELTA * Vueltas.vuelta(n)
+	return 1.0 + Ajustes.PAGA_VUELTA[Vueltas.grado(n)]
 
 
 ## Lo que pagan de más por lo que ha comprado Alex.
@@ -300,8 +300,11 @@ static func puntuar(puntos: int) -> int:
 	return puntos
 
 
-## Lo que se paga por palet: sube con cada pedido.
+## Lo que se paga por palet: sube con cada pedido de la primera vuelta. En las demás es
+## siempre lo mismo, y paga_vuelta() lo sube.
 static func euros_palet(n: int) -> float:
+	if Vueltas.vuelta(n) > 0:
+		return Ajustes.EUROS_PALET_VUELTAS
 	return minf(Ajustes.EUROS_PALET_MAX, Ajustes.EUROS_PALET + Ajustes.EUROS_PALET_PASO * (n - 1))
 
 
@@ -347,7 +350,7 @@ static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) ->
 
 static func _linea_vuelta(pago: float) -> Array:
 	var v := Vueltas.vuelta(int(Guardado.leer("pedido")))
-	return ["Vuelta %d (+%d %%)" % [v + 1, roundi(v * Ajustes.PAGA_VUELTA * 100)], roundf(pago * (paga_vuelta() - 1.0)), "Cada vuelta es más difícil, y paga más.", true]
+	return ["Vuelta %d (+%d %%)" % [v + 1, roundi((paga_vuelta() - 1.0) * 100)], roundf(pago * (paga_vuelta() - 1.0)), "Cada vuelta es más difícil, y paga más.", true]
 
 
 ## Suma las líneas y lo que haya apuntado, y separa lo de la deuda.

@@ -294,7 +294,7 @@ static func camino(n: int, semilla: int) -> Dictionary:
 	return {"recorrido": r, "otra": ruta_otra, "salida": r.ruta[1], "llegada": r.ruta[-3], "cortes": cortes, "desvios": desvios}
 
 
-## Si el jefe cambia la entrega de este pedido y cómo. Vacío: no cambia nada.
+## Si el jefe o el cliente cambian la entrega de este pedido y cómo. Vacío: no cambia nada.
 static func cruzados(n: int, semilla: int, cuantos: int) -> Array[bool]:
 	var lista: Array[bool] = []
 	lista.resize(cuantos)
@@ -311,7 +311,7 @@ static func cruzados(n: int, semilla: int, cuantos: int) -> Array[bool]:
 static func cambio(n: int, semilla: int) -> String:
 	if Probar.activa:
 		return Probar.cambio()
-	if especial(n) != "cambio" or Partida.propio():  # por su cuenta no hay jefe que llame
+	if especial(n) != "cambio":
 		return ""
 	return ["obras", "espera", "direccion"][_dado(semilla, 9).randi() % 3]
 

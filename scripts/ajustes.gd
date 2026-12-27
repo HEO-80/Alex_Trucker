@@ -23,6 +23,9 @@ const CAMION_CAMPO := 0.6  ## Parte de la velocidad que queda fuera de la carret
 const CAMION_FRENA_HIERBA := 180.0  ## Lo que lo frena la hierba al entrar
 const CAMION_KMH := 90.0  ## Lo que marca a velocidad máxima
 const CAMION_RADIO: Array[float] = [60.0, 190.0]  ## Px del círculo que hace con el volante a tope: despacio y a toda velocidad
+const APUNTA_GIRO := 4.0  ## Apuntando: a partir de qué ángulo por girar va el volante a tope. 4: unos 15 grados
+const APUNTA_VELOCIDAD := 160.0  ## A la que se queda mientras le falta mucho por girar
+const APUNTA_AFLOJA := 170.0  ## Lo que baja al aflojar para girar. Más de 190 cuenta como frenazo
 const CAMION_VOLANTE := 10.0  ## Lo rápido que llega el volante a tope: en una décima de segundo
 const TRAFICO_VELOCIDAD_IDA := 140.0
 const TRAFICO_VELOCIDAD_VUELTA := 170.0
@@ -36,6 +39,7 @@ const DEUDA_INICIAL := 5000
 const EUROS_PALET := 42.0  ## Por cada palet entregado, en el primer pedido
 const EUROS_PALET_PASO := 6.0  ## Lo que sube en cada pedido
 const EUROS_PALET_MAX := 120.0
+const EUROS_PALET_VUELTAS := 70.0  ## Desde la segunda vuelta ya no sube: es esto más lo de PAGA_VUELTA
 ## Lo que suma cada compra a lo que se paga por los palets, en todos los pedidos. De las
 ## cajas cuenta solo la que se usa
 const MEJORAS := {
@@ -233,7 +237,7 @@ const JUEGOS := {
 	"curling": {"nombre": "curling de neveras", "ayudan": ["direccion", "frenos", "refrigeracion"]},
 }
 const VUELTA_TOPE := 3  ## Desde la cuarta vuelta ya no se pone más difícil
-const PAGA_VUELTA := 0.15  ## Lo que paga de más cada vuelta
+const PAGA_VUELTA: Array[float] = [0.0, 0.3, 0.45, 0.6]  ## Lo que paga de más cada vuelta
 ## Lo difícil de cada uno en la primera vuelta, la segunda, la tercera y las demás
 const PATIOS: Array[int] = [2, 5, 8, 11]  ## De APARCAR
 const NIVEL_AVERIA: Array[int] = [0, 1, 2, 2]  ## De AVERIAS

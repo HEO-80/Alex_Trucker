@@ -22,6 +22,7 @@ const CORTES := [
 	[Vector2i(10, 4), Vector2i.RIGHT, 400.0], [Vector2i(10, 4), Vector2i.DOWN, 400.0],
 ]
 const ZOOM := 0.85
+const RATON_CERCA := 30.0  ## Px del cursor al camión: más cerca no se sabe hacia dónde
 const CERCA := 190.0  ## Px hasta la ruta: más lejos, va campo a través
 const MITAD_CARRIL := 44.0  ## De la mitad del carril a la línea del centro
 const CARRIL := 88.0  ## Del centro de un carril al de al lado
@@ -49,6 +50,10 @@ var _aviso: PanelContainer
 var _txt_aviso: Label
 var _cuadro: Control
 var _botones := {}
+var _palanca := Palanca.new()
+var _raton := false  # mantiene pulsado el botón izquierdo
+var _cursor := Vector2.ZERO
+var _apunta := true  # va hacia donde se pulsa. Si no, con volante
 var _btn_pausa: Button
 var _motor: AudioStreamPlayer
 var _pitido: AudioStreamPlayer
@@ -113,6 +118,9 @@ func _ready() -> void:
 	Sonido.sonar("arranque")
 	if Ayuda.toca(_clave_ayuda()):
 		_ver_controles("EMPEZAR")
+	elif Ayuda.automatica and _apunta and not Guardado.leer("conducir_explicado"):
+		Guardado.escribir("conducir_explicado", true)
+		_cartel("CONDUCIR", "Pulsa hacia donde quieres ir.")
 
 
 ## Mapa, salida y llegada. En el primer trayecto son fijos.
@@ -205,22 +213,49 @@ func _physics_process(delta: float) -> void:
 	if estado != Estado.CONDUCIENDO:
 		return
 	_elegir_camino()
-	var m := mandos()
 	_medir_desvio()
-	_frenando = m[1] or (m[2] and camion.vel > 0)
 	var antes := camion.position
 	var rumbo_antes := camion.rumbo
-	camion.conducir(m[0], m[1], m[2], m[3], delta)
+	var gas: bool
+	if _apunta:
+		var hacia := apuntado()
+		var freno := frena()
+		gas = hacia != Vector2.ZERO
+		_frenando = freno and camion.vel > 0
+		camion.apuntar(hacia, freno, delta)
+	else:
+		var m := mandos()
+		gas = m[0]
+		_frenando = m[1] or (m[2] and camion.vel > 0)
+		camion.conducir(m[0], m[1], m[2], m[3], delta)
 	_chocar(antes, rumbo_antes)
 	recorrido = _ida.get_closest_offset(camion.position)
 	_camara.position = _camara.position.lerp(_punto_camara(), 1.0 - exp(-3.0 * delta))
-	_avisar(m[0], delta)
+	_avisar(gas, delta)
 	_poner_flecha()
 	if _ha_llegado():
 		_final()
 
 
-## Lo que se pulsa: gas, freno, freno y marcha atrás, y volante de -1 a 1. Izquierda y
+## Hacia qué lado de la pantalla se pulsa. Cero: hacia ninguno.
+func apuntado() -> Vector2:
+	var v := Vector2(Input.get_action_raw_strength("derecha") - Input.get_action_raw_strength("izquierda"),
+		Input.get_action_raw_strength("abajo") - Input.get_action_raw_strength("arriba"))
+	if v != Vector2.ZERO and Palanca.sin_holgura(v) != Vector2.ZERO:
+		return Palanca.sin_holgura(v)
+	_raton = _raton and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if _raton:
+		var va := _cursor - camion.get_global_transform_with_canvas().origin
+		return va.normalized() if va.length() > RATON_CERCA else Vector2.ZERO
+	return _palanca.hacia()
+
+
+## El freno, que con el camión parado es la marcha atrás.
+func frena() -> bool:
+	return Input.is_action_pressed("horquilla") or Input.is_action_pressed("atras") or _botones.freno.pulsado or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+
+
+## Con volante. Lo que se pulsa: gas, freno, freno y marcha atrás, y volante de -1 a 1. Izquierda y
 ## derecha son siempre las del camión.
 func mandos() -> Array:
 	var giro := _fuerza("derecha") - _fuerza("izquierda")
@@ -268,8 +303,10 @@ func _direccion(s: float) -> float:
 	return (_ida.sample_baked(s + 20) - _ida.sample_baked(s - 20)).angle()
 
 
-## Hacia qué lado del camión queda ese ángulo.
+## Hacia qué lado queda ese ángulo: de la pantalla si se apunta, o del camión con volante.
 func _lado_de(a: float) -> String:
+	if _apunta:
+		return ["derecha", "abajo", "izquierda", "arriba"][posmod(roundi(a / (PI / 2)), 4)]
 	return "derecha" if angle_difference(camion.rumbo, a) > 0 else "izquierda"
 
 
@@ -410,6 +447,7 @@ func _avisar(gas: bool, delta: float) -> void:
 	if not _aviso_dado.acelera:
 		aviso = "acelera"
 		_aviso_dado.acelera = gas and camion.vel > 110
+		lado = _lado_de(_direccion(recorrido + 60))
 	elif not _aviso_dado.frena and recorrido > _s_curva - 720:
 		aviso = "frena"
 		_aviso_dado.frena = _frenando or recorrido > _s_curva - 330
@@ -424,27 +462,34 @@ func _avisar(gas: bool, delta: float) -> void:
 	_aviso.visible = aviso != ""
 	match aviso:
 		"acelera":
-			_txt_aviso.text = "MANTÉN PULSADO: " + _pedal("acelerar")
+			_txt_aviso.text = "PULSA " + _hacia(lado) if _apunta else "MANTÉN PULSADO: " + _pedal("acelerar")
 		"frena":
-			_txt_aviso.text = "VIENE UNA CURVA. FRENA: " + _pedal("atras")
+			_txt_aviso.text = "VIENE UNA CURVA. FRENA: " + _pedal("freno" if _apunta else "atras")
 		"gira":
-			_txt_aviso.text = ("LA CARRETERA ESTÁ A LA %s" if _desvio > CERCA else "GIRA A LA %s") % lado.to_upper()
+			_txt_aviso.text = ("LA CARRETERA ESTÁ %s" if _desvio > CERCA else "VE %s" if _apunta else "GIRA %s") % _hacia(lado)
 		"vuelta":
-			_txt_aviso.text = "VAS AL REVÉS: DA LA VUELTA"
+			_txt_aviso.text = "VAS AL REVÉS: " + ("VE " + _hacia(lado) if _apunta else "DA LA VUELTA")
 		"sigue":
 			_txt_aviso.text = "SIGUE RECTO"
 		"adelanta":
-			_txt_aviso.text = "ADELANTA POR LA IZQUIERDA"
+			_txt_aviso.text = "ADELANTA: VE UN POCO " + _hacia(_lado_de(_izquierda(recorrido).angle())) if _apunta else "ADELANTA POR LA IZQUIERDA"
 	# Se ilumina el botón que toca
 	for b: String in ["izquierda", "derecha"]:
 		_botones[b].pintar(b == lado and aviso in ["gira", "vuelta"])
 	_botones.acelerar.pintar(aviso in ["acelera", "sigue"])
 	_botones.frenar.pintar(aviso == "frena")
+	_botones.freno.pintar(aviso == "frena")
+	_palanca.pintar(aviso in ["acelera", "sigue", "gira", "vuelta"])
+
+
+## "A LA DERECHA", o "HACIA ARRIBA" si se apunta.
+func _hacia(lado: String) -> String:
+	return ("HACIA LA " if lado in ["izquierda", "derecha"] else "HACIA ") + lado.to_upper() if _apunta else "A LA " + lado.to_upper()
 
 
 ## Cómo se llama el pedal en lo que se esté usando.
 func _pedal(cual: String) -> String:
-	return {"acelerar": "EL PEDAL DE LA DERECHA", "atras": "EL PEDAL DEL FRENO"}[cual] if Ui.tactil else Mando.tecla(cual)
+	return {"acelerar": "EL PEDAL DE LA DERECHA", "atras": "EL PEDAL DEL FRENO", "freno": "EL BOTÓN DE LA DERECHA"}[cual] if Ui.tactil else Mando.tecla(cual)
 
 
 # --- Accidente y deuda -------------------------------------------------------
@@ -489,9 +534,10 @@ func _accidente() -> void:
 
 func _recoger_mandos() -> void:
 	_flecha.visible = false
+	_soltar_mandos()
 	for b: BotonTactil in _botones.values():
-		b.soltar()
 		b.visible = false
+	_palanca.visible = false
 	_btn_pausa.visible = false
 	_aviso.visible = false
 
@@ -553,13 +599,19 @@ func _montar_interfaz() -> void:
 	_interfaz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	capa.add_child(_interfaz)
 	Ui.ajustar_a_zona_segura(_interfaz)
-	# El volante con un pulgar y los pedales con el otro
+	# Para ir hacia donde se apunta: la palanca con un pulgar y el freno con el otro
+	_palanca.poner_en(_interfaz)
+	_botones.freno = BotonTactil.crear("icono_frenar", Vector2(168, 168))
+	_botones.freno.poner_en(_interfaz, 1.0, Vector2(-184, -180))
+	_botones.freno.letrero("FRENAR")
+	# Con volante: las flechas con un pulgar y los pedales con el otro
 	for b: Array in [["izquierda", "izquierda", 0.0, Vector2(12, -150)], ["derecha", "derecha", 0.0, Vector2(156, -150)],
 			["frenar", "icono_frenar", 1.0, Vector2(-292, -142)], ["acelerar", "icono_acelerar", 1.0, Vector2(-146, -166)]]:
 		_botones[b[0]] = BotonTactil.crear(b[1], Vector2(134, 134))
 		_botones[b[0]].poner_en(_interfaz, b[2], b[3])
 	_botones.frenar.letrero("FRENAR")
 	_botones.acelerar.letrero("ACELERAR")
+	_poner_mandos()
 
 	_aviso = Ui.panel()
 	_aviso.visible = false
@@ -583,7 +635,32 @@ func _montar_interfaz() -> void:
 	_btn_pausa.offset_bottom = 112
 
 
+## Los botones del modo de conducir elegido en Opciones. Se puede cambiar en la pausa.
+func _poner_mandos() -> void:
+	_apunta = Ayuda.apunta()
+	_palanca.visible = _apunta
+	for b: String in _botones:
+		_botones[b].visible = (b == "freno") == _apunta
+
+
+func _soltar_mandos() -> void:
+	_raton = false
+	_palanca.soltar()
+	for b: BotonTactil in _botones.values():
+		b.soltar()
+
+
+## Dónde está el cursor. Los toques también llegan como ratón: esos no cuentan.
+func _input(evento: InputEvent) -> void:
+	if evento is InputEventMouse and evento.device != InputEvent.DEVICE_ID_EMULATION:
+		_cursor = evento.position
+
+
 func _unhandled_input(evento: InputEvent) -> void:
+	if evento is InputEventMouseButton and evento.device != InputEvent.DEVICE_ID_EMULATION and evento.button_index == MOUSE_BUTTON_LEFT and evento.pressed:
+		# Encima de un botón de la pantalla, el ratón hace de dedo
+		_raton = _apunta and not _interfaz.find_children("*", "", true, false).any(func(c: Node) -> bool:
+			return (c is BotonTactil or c is Palanca) and c.is_visible_in_tree() and c.get_global_rect().has_point(evento.position))
 	if evento.is_action_pressed("pausa"):
 		_pausar()
 
@@ -591,12 +668,23 @@ func _unhandled_input(evento: InputEvent) -> void:
 func _pausar() -> void:
 	if estado == Estado.CONDUCIENDO:
 		estado = Estado.PAUSA
-		for b: BotonTactil in _botones.values():
-			b.soltar()
+		_soltar_mandos()
 		_cuadro = _cuadro_pausa()
 	elif estado == Estado.PAUSA:
 		estado = Estado.CONDUCIENDO
 		_cuadro.queue_free()
+		_poner_mandos()
+		if _apunta and Ayuda.automatica and not Guardado.leer("conducir_explicado"):
+			Guardado.escribir("conducir_explicado", true)
+			_cartel("CONDUCIR", "Pulsa hacia donde quieres ir.")
+
+
+## Una explicación con el juego parado.
+func _cartel(titulo: String, contenido: String) -> void:
+	estado = Estado.PAUSA
+	_soltar_mandos()
+	_cuadro = Ui.cuadro(_interfaz, titulo, [], [["CONTINUAR", _pausar]], -1, false)
+	Ui.poner_mensaje(_cuadro, contenido)
 
 
 func _cuadro_pausa() -> Control:

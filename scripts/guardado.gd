@@ -14,6 +14,7 @@ const AJUSTES := {
 	"volumen_efectos": 0.8,
 	"silencio_musica": false,
 	"silencio_efectos": false,
+	"conducir": "apuntar",  # "apuntar": hacia donde se pulsa. "volante": izquierda y derecha del camión
 }
 ## Lo de cada partida
 const POR_DEFECTO := {
@@ -52,6 +53,7 @@ const POR_DEFECTO := {
 	## Lo que ya se ha explicado
 	"explicacion": 0.0,  # por cuál va en el almacén. 4: vistas todas
 	"cobro_explicado": false,
+	"conducir_explicado": false,
 	"film_explicado": false,
 	"tienda_presentada": false,  # el jefe ya la ha enseñado, al empezar el pedido 3
 	## Multiplica la inestabilidad de la carga. Menos de 1: se mueve menos.

@@ -20,7 +20,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - La parte 1 (empleado) se juega entera. De la parte 2 solo están el camión nuevo y la sala pequeña vacía.
 - No construyas nada más de la parte 2, ni online, hasta que Héctor lo pida.
 - Llamadas, policía, excusas, muelles nuevos, muelle lleno, film, varios palets juntos, La Torre y las versiones web y Android están hechos y esperan a que Héctor los pruebe.
-- También esperan su prueba: las vueltas de 12 pedidos, neveras, carretera helada, curling, camiones de la competencia y palets cruzados.
+- También esperan su prueba: el camión hacia donde se pulsa, el cliente que llama, las vueltas de 12 pedidos, neveras, carretera helada, curling, camiones de la competencia y palets cruzados.
 
 ## Decisiones vigentes
 
@@ -31,7 +31,8 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 
 **Controles**
 - Primero móvil, en horizontal. Todo se maneja con táctil, con teclado y con mando.
-- El camión obedece siempre: ángulo libre, izquierda y derecha son las suyas y nada lo lleva por el carril. Se puede ir campo a través, al 60 %. Es viejo: arranca a tirones, frena largo y se va un poco a la derecha.
+- El camión va hacia donde se pulsa en la pantalla, mire hacia donde mire, y nada lo lleva por el carril. Se mueve en 360 grados: 8 direcciones solo con las flechas; palanca, mando y ratón, el ángulo exacto. El modo "Volante" (izquierda y derecha del camión) está en Opciones. No vale para la moto ni para aparcar.
+- Se puede ir campo a través, al 60 %. Es viejo: tarda en girar, arranca a tirones y frena largo. Solo se va a la derecha si no se pulsa nada.
 - Antes de cada parte salen el objetivo y los controles, y el tiempo no corre.
 
 **Reglas del juego**
@@ -51,10 +52,11 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Muelle lleno: vale cualquier palet y el camión del centro es el de Alex.
 - Con traspaleta se tiene que poder acabar cualquier pedido.
 - Cada vuelta son 12 pedidos y ningún minijuego se repite hasta que han salido todos (`PRIMERA_VUELTA` y `JUEGOS` en `ajustes.gd`). El almacén se compra al acabar el 12.
+- La segunda vuelta paga un 30 % más por pedido que la primera.
 - Cada vuelta es más difícil, con tope en la cuarta, y todo se tiene que poder ganar sin comprar nada.
 - Comprar tiene que compensar: acabar antes que sin comprar nada.
 - Un palet cruzado se gira con Girar o la R. Cargado así ocupa 2x2 y se mueve más.
-- Solo los marcadores que hacen falta y un cartel cada vez. El móvil no suena con tráfico cerca ni en cruces; el jefe, si cambia la entrega, acaba llamando aunque haya coches.
+- Solo los marcadores que hacen falta y un cartel cada vez. El móvil no suena con tráfico cerca ni en cruces; el jefe, o el cliente si Alex va por su cuenta, si cambia la entrega, acaba llamando aunque haya coches.
 - En el pedido 1 no se descuentan las cajas rotas: los flejes se explican en el 2. Después, nunca más de la mitad de lo que pagan los palets.
 - Una avería por vuelta. Siempre se puede arreglar o pagar al mecánico, aunque sea sumándolo a la deuda.
 - Al dejar al jefe se pierde lo comprado. Se conservan dinero, méritos, habilidad, móvil, contestador y manos libres.
@@ -108,6 +110,7 @@ Scripts que hay que conocer:
 - `pantalla.gd`: F9 oculta los marcadores, solo en pruebas. Para el juego con el móvil en vertical.
 - `cinta.gd`: las neveras que llegan. `curling.gd`: la descarga del 12. `cobro.gd`: bronca, recibo y paso a la tienda, para los dos.
 - `tuberias.gd`: el puzle de la avería, sin gráficos. `averia.gd`: se abre encima y para la escena. `Averia.toca()` dice si hay una en el pedido. `retos.gd`: los retos sueltos del menú.
+- `camion_reparto.gd`: `apuntar()` es el control normal y `conducir()`, el de volante, que además hace la física de los dos. `palanca.gd` es la del móvil.
 - `medidor_camion.gd`: cuánto se puede girar y frenar sin que la carga sufra. Usa los mismos valores que el daño.
 - `pista_moto.gd` (el recorrido), `motorista.gd` (la física, sin gráficos), `suelo_moto.gd` y `moto.gd`: el paquete urgente. Si cambia el recorrido, la prueba dice si los dos caminos siguen llegando.
 - `patio.gd` (giros, choques y obrero, sin gráficos), `aparcar.gd` y `volante.gd`: marcha atrás. Los patios están en `Ajustes.APARCAR`; si cambia uno, hay que rehacer su plan en `pruebas/piloto_aparcar.gd`.

@@ -5,7 +5,7 @@
 		"respuestas (opcional): cada una con su texto y, si quieres, su efecto. En la novia, bien: true o false.",
 		"efecto: gasto_ya, gasto_al_cobrar, propina, desvio, fiesta, oferta_tienda, oferta_fleje, o ninguno.",
 		"euros: un número o el nombre de un valor de scripts/ajustes.gd. motivo: lo que sale en el cobro.",
-		"cambio: solo para el jefe: obras, espera o direccion. nota: lo que queda escrito en pantalla al colgar.",
+		"cambio: solo para el jefe y, cuando Alex va por su cuenta, el cliente: obras, espera o direccion. nota: lo que queda escrito en pantalla al colgar.",
 		"solo_si (opcional): sale solo si antes se contestó eso. Ejemplo: {\"id\": \"amigo_quedar\", \"respuesta\": 2}",
 		"excusas: cuando alguien le echa la bronca a Alex. Cada una con 'como': buena, normal o mala. Puedes poner más de una de cada.",
 		"dice (opcional): lo que contesta a esa excusa. Si no está, sale la de sus 'reacciones'."
@@ -31,7 +31,9 @@
 			"corta": "Mira, Alex, si no tienes tiempo ni para una llamada, lo dejamos aquí."},
 		"amigo": {"nombre": "AMIGO", "cara": "cara_amigo"},
 		"vecina": {"nombre": "VECINA", "cara": "cara_vecina"},
-		"comercial": {"nombre": "COMERCIAL", "cara": "cara_comercial"}
+		"comercial": {"nombre": "COMERCIAL", "cara": "cara_comercial"},
+		"cliente": {"nombre": "CLIENTE", "cara": "cara_desconocido",
+			"no_cogida": "Le he llamado dos veces. Así no se puede trabajar."}
 	},
 	"excusa_repetida": "¡Eso me lo dijiste la última vez!",
 	"excusas": {
@@ -65,6 +67,15 @@
 			"nota": "APARCA Y HAZ TIEMPO: AÚN NO ABREN"},
 		{"id": "jefe_direccion", "quien": "jefe", "cambio": "direccion",
 			"texto": "¡Alex, para el carro! El cliente quiere la carga en otro sitio. Te mando la dirección nueva.",
+			"nota": "DIRECCIÓN NUEVA: SIGUE LA FLECHA"},
+		{"id": "cliente_obras", "quien": "cliente", "cambio": "obras",
+			"texto": "Hola, soy el cliente. Aquí están de obras y no puedo recogerlo. ¿Se lo deja al de al lado, por favor?",
+			"nota": "ENTREGA AL DE AL LADO: HAY OBRAS"},
+		{"id": "cliente_espera", "quien": "cliente", "cambio": "espera",
+			"texto": "Hola, soy el cliente. Ahora mismo no puedo descargarle. ¿Podría venir un poco más tarde?",
+			"nota": "APARCA Y HAZ TIEMPO: AÚN NO ABREN"},
+		{"id": "cliente_direccion", "quien": "cliente", "cambio": "direccion",
+			"texto": "Hola, soy el cliente. Perdone, le di mal la dirección. Le mando la buena.",
 			"nota": "DIRECCIÓN NUEVA: SIGUE LA FLECHA"},
 		{"id": "jefe_piquete", "quien": "jefe", "efecto": "desvio",
 			"texto": "¡Alex! Más adelante hay un piquete. Coge el desvío si no quieres quedarte ahí hasta mañana.",

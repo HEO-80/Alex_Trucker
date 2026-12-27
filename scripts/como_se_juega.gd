@@ -5,7 +5,7 @@ extends PantallaMenu
 const PAGINAS := [
 	["CARGA", "carga", "Coge los palets con la horquilla\ny mételos en el camión."],
 	["PRECINTA", "precinta", "Con flejes o film casi no se rompe nada por el camino.\nHay para unos pocos: empieza por los altos."],
-	["CONDUCE", "conduce", "Llega a tiempo, sin golpes y sin frenazos."],
+	["CONDUCE", "conduce", "Pulsa hacia donde quieres ir.\nLlega a tiempo, sin golpes y sin frenazos."],
 	["EL MÓVIL", "movil", "El jefe puede cambiar la entrega.\nSi te ve la policía con él en la mano, te persigue."],
 	["COBRA", "cobra", "Te pagan según lo que llegue bien.\nUna parte va a pagar la deuda."],
 	["MEJORA", "mejora", "Gasta en la tienda, desde la pausa,\na partir del pedido %d."],
@@ -49,8 +49,8 @@ func _ready() -> void:
 	_teclas.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_teclas.offset_left = 50
 	_teclas.offset_right = 620
-	_teclas.offset_top = 170
-	_teclas.add_theme_constant_override("separation", 8)
+	_teclas.offset_top = 150
+	_teclas.add_theme_constant_override("separation", 2)
 	_teclas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_antes = _boton_lado("izquierda", -1)
 	_despues = _boton_lado("derecha", 1)
@@ -122,7 +122,7 @@ func _poner_teclas() -> void:
 	var t := Ui.texto("CON EL MANDO" if Mando.activo else "EN TECLADO", 28, Ui.AMARILLO, 8)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_teclas.add_child(t)
-	for f: Array in [[["arriba", "abajo", "izquierda", "derecha"], "Moverse y conducir"], [[Mando.tecla("horquilla")], "Coger, soltar y frenar"],
+	for f: Array in [[["arriba", "abajo", "izquierda", "derecha"], "Moverse y conducir"], [["RATÓN"], "Conducir hacia el cursor"], [[Mando.tecla("horquilla")], "Coger, soltar y frenar"],
 			[[Mando.tecla("inclinar_izquierda"), Mando.tecla("inclinar_derecha")], "Enderezar la carga"], [[Mando.tecla("inclinar_derecha"), Mando.tecla("inclinar_izquierda")], "Coger y colgar el móvil"], [[Mando.tecla("girar")], "Girar un palet cruzado"], [[Mando.tecla("pausa")], "Pausa y tienda"]]:
 		var linea := HBoxContainer.new()
 		var teclas := HBoxContainer.new()

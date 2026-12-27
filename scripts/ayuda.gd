@@ -43,7 +43,20 @@ static func mostrar(padre: Node, titulo: String, objetivo: String, filas: Array,
 	return c
 
 
+## Si el camión va hacia donde se pulsa en la pantalla. Si no, con volante. Se cambia en Opciones.
+static func apunta() -> bool:
+	return Guardado.leer("conducir") == "apuntar"
+
+
 static func controles_trayecto() -> Array:
+	if apunta():
+		if Ui.tactil:
+			return [[["PALANCA"], "Ir hacia ese lado de la pantalla"], [["FRENAR"], "Frenar. Parado, marcha atrás"]]
+		var filas := [[[Mando.tecla("volante")] if Mando.activo else FLECHAS, "Ir hacia ese lado de la pantalla"], [[Mando.tecla("freno")], "Frenar. Parado, marcha atrás"]]
+		if not Mando.activo:
+			filas.insert(1, [["WASD"], "Lo mismo"])
+			filas.append([["RATÓN"], "Izquierdo: ir hacia el cursor. Derecho: frenar"])
+		return filas
 	if Ui.tactil:
 		return [[["izquierda", "derecha"], "Girar"], [["ACELERAR"], "Acelerar"], [["FRENAR"], "Frenar. Parado, marcha atrás"]]
 	if Mando.activo:

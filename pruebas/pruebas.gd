@@ -20,8 +20,12 @@ func _ready() -> void:
 		g[1].call()
 	_grupo = "APILAR"
 	await _apilar()
-	_grupo = "CONDUCIR"
+	_grupo = "CONDUCIR HACIA DONDE SE PULSA"
+	await _apuntar()
+	_grupo = "CONDUCIR CON VOLANTE"
+	Guardado.escribir("conducir", "volante")
 	await _conducir()
+	Guardado.escribir("conducir", "apuntar")
 	_grupo = "BOTÓN COBRAR"
 	await _boton_cobrar()
 	_grupo = "EL JEFE EXPLICA EL COBRO"
@@ -129,7 +133,15 @@ func _vueltas() -> void:
 	_es("el tope", Vueltas.grado(200), Ajustes.VUELTA_TOPE)
 	Guardado.escribir("pedido", float(_donde("aparcar", 13)))
 	_es("cada vuelta, otro patio", Partida.patio(), Ajustes.PATIOS[1])
-	_es("y paga más", Partida.paga_vuelta(), 1.0 + Ajustes.PAGA_VUELTA)
+	_es("y paga más", Partida.paga_vuelta(), 1.0 + Ajustes.PAGA_VUELTA[1])
+	# Con el toro, lo que pagan los palets de media en cada pedido de la vuelta
+	var media := func(v: int) -> float:
+		var suma := 0.0
+		for n: int in range(v * 12 + 1, v * 12 + 13).filter(func(k: int) -> bool: return Vueltas.juego(k) != "moto"):
+			suma += Pedido.palets(n, 7, true).size() * Partida.euros_palet(n) * Partida.paga_vuelta(n)
+		return suma / 11
+	var sube: float = media.call(1) / media.call(0)
+	_es("la segunda vuelta paga alrededor de un 30 %% más: %.2f" % sube, sube > 1.25 and sube < 1.4, true)
 	_es("la avería, solo en el 3", range(1, 13).filter(func(n: int) -> bool: return Averia.toca(n, 7) != ""), [3])
 	_es("los piquetes, solo en el 8", range(1, 13).filter(func(n: int) -> bool: return not Pedido.camino(n, 7).desvios.is_empty()), [8])
 
@@ -195,6 +207,183 @@ func _mejoras_camion() -> void:
 	Partida._montar_compras()
 	_es("los tres niveles", [Partida.pieza("frenos"), Partida.camion_fino()], [3, true])
 	_es("aguanta más y paga más", [Partida.giro_suave() > antes[0], Partida.frenada_suave() > antes[1], Partida.paga_mejoras() > antes[2]], [true, true, true])
+
+
+const OCHO := {"derecha": 0, "derecha abajo": 45, "abajo": 90, "izquierda abajo": 135, "izquierda": 180, "izquierda arriba": -135, "arriba": -90, "derecha arriba": -45}
+
+
+func _boton_raton(cual: MouseButton, baja: bool, donde: Vector2) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = cual
+	e.pressed = baja
+	e.position = donde
+	Input.parse_input_event(e)
+
+
+func _pulsar(que: String) -> void:
+	for a: String in ["arriba", "abajo", "izquierda", "derecha", "horquilla"]:
+		if a in que:
+			Input.action_press(a)
+		else:
+			Input.action_release(a)
+
+
+## El camión va hacia el lado de la pantalla que se pulsa, mire hacia donde mire.
+func _apuntar() -> void:
+	var tic := 1 / 60.0
+	var pista: Node = load("res://escenas/pista.tscn").instantiate()
+	add_child(pista)
+	pista.set_physics_process(false)
+	pista.persecucion.process_mode = Node.PROCESS_MODE_DISABLED
+	pista.estado = 0
+	var c: CamionReparto = pista.camion
+	var lleva := func(que: String, segundos: float) -> void:
+		_pulsar(que)
+		for i in roundi(segundos / tic):
+			pista._physics_process(tic)
+	var pon := func(donde: Vector2, rumbo: float, vel: float) -> void:
+		_pulsar("")
+		c.position = donde
+		c.rumbo = rumbo
+		c.vel = vel
+		c.volante = 0.0
+		c._lado = 0.0
+	# Lo que se ha movido en la pantalla, no en el mapa: la cámara no lo tiene que cambiar
+	var en_pantalla := func(antes: Vector2) -> Vector2:
+		return pista._camara.get_canvas_transform().basis_xform(c.position - antes)
+	var campo := Carretera.centro(Vector2i(8, 7))
+
+	for vel: float in [0.0, 160.0, 280.0]:
+		for mira: String in OCHO:
+			for pulsa: String in OCHO:
+				pon.call(campo, deg_to_rad(OCHO[mira]), vel)
+				lleva.call(pulsa, 5.0)
+				var antes := c.position
+				lleva.call(pulsa, 0.5)
+				var va: Vector2 = en_pantalla.call(antes)
+				_es("mirando a %s a %d, pulsa %s" % [mira, vel, pulsa], va.length() > 40 and absf(angle_difference(va.angle(), deg_to_rad(OCHO[pulsa]))) < deg_to_rad(3), true)
+
+	# Gira por el lado más corto, sin ponerse de lado de golpe y empezando enseguida
+	pon.call(campo, 0.0, 160.0)
+	var peor := 0.0
+	var gira := 0.0
+	_pulsar("arriba")
+	for i in 60:
+		var r := c.rumbo
+		pista._physics_process(tic)
+		gira += angle_difference(r, c.rumbo)
+		peor = maxf(peor, absf(angle_difference(r, c.rumbo)))
+		if i == 5:
+			_es("responde antes de una décima", gira < -deg_to_rad(3), true)
+	_es("por el lado más corto", gira < 0, true)
+	_es("poco a poco", rad_to_deg(peor) < 3.0, true)
+	pon.call(campo, 0.0, 160.0)
+	lleva.call("arriba", 0.25)
+	lleva.call("", 0.2)
+	var se_queda := c.rumbo
+	var iba := c.vel
+	lleva.call("", 1.0)
+	_es("toque corto: se queda en un ángulo intermedio", [rad_to_deg(-se_queda) > 5 and rad_to_deg(-se_queda) < 45, absf(angle_difference(se_queda, c.rumbo)) < deg_to_rad(2)], [true, true])
+	_es("y pierde velocidad", c.vel < iba, true)
+	pon.call(campo, 0.0, 0.0)
+	lleva.call("arriba izquierda", 0.0)
+	lleva.call("horquilla", 2.0)
+	_es("parado, el freno es la marcha atrás", [c.vel, c.position.x < campo.x], [-Ajustes.CAMION_MARCHA_ATRAS, true])
+	pon.call(campo, 0.0, 200.0)
+	lleva.call("arriba horquilla", 0.6)
+	_es("frena aunque se siga pulsando un lado", c.vel < 60, true)
+	pon.call(campo, 0.0, 0.0)
+	lleva.call("arriba horquilla", 4.0)
+	_es("marcha atrás, el morro va hacia donde se pulsa", c.rumbo < -deg_to_rad(20) and c.vel < 0, true)
+	pon.call(campo, 0.0, 160.0)
+	lleva.call("derecha", 3.0)
+	_es("pulsando no se va a la derecha", absf(rad_to_deg(c.rumbo)) < 0.5, true)
+
+	# La vuelta a la carretera de la pista: izquierda, arriba, derecha y abajo, solo con la
+	# flecha de cada tramo. Se cambia de flecha al llegar a la esquina
+	pon.call(Carretera.centro(Vector2i(8, 5)) + Vector2(0, -44), PI, 100.0)
+	var fuera := 0
+	var pasos := 0
+	for tramo: Array in [["izquierda", Vector2i(2, 5)], ["arriba", Vector2i(2, 2)], ["derecha", Vector2i(10, 2)], ["abajo", Vector2i(10, 5)]]:
+		var hacia := Vector2.from_angle(deg_to_rad(OCHO[tramo[0]]))
+		var esquina := Carretera.centro(tramo[1])
+		var tope := 0
+		while (esquina - c.position).dot(hacia) > 175 and tope < 1500:
+			lleva.call(tramo[0], tic)
+			fuera += int(carretera_de(pista) != Carretera.Suelo.CALZADA)
+			pasos += 1
+			tope += 1
+		_es("llega al final del tramo hacia %s" % tramo[0], tope < 1500, true)
+	_es("la vuelta entera sin salirse (%d de %d fuera)" % [fuera, pasos], fuera, 0)
+
+	# Campo a través en diagonal, cruzando la carretera
+	pon.call(Carretera.centro(Vector2i(4, 2)) + Vector2(-500, -500), 0.0, 0.0)
+	var suelos := []
+	for i in 90:
+		lleva.call("derecha abajo", tic * 5)
+		if suelos.is_empty() or suelos[-1] != carretera_de(pista):
+			suelos.append(carretera_de(pista))
+	_es("cruza la carretera en diagonal", Carretera.Suelo.CALZADA in suelos and suelos[-1] == Carretera.Suelo.FUERA, true)
+	_es("sin que lo desvíe", absf(rad_to_deg(c.rumbo) - 45) < 1, true)
+
+	# La palanca del móvil, la del mando y el ratón: en cualquier ángulo, sin redondear a 8
+	_pulsar("")
+	for grados: int in [20, 50, 110, 200, 287, 341]:
+		var hacia := Vector2.from_angle(deg_to_rad(grados))
+		for como: String in ["mando", "ratón"]:
+			pon.call(campo, 0.0, 100.0)
+			if como == "mando":
+				for eje: Array in [["izquierda", -hacia.x], ["derecha", hacia.x], ["arriba", -hacia.y], ["abajo", hacia.y]]:
+					if eje[1] > 0:
+						Input.action_press(eje[0], eje[1])
+			else:
+				_boton_raton(MOUSE_BUTTON_LEFT, true, Vector2(5, 300))
+				await get_tree().process_frame
+			for i in 300:
+				if como == "ratón":  # el cursor, siempre a ese lado del camión
+					pista._cursor = c.get_global_transform_with_canvas().origin + hacia * 200
+				pista._physics_process(tic)
+			var antes := c.position
+			for i in 30:
+				if como == "ratón":
+					pista._cursor = c.get_global_transform_with_canvas().origin + hacia * 200
+				pista._physics_process(tic)
+			var va: Vector2 = en_pantalla.call(antes)
+			_es("%s a %d grados: va a %.1f" % [como, grados, rad_to_deg(va.angle())], va.length() > 40 and absf(angle_difference(va.angle(), hacia.angle())) < deg_to_rad(1), true)
+			_pulsar("")
+			if como == "ratón":
+				_boton_raton(MOUSE_BUTTON_LEFT, false, Vector2(5, 300))
+				await get_tree().process_frame
+	pon.call(campo, 0.0, 0.0)
+	_boton_raton(MOUSE_BUTTON_RIGHT, true, Vector2(5, 300))
+	await get_tree().process_frame
+	lleva.call("", 2.0)
+	_es("el botón derecho, parado, da marcha atrás", c.vel, -Ajustes.CAMION_MARCHA_ATRAS)
+	_boton_raton(MOUSE_BUTTON_RIGHT, false, Vector2(5, 300))
+	await get_tree().process_frame
+	# Cuanto más se empuja, más corre
+	var corre := []
+	for fuerza: float in [0.4, 0.7, 1.0]:
+		pon.call(campo, 0.0, 0.0)
+		Input.action_press("derecha", fuerza)
+		for i in 240:
+			pista._physics_process(tic)
+		corre.append(c.vel)
+	_pulsar("")
+	_es("cuanto más se empuja la palanca, más corre: %s" % [corre], corre[0] < corre[1] and corre[1] < corre[2], true)
+	for grados: int in [20, 50, 110, 200, -70]:
+		pon.call(campo, 0.0, 100.0)
+		pista._palanca._apuntar(pista._palanca.get_global_rect().get_center() + Vector2.from_angle(deg_to_rad(grados)) * 80)
+		lleva.call("", 5.0)
+		_es("la palanca a %d grados" % grados, absf(angle_difference(c.rumbo, deg_to_rad(grados))) < deg_to_rad(1), true)
+	pista._palanca.soltar()
+	_es("botones de cada modo", [pista._palanca.visible, pista._botones.freno.visible, pista._botones.acelerar.visible], [true, true, false])
+	Guardado.escribir("conducir", "volante")
+	pista._poner_mandos()
+	_es("y con volante, los de antes", [pista._palanca.visible, pista._botones.freno.visible, pista._botones.acelerar.visible], [false, false, true])
+	Guardado.escribir("conducir", "apuntar")
+	pista.queue_free()
+	await get_tree().process_frame
 
 
 ## El camión hace siempre lo que se pulsa. Se conduce la pista de PRUEBAS con los mandos de
@@ -510,6 +699,11 @@ func _pedidos() -> void:
 		_es("pedido %d: caben sin apilar" % n, cuantos * 2 <= Ajustes.CAMION_COLUMNAS * Ajustes.CAMION_FILAS, true)
 		_es("pedido %d: palets cruzados" % n, Pedido.cruzados(n, 77, cuantos).has(true), n >= Ajustes.PEDIDO_CRUZADOS and not Pedido.de_neveras(n))
 	_es("en el 8 el jefe cambia la entrega", Pedido.cambio(8, 5) != "", true)
+	for propio: bool in [false, true]:
+		Guardado.escribir("almacen", "pequeno" if propio else "")
+		for tipo: String in ["obras", "espera", "direccion"]:
+			_es("%s: llama el %s" % [tipo, "cliente" if propio else "jefe"], Llamadas.del_cambio(tipo).quien, "cliente" if propio else "jefe")
+	_es("por su cuenta también cambia", Pedido.cambio(8, 5) != "", true)
 
 
 # --- El material del almacén --------------------------------------------------

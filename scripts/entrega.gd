@@ -1,6 +1,6 @@
 class_name Entrega
 extends Node
-## Los cambios de entrega del jefe: obras, volver más tarde o dirección nueva.
+## Los cambios de entrega, del jefe o del cliente si Alex va por su cuenta: obras, volver más tarde o dirección nueva.
 ## Solo hay cambio si el teléfono ha sonado: si no ha dado tiempo, la entrega es normal.
 
 const ViajeEscena := preload("res://scripts/viaje.gd")
@@ -137,7 +137,11 @@ func llegar() -> bool:
 		await _hacer_tiempo()
 		return false
 	await get_tree().create_timer(0.9).timeout
-	_parte = (await Eleccion.excusa(_viaje._interfaz, "jefe_telefono")).parte
+	if Partida.propio():
+		var p := Llamadas.persona("cliente")
+		await _viaje._hablar([{"nombre": p.nombre, "cara": p.cara, "texto": p.no_cogida}])
+	else:
+		_parte = (await Eleccion.excusa(_viaje._interfaz, "jefe_telefono")).parte
 	Partida.planton(_parte)
 	_viaje._c_meritos.poner(str(int(Guardado.leer("meritos"))))
 	match tipo:

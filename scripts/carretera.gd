@@ -162,7 +162,8 @@ func suelo_en(p: Vector2) -> Suelo:
 		return Suelo.FUERA
 	var q := (p - origen).rotated(-giro * PI / 2) + Vector2(lado, lado) / 2
 	var im: Image = _mascaras[pieza]
-	var px := Vector2i(q / MASCARA).clamp(Vector2i.ZERO, im.get_size() - Vector2i.ONE)
+	# El borde de la imagen no vale: en la junta entre dos piezas parecería hierba
+	var px := Vector2i(q / MASCARA).clamp(Vector2i.ONE, im.get_size() - Vector2i.ONE * 2)
 	var v := im.get_pixelv(px).r
 	return Suelo.CALZADA if v > 0.8 else (Suelo.ARCEN if v > 0.3 else Suelo.FUERA)
 
