@@ -64,7 +64,7 @@ var en_sala := false  ## Alex está en su almacén y no en el muelle
 var _explica: Explicaciones
 var _cobro: Cobro  ## Guardado aquí: si no, se borra y el botón COBRAR no hace nada
 var _pulsado := 0.0  # segundos con el botón apretado
-var flejes := 0  ## Palets que se pueden precintar. Se descuentan al acabar de cargar
+var flejes := 0  ## Palets que se pueden precintar en este pedido
 var _herramientas := false
 var _arreglando := Vector2.INF  ## El bache o el hueco que se está arreglando
 var _obra := {}  # sitio -> de 0 a 1, lo que lleva arreglado
@@ -75,6 +75,8 @@ var cinta: Cinta  ## Por la que llegan las neveras, si hoy toca
 var _enflejadora := false
 var _retractiladora := false
 var _candado_film: Sprite2D
+var _cartel_film: Cartel
+var _ver_film := 0.0  # segundos que le quedan al cartel
 var _puesto: Sprite2D  # el de los flejes
 enum Ensena { NADA, HABLA, FLECHA }  ## La tienda, la primera vez
 var _ensena := Ensena.NADA
@@ -100,8 +102,8 @@ func _ready() -> void:
 	var carga: Array = Guardado.leer("carga").duplicate()
 	_enflejadora = Partida.tiene("maquina_flejes")
 	_herramientas = Partida.tiene("herramientas")
-	flejes = int(Guardado.leer("flejes"))
-	film = int(Guardado.leer("film"))
+	flejes = Partida.material("flejes")
+	film = Partida.material("film")
 	_retractiladora = Partida.tiene("retractiladora")
 	_explica = Explicaciones.new(self)
 	# La retractiladora ocupa el sitio de los palets vacíos
@@ -277,8 +279,25 @@ func _process(delta: float) -> void:
 		var f := traspaleta.vel.length() / traspaleta.tipo.velocidad
 		_motor.volume_linear = move_toward(_motor.volume_linear, 0.22 + 0.25 * f if estado == Estado.JUGANDO else 0.0, delta)
 		_motor.pitch_scale = 0.85 + 0.3 * f
+	if _cartel_film:
+		_ver_film -= delta
+		if _ver_film <= 0:
+			_cartel_film.cerrar()
+			_cartel_film = null
+	elif estado == Estado.JUGANDO and film > 0 and not descarga and cinta == null and _explica.cartel == null and not Guardado.leer("film_explicado"):
+		_presentar_film()
 	if estado == Estado.JUGANDO and pedido == Ajustes.PEDIDO_TIENDA and not descarga and not Guardado.leer("tienda_presentada") and not Probar.activa and not Partida.propio():
 		_presentar_tienda()
+
+
+## La primera vez que se puede usar, un cartel que se va solo.
+func _presentar_film() -> void:
+	Guardado.escribir("film_explicado", true)
+	_ver_film = 7.0
+	_cartel_film = Cartel.new("Film: sujeta mejor que los flejes")
+	_interfaz.add_child(_cartel_film)
+	_interfaz.move_child(_cartel_film, 0)
+	_cartel_film.position = Vector2(162, 2)
 
 
 ## Endereza el palet que lleva, o lo cruza. Con varios juntos no se puede.
@@ -466,7 +485,7 @@ func _poner_rollo(imagen: String, sitio: Vector2, tam: float) -> Label:
 	return t
 
 
-## El film no se puede usar hasta comprarlo: mientras, su rollo está con candado.
+## El film no se abre hasta el pedido 5: mientras, su rollo está con candado.
 func _poner_film() -> void:
 	if _retractiladora:
 		_poner_retractiladora.call_deferred()
@@ -474,7 +493,7 @@ func _poner_film() -> void:
 		return
 	_txt_film = _poner_rollo("rollo_film", FILM + Vector2(-66 if not _retractiladora else -96, -14 if not _retractiladora else 28), 0.5)
 	_contar(_txt_film, film)
-	if film == 0 and not _retractiladora:
+	if not Partida.film_abierto():
 		_txt_film.text = ""
 		var c := _sprite(load("res://assets/sprites/icono_candado.png"), FILM)
 		_candado_film = c
@@ -518,23 +537,10 @@ func _montar_placas() -> void:
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(t)
 		_txt_placas.append(t)
-	# Las que ya están en el suelo de este almacén
-	for g: Array in Guardado.leer("placas"):
-		if g[1] > 0:
-			var p := _nueva_placa(_tipo_placa(g[0]), int(g[1]))
-			p.position = Vector2(g[2], g[3])
-			if p.zona == PARTIDA:
-				p.partir()
-	# Y las que quedan en el estante
-	var quedan: Dictionary = Guardado.leer("quedan_placas")
-	for id: String in quedan:
-		for i in int(quedan[id]):
-			_nueva_placa(_tipo_placa(id), EN_ESTANTE)
+	for tipo in Ajustes.PLACAS:
+		for i in Partida.material(String(tipo.id)):
+			_nueva_placa(tipo, EN_ESTANTE)
 	_contar_placas()
-
-
-func _tipo_placa(id: String) -> TipoPalet:
-	return Ajustes.PLACAS.filter(func(t: TipoPalet) -> bool: return String(t.id) == id)[0]
 
 
 func _nueva_placa(tipo: TipoPalet, estado_placa: int) -> Palet:
@@ -559,17 +565,6 @@ func _contar_placas() -> void:
 		p.visible = p.zona != EN_ESTANTE
 
 
-## Las que se ponen en el suelo se gastan. La que Alex lleva encima sigue siendo del estante.
-func _guardar_placas() -> void:
-	_contar_placas()
-	var quedan := {}
-	for t in Ajustes.PLACAS:
-		quedan[String(t.id)] = placas.filter(func(p: Palet) -> bool: return p.tipo == t and p.zona <= EN_ESTANTE).size()
-	Guardado.escribir("quedan_placas", quedan, false)
-	Guardado.escribir("placas", placas.filter(func(p: Palet) -> bool: return p.zona > EN_ESTANTE).map(func(p: Palet) -> Array:
-		return [String(p.tipo.id), p.zona, p.position.x, p.position.y]))
-
-
 func _tapado(centro: Vector2) -> bool:
 	return placas.any(func(p: Palet) -> bool: return p.zona == EN_SUELO and p.position.distance_to(centro) < 8)
 
@@ -586,7 +581,7 @@ func _sobre_agujero(sitio: Vector2) -> bool:
 	return (baches + huecos).any(func(h: Vector2) -> bool: return h.distance_to(sitio) < 8)
 
 
-## Dónde quedaría la placa que lleva: el estante o un agujero, porque puesta se gasta. Si no, INF.
+## Dónde quedaría la placa que lleva: el estante o un agujero. Si no, INF.
 func _destino_placa(punto: Vector2, p: Palet) -> Vector2:
 	if _en_estante(punto):
 		return _sitio_estante(p.tipo)
@@ -607,7 +602,7 @@ func _soltar_placa(p: Palet) -> void:
 		if o.zona == PARTIDA and o.position.distance_to(sitio) < 8:
 			o.position = Vector2(-500, -500)
 	Sonido.sonar("palet_suelto")
-	_guardar_placas()
+	_contar_placas()
 
 
 ## El toro parte las de madera que tapan un agujero.
@@ -619,7 +614,7 @@ func _pisar_placas() -> void:
 			p.partir()
 			p.zona = PARTIDA
 			Sonido.sonar("cajas_rotas", -4)
-			_guardar_placas()
+			_contar_placas()
 
 
 # --- Flejes ------------------------------------------------------------------
@@ -674,7 +669,9 @@ func _para_precintar(sitio: Vector2) -> Palet:
 	if descarga or cinta or (film if sitio == FILM else flejes) == 0:
 		return null
 	var p := palet_en_puesto(sitio)
-	return p if p and not p.precintado else null
+	if p == null or p.tipo.viene_precintado or p.doble or (p.precintado and p.film == (sitio == FILM)):
+		return null
+	return p
 
 
 ## Los dos puestos trabajan solos y a la vez.
@@ -685,6 +682,7 @@ func _precintar(delta: float) -> void:
 		_ensenar_barra(_barra, p.position - Vector2(-16, p.alto_carga() + 24), p.fleje, "flejadora_mano", 0.26)
 		if p.fleje >= 1.0:
 			p.precintar()
+			p.fleje = 0.0
 			flejes -= 1
 			_contar(_txt_flejes, flejes)
 			_barra.visible = false
@@ -695,6 +693,7 @@ func _precintar(delta: float) -> void:
 		_ensenar_barra(_barra_film, p.position - Vector2(-16, p.alto_carga() + 24), p.fleje, "rollo_film", 0.32)
 		if p.fleje >= 1.0:
 			p.precintar(true)
+			p.fleje = 0.0
 			film -= 1
 			_contar(_txt_film, film)
 			_barra_film.visible = false
@@ -723,7 +722,8 @@ func _arreglar(sitio: Vector2) -> void:
 			p.position = Vector2(-500, -500)
 	Guardado.leer("arreglados").append([sitio.x, sitio.y])
 	Partida.apuntar("Has arreglado el suelo", Ajustes.EUROS_ARREGLO)
-	_guardar_placas()
+	Guardado.guardar()
+	_contar_placas()
 	Sonido.sonar("palet_colocado")
 
 
@@ -782,7 +782,8 @@ func _trabajar(delta: float) -> void:
 	_mirar_pasos()
 	if en_sala:
 		return
-	_explica.tic(delta, _interfaz)
+	if _cartel_film == null:
+		_explica.tic(delta, _interfaz)
 	if _explica.cartel == null:
 		_mover_averia(delta)
 	_pisar_placas()
@@ -854,7 +855,7 @@ func _en_estante(punto: Vector2) -> bool:
 	return absf(punto.x - ESTANTE.x) < 90 and punto.y > ESTANTE.y - 60 and punto.y < ESTANTE_MADERA.y + 30
 
 
-## Solo las del estante: las puestas en el suelo ya no se recogen.
+## Las del estante y las que tapan un agujero. Las partidas no se recogen.
 func _placa_en(punto: Vector2) -> Palet:
 	if _en_estante(punto):
 		var mejor: Palet = null
@@ -863,6 +864,10 @@ func _placa_en(punto: Vector2) -> Palet:
 				mejor = p
 		if mejor:
 			return mejor
+	for p in placas:
+		var d := (p.position - punto).abs()
+		if p.zona == EN_SUELO and d.x < 48 and d.y < 32:
+			return p
 	return null
 
 
@@ -896,7 +901,7 @@ func palet_cogido(p: Palet) -> void:
 	if p.tipo.placa:
 		p.reparent(_mundo)
 		p.zona = -1
-		_guardar_placas()
+		_contar_placas()
 		super(p)
 		return
 	p.zona = -1
@@ -1225,11 +1230,21 @@ func _objetivo() -> Array[String]:
 	return [titulo, texto]
 
 
+## "6 palets, 5 flejes": para saber al empezar si hay para todos.
+func _aviso_material() -> String:
+	var n: int = tipos.size() if muelle.is_empty() else muelle[1]
+	if cinta:
+		return "%d NEVERAS" % n
+	return "%d PALETS, %d FLEJES" % [n, flejes] + (", %d FILM" % film if Partida.film_abierto() else "")
+
+
 func _que_toca() -> Array:
 	if en_sala:
 		return ["TU ALMACÉN, VACÍO. SAL AL MUELLE POR UN LADO", SALA + Vector2(1280 - _pared(545) - 30, 430)]
 	if _fallando and (-_falla < Ajustes.AVERIA_AVISO or fmod(-_falla, 6.0) < 2.0):
 		return ["LA HORQUILLA HACE UN RUIDO RARO...", Vector2.ZERO]
+	if not descarga and tiempo_total - tiempo < Ajustes.AVISO_MATERIAL:
+		return [_aviso_material(), Vector2.ZERO]
 	var llevado := traspaleta.palet
 	var delante: Palet = null if llevado else palet_en(traspaleta.punto_horquilla())
 	if llevado and llevado.tipo.placa:
@@ -1243,9 +1258,12 @@ func _que_toca() -> Array:
 	var suelto := llevado if llevado else delante
 	if not descarga and cinta == null and suelto and not suelto.tipo.placa and not suelto.precintado and suelto.casilla.x < 0:
 		if flejes == 0 and _junto_a(FLEJES):
-			return ["NO QUEDA FLEJE: COMPRA UN ROLLO EN LA TIENDA", Vector2.ZERO]
-		if film == 0 and _junto_a(FILM):
-			return ["EL FILM SE COMPRA EN LA TIENDA", Vector2.ZERO]
+			return ["NO QUEDAN FLEJES: CÁRGALO SUELTO, CON CUIDADO", Vector2.ZERO]
+		if film == 0 and Partida.film_abierto() and _junto_a(FILM):
+			return ["NO QUEDA FILM", Vector2.ZERO]
+		var altos := palets.filter(func(p: Palet) -> bool: return p.tipo.id == &"alto" and not p.precintado and p.casilla.x < 0).size()
+		if llevado and suelto.tipo.id != &"alto" and flejes > 0 and flejes <= altos and _junto_a(FLEJES):
+			return ["QUEDAN %d FLEJES: MEJOR PARA LOS ALTOS" % flejes if flejes > 1 else "QUEDA 1 FLEJE: MEJOR PARA UNO ALTO", Vector2.ZERO]
 	if llevado and llevado.girado and not descarga:
 		return ["VA CRUZADO: TOCA GIRAR" if Ui.tactil else "VA CRUZADO: PULSA %s PARA GIRARLO" % Mando.tecla("girar"), Vector2.ZERO]
 	if llevado and para_juntar():
@@ -1278,7 +1296,7 @@ func _que_toca() -> Array:
 		return [("LLEVA %s A UN SITIO MARCADO" if descarga else "LLEVA %s DENTRO DEL CAMIÓN") % _que_es(), donde]
 	if delante and not delante.tipo.placa and not _colocado(delante):
 		return [_con_horquilla("PARA COGERLO"), Vector2.ZERO]
-	if delante and delante.tipo.placa:
+	if delante and delante.tipo.placa and (delante.zona == EN_ESTANTE or (huecos + baches).any(func(h: Vector2) -> bool: return not _tapado(h))):
 		return [_con_horquilla("PARA COGER LA PLACA"), Vector2.ZERO]
 	var p := siguiente_palet()
 	if p == null and cinta:
@@ -1327,7 +1345,7 @@ func _que_toca_placa(p: Palet) -> Array:
 	var donde := Vector2.ZERO if mejor == Vector2.INF else mejor - Vector2(0, 60)
 	if con_toro and not p.tipo.aguanta_toro:
 		return ["OJO: EL TORO ROMPE LAS DE MADERA", donde]
-	return ["DEJA LA PLACA SOBRE UN HUECO O UN BACHE. SE GASTA", donde]
+	return ["DEJA LA PLACA SOBRE UN HUECO O UN BACHE", donde]
 
 
 ## Una que se pueda coger. Con el toro, mejor la de metal.
@@ -1517,10 +1535,8 @@ func _ganar() -> void:
 	if not muelle.is_empty():
 		var otros := por_cargar() - muelle[1]
 		Partida.apuntar("Muelle lleno: %d palets de otros camiones" % otros, otros * Ajustes.MUELLE_LLENO_EUROS)
-	var carga := nuestros.map(func(p: Palet) -> Array: return [String(p.tipo.id), p.casilla.x, p.casilla.y, p.piso, p.precintado, p.rotas, p.film, p.girado])
+	var carga := nuestros.map(func(p: Palet) -> Array: return [String(p.tipo.id), p.casilla.x, p.casilla.y, p.piso, p.precintado, p.rotas, p.film, p.girado, p.doble])
 	var sueltos := nuestros.filter(func(p: Palet) -> bool: return not p.precintado).size()
-	Guardado.escribir("flejes", float(flejes), false)
-	Guardado.escribir("film", float(film), false)
 	var ganados := Partida.acabar_carga(carga, apilados(), cajas_rotas, tiempo, tiempo_total)
 	await get_tree().create_timer(1.6).timeout
 	if pedido == 1:
@@ -1537,7 +1553,7 @@ func _ganar() -> void:
 	_panel = Ui.cuadro(_interfaz, "¡CAMIÓN CARGADO!", [
 		["Palets precintados", str(nuestros.size() - sueltos), "cajas_enflejadas"],
 		["Palets sueltos: cuidado en la carretera" if nuestros.any(func(p: Palet) -> bool: return not p.precintado and p.tipo.se_rompe()) else "Palets sueltos", str(sueltos), "cajas_desordenadas"],
-		["Queda fleje para" if flejes else "Sin fleje: compra un rollo", "%d palets" % flejes, "rollo_fleje"],
+		["Flejes sin usar", str(flejes), "rollo_fleje"],
 		["Cajas rotas", str(cajas_rotas), "icono_caja_rota"],
 		["Puntos", "+%d" % ganados, "estrella"],
 	], Probar.al_acabar([["A LA CARRETERA", _seguir]]))

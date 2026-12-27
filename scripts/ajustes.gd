@@ -42,7 +42,8 @@ const MEJORAS := {
 const EUROS_ARREGLO := 30.0  ## Por cada bache o hueco arreglado con las herramientas
 const EUROS_SEGUNDO := 2.0  ## Por cada segundo que sobra en el viaje
 const PEDIDO_SIN_DESCUENTO := 1  ## Hasta este pedido, las cajas rotas no se cobran
-const EUROS_CAJA_ROTA := 20.0  ## Lo que se descuenta por cada una
+const EUROS_CAJA_ROTA := 10.0  ## Lo que se descuenta por cada una
+const ROTAS_TOPE := 0.5  ## Por muchas que se rompan, no se descuenta más que esta parte de lo que pagan los palets
 const MULTA_CHOQUE := 50.0  ## Euros por cada golpe a un coche. Si no llega, va a la deuda
 const SEGUNDOS_GUARDAR := 4.0  ## Cada cuánto se guarda el viaje a medias
 const SEGUNDOS_SIN_CHOQUE := 4.0  ## Después de un golpe no se puede recibir otro
@@ -64,7 +65,7 @@ const PALETS_PRUEBA_1: Array[TipoPalet] = [
 	preload("res://datos/palets/alto.tres"),
 	preload("res://datos/palets/estandar.tres"),
 ]
-## Las placas que hay. Al ponerlas se gastan: se compran más o las regala el jefe
+## Las placas que hay. Se ponen, se recogen y se cambian de sitio las veces que haga falta
 const PLACAS: Array[TipoPalet] = [
 	preload("res://datos/placas/madera.tres"),
 	preload("res://datos/placas/metal.tres"),
@@ -75,14 +76,18 @@ const SITIOS_ALMACEN := 6  ## Palets que caben en fila en el suelo
 # --- Flejes ---
 const SEGUNDOS_PRECINTO := 4.0  ## Con el puesto de flejes. Empieza solo al dejar el palet
 const SEGUNDOS_ENFLEJADORA := 0.7  ## La máquina, sola
-const PEDIDOS_REGALO := 2  ## Cada cuántos pedidos regala el jefe una tabla de madera
-const PALETS_ROLLO := 10  ## Palets que se precintan con un rollo. El primero es de regalo
+## Lo que hay en el almacén para cada pedido. Se repone al volver; lo que sobra no se acumula
+const MATERIAL := {"flejes": 5, "film": 4, "placa_madera": 2, "placa_metal": 1}
+const PEDIDO_FILM := 5  ## En el que se abre el film
+const AVISO_MATERIAL := 4.0  ## Segundos que dura el aviso de "6 palets, 5 flejes"
+## Lo que costaban los rollos y las placas, para devolverlo en las partidas que los tenían
+const DEVOLVER := {"flejes": [10, 40.0], "film": [20, 80.0], "placa_madera": 15.0, "placa_metal": 40.0}
 const TOQUE_CORTO := 0.25  ## Hay que mantener el botón más que esto para arreglar el suelo
 # --- Film: otro sitio para precintar, a la vez que los flejes ---
 const SEGUNDOS_FILM := 6.0  ## A mano. Empieza solo al dejar el palet
 const SEGUNDOS_RETRACTILADORA := 1.5
-const PALETS_FILM := 20  ## Palets que se envuelven con un rollo
 const FILM_AGUANTA := 0.04  ## Lo que le llega a uno con film. Con flejes, PRECINTADO_AGUANTA
+const DOBLE_AGUANTA := 0.02  ## Con flejes y film
 
 const ROTAS_CAIDA_PRECINTADO := 1  ## Cajas que se rompen si cae un palet precintado
 const PEDIDO_TIENDA := 3  ## En el que se abre la tienda
@@ -99,6 +104,7 @@ const PRECINTADO_AGUANTA := 0.1  ## Lo que le llega a uno precintado
 const PEDIDO_CRUZADOS := 3  ## Desde este pedido, algún palet viene cruzado
 const CASILLAS_CRUZADO := Vector2i(2, 2)  ## Lo que ocupa en el camión. Recto, 2x1
 const CRUZADO_MENEO := 1.6  ## Lo que se mueve de más en el viaje
+const SUELTO_AGUANTA := 0.3  ## Lo que le llega a uno suelto
 const SUELTO_APILADO := 1.5  ## Suelto, con otro palet encima o debajo
 const FRENADA_SUAVE := 120.0  ## Px/s que se pueden perder de un frenazo sin que se mueva nada
 const DANO_FRENAZO := 0.6  ## Por perder de golpe toda la velocidad
@@ -225,7 +231,7 @@ const NEVERAS_PRISA: Array[float] = [1.0, 0.94, 0.88, 0.84]  ## Por lo que se mu
 const HIELO_JUNTAS: Array[float] = [1.0, 0.85, 0.72, 0.62]  ## Y la distancia entre placas y montículos
 const CURLING_BARRA: Array[float] = [1.5, 1.3, 1.15, 1.0]  ## Segundos que tarda la barra en llenarse
 const CRUZADOS_VUELTA: Array[float] = [0.2, 0.35, 0.5, 0.6]  ## Palets cruzados en la carga normal
-const MENEO_VUELTA: Array[float] = [1.0, 1.3, 1.5, 1.7]  ## Lo que sufre la carga en la carretera
+const MENEO_VUELTA: Array[float] = [1.0, 1.1, 1.2, 1.3]  ## Lo que sufre la carga en la carretera
 # Contrarreloj
 const ALTO_POLICIA := 0.35  ## En qué parte del camino da el alto
 # Los camiones de la competencia

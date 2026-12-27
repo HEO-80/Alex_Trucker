@@ -23,6 +23,7 @@ var film := false  ## Precintado con film, no con flejes
 var rotas := 0  ## Cajas rotas que lleva
 var girado := false  ## Mal puesto: cruzado. Hay que girarlo para que ocupe lo normal
 var fleje := 0.0  ## De 0 a 1: lo que lleva precintado
+var doble := false  ## Lleva flejes y film
 
 var piso := 0  ## 0: en el suelo. 1 o más: encima de otro palet
 var apoyo := 0.0  ## Altura en px a la que está apoyado
@@ -105,8 +106,9 @@ func _vestir() -> void:
 
 
 func precintar(con_film := false) -> void:
+	doble = precintado and film != con_film
 	precintado = true
-	film = con_film
+	film = film or con_film
 	fleje = 1.0
 	_vestir()
 

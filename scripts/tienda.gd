@@ -92,9 +92,6 @@ func _pintar() -> void:
 		elif p.comprado():
 			pie = "COMPRADO"
 			color = Ui.VERDE
-		elif p.consumible:
-			pie = ("Te queda para %d" if p.es_rollo() else "Te quedan %d") % p.quedan()
-			color = Ui.VERDE if p.quedan() > 0 else Ui.ROJO
 		elif pie == "":
 			pie = "PUEDES COMPRARLO"
 			color = Ui.AMARILLO

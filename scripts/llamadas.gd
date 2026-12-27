@@ -70,6 +70,8 @@ static func _toca(l: Dictionary) -> bool:
 		return false
 	if l.quien == "amigo" and Guardado.leer("amigo_ignorado") >= Ajustes.AMIGO_AGUANTA:
 		return false
+	if l.get("efecto", "") == "oferta_fleje" and Producto.uno("fleje").parte < 0:
+		return false  # no se venden flejes
 	var si: Variant = l.get("solo_si")
 	return not si is Dictionary or int(Guardado.leer("respuestas").get(si.get("id"), 0)) == int(si.get("respuesta", 0))
 

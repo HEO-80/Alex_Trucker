@@ -102,8 +102,9 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Camiones:** hay tres, fuera, con la trasera pegada a su puerta. El de Alex es el del centro, abierto. Los de los lados son de otros, y a veces hay una persiana bajada.
 - **Rampa:** única entrada al camión. Empieza en la pared y mide lo mismo que las de los lados.
 - **Suelo:** baches y huecos. El suelo es del almacén: sigue igual entre descargar y volver a cargar.
-- **Placas:** se empieza con 2 tablas y 1 de metal. **Se gastan al ponerlas:** no se recogen. Se compran más, o el jefe regala una tabla cada 2 pedidos. La madera se rompe si pasa el toro.
-- **Film:** zona a la izquierda, con candado hasta comprar el primer rollo.
+- **Material de cada pedido:** 5 flejes, 4 de film desde el pedido 5, 2 tablas de madera y 1 placa de metal. Se repone al volver al almacén. Lo que sobra no se acumula y de momento no se compra más. Al empezar sale un aviso corto: "6 palets, 5 flejes".
+- **Placas:** se ponen, se vuelven a coger y se cambian de sitio las veces que haga falta. La madera se rompe si pasa el toro, y no hay otra hasta el siguiente pedido.
+- **Film:** zona a la izquierda, con candado hasta el pedido 5.
 - **Muelle lleno:** una vez por vuelta hay más camiones abiertos: uno que vaciar y uno que llenar, dos y uno, uno y dos. En cada rampa pone cuántos palets hay que sacar o meter. Vale cualquier palet y se puede dejar en cualquier sitio del suelo. El del centro es siempre el de Alex y el único que conduce. Paga 12 € por cada palet de los otros. El tiempo es más largo, pero la rapidez sigue contando solo en el viaje.
 - **Explicaciones:** cuatro carteles la primera vez. Se pueden saltar y volver a ver.
 
@@ -122,9 +123,10 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Varios palets juntos:** ver Habilidad.
 - **Cajas desordenadas:** los palets salen con las cajas sueltas y mal puestas. Se queda así: es parte del trabajo.
 - **Toro:** algo más rápido que la traspaleta, gira mejor y derrapa.
-- **Flejes:** se deja el palet en su sitio y se precinta solo: 4 segundos, o 0,7 con la máquina. Un rollo da para 10 palets y el primero es de regalo. Un palet suelto se puede cargar, y hasta ponerle otro encima, pero por el camino se rompen cajas.
+- **Flejes:** se deja el palet en su sitio y se precinta solo: 4 segundos, o 0,7 con la máquina. Hay 5 por pedido. Un palet suelto se puede cargar, y hasta ponerle otro encima, pero por el camino se rompen cajas.
 - **Cruzados:** desde el pedido 3, algún palet del suelo viene cruzado, siempre uno por lo menos. Se coge y se gira 90 grados con Girar o la R. Cargado así ocupa 2x2 casillas en vez de 2x1, no se apila y en el viaje se mueve un 60 % más.
-- **Film:** segundo sitio para precintar, a la vez que los flejes. A mano tarda 6 segundos; con la retractiladora, 1,5. Un rollo da para 20 palets. En la carretera protege más del doble que los flejes.
+- **Film:** segundo sitio para precintar, a la vez que los flejes. A mano tarda 6 segundos; con la retractiladora, 1,5. Hay 4 por pedido. En la carretera protege más del doble que los flejes. Un palet puede llevar los dos, y gasta uno de cada.
+- **Los altos** son los que más se mueven sueltos: conviene precintarlos primero, y el juego lo dice cuando quedan pocos flejes.
 
 ## Las cajas
 
@@ -170,7 +172,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | Novia | Tres corazones. Contestar bien da uno y no cogerlo o contestar mal lo quita. A cero, corta y no vuelve a llamar |
 | Amigos | Fiestas: 20 € y Alex se anima. Tras tres plantones seguidos dejan de llamar |
 | Vecina | La gotera: 40 € ahora u 80 al cobrar |
-| Vendedores | A veces la oferta es de verdad: 20 % de descuento o flejes a mitad de precio, hasta el siguiente pedido |
+| Vendedores | A veces la oferta es de verdad: 20 % de descuento, hasta el siguiente pedido. La de flejes a mitad de precio no sale mientras no se vendan |
 
 **Cambios de entrega**, una vez por vuelta, en su pedido. Si se coge al jefe, el destino nuevo se marca. Si no, se pierde tiempo y dinero:
 
@@ -270,13 +272,15 @@ Botón RETOS del menú. Cada uno sale cuando ya se ha jugado una vez. Cuentan pa
 |---|---|
 | 5 palets entregados | +225 |
 | Rapidez: te han sobrado 40 s | +80 |
-| 3 cajas rotas | -60 |
+| 3 cajas rotas | -30 |
 | Total del viaje | 245 |
 | Pago de la deuda (la mitad) | -123 |
 | Para ti | 122 |
 | Deuda pendiente | 4.877 |
 
 Cada palet paga 42 € en el primer pedido y 6 € más en cada uno, hasta 120 €.
+
+Cada caja rota descuenta 10 €, y entre todas nunca más de la mitad de lo que pagan los palets: siempre se cobra algo.
 
 ## La tienda
 
@@ -291,11 +295,7 @@ Cada palet paga 42 € en el primer pedido y 6 € más en cada uno, hasta 120 �
 
 | Producto | Precio | Qué hace | Paga más |
 |---|---|---|---|
-| Rollo de fleje | 40 € | 10 palets precintados |  |
-| Film transparente | 80 € | 20 palets envueltos. Protege más que el fleje |  |
 | Retractiladora | 300 € | Envuelve sola y más rápido. Gasta film | 8 % |
-| Tabla | 15 € | Tapa un bache o un hueco. No aguanta el toro |  |
-| Placa de metal | 40 € | Igual, y aguanta el toro |  |
 | Móvil bueno | 300 € | Enseña quién llama | 4 % |
 | Contestador | 350 € | Apunta los mensajes | 4 % |
 | Manos libres | 450 € | Hablar sin perder control ni policía | 6 % |
@@ -320,7 +320,9 @@ Cada palet paga 42 € en el primer pedido y 6 € más en cada uno, hasta 120 �
 | Frenos | Frenar del todo, a 300 | 125 px | 91 px |
 |  | Frenar en el hielo | 227 px | 162 px |
 | Suspensión | Cajas rotas, vuelta 3, todo precintado | 9 | 5 |
-| Flejes | Cajas rotas, vuelta 1, yendo rápido | 12 | 0 |
+| Flejes | Cajas rotas, viaje corto, yendo rápido | 2 | 0 |
+| Flejes | Cajas rotas, viaje largo, yendo rápido | 18 | 0 |
+| Flejes | Cajas rotas, viaje largo, con cuidado | 8 | 0 |
 | Herramientas | Antes de que salga el líquido, fácil | 28 s | 40 s |
 | Toro | Muelle lleno, tiempo que sobra | 71 s | 156 s |
 

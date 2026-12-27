@@ -13,3 +13,4 @@ foto = ExtResource("2")
 disponible = true
 de_serie = false
 consumible = true
+parte = -1

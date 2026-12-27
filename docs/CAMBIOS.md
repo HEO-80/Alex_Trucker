@@ -11,6 +11,9 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 - La tienda se abre desde la pausa a partir del pedido 3, con todo parado. Ya no está en el menú
 - Toro, dirección, frenos y suspensión se montan al volver al almacén
 - "Cómo se juega" en el menú y en la pausa. El menú dice CONTINUAR si hay partida
+- Material limitado en cada pedido: 5 flejes, 4 de film desde el pedido 5, 2 tablas y 1 placa. Ya no se compra, y se devuelve el dinero de los rollos
+- Las tablas y la placa se vuelven a coger y se cambian de sitio
+- Cada caja rota cuesta 10 € en vez de 20, con tope en la mitad de lo que pagan los palets. Sueltos, los palets aguantan más
 - El mecánico habla y, en la carretera, llega con su furgoneta
 - Grietas, hoyos con tierra y con agua, y piedras, con sus dibujos
 - El toro ya no lo presta el jefe

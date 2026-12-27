@@ -38,6 +38,10 @@ static func con_film(c: Array) -> bool:
 	return c.size() > 6 and c[6]
 
 
+static func doble(c: Array) -> bool:
+	return c.size() > 8 and c[8]
+
+
 static func cruzado(c: Array) -> bool:
 	return c.size() > 7 and c[7]
 
@@ -69,9 +73,9 @@ func sacudir(fuerza: float) -> int:
 		if cruzado(carga[i]):
 			f *= Ajustes.CRUZADO_MENEO
 		if carga[i][4]:
-			f *= Ajustes.FILM_AGUANTA if con_film(carga[i]) else Ajustes.PRECINTADO_AGUANTA
-		elif _apilado(i):
-			f *= Ajustes.SUELTO_APILADO
+			f *= Ajustes.DOBLE_AGUANTA if doble(carga[i]) else (Ajustes.FILM_AGUANTA if con_film(carga[i]) else Ajustes.PRECINTADO_AGUANTA)
+		elif carga[i][0] != "nevera":
+			f *= Ajustes.SUELTO_AGUANTA * (Ajustes.SUELTO_APILADO if _apilado(i) else 1.0)
 		_meneo[i] += f
 		while _meneo[i] >= 1.0 and _sana(i):
 			_meneo[i] -= 1.0

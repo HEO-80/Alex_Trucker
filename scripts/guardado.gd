@@ -6,7 +6,7 @@ class_name Guardado
 ## números, con decimales. Las partidas antiguas lo reciben solas. Si un dato cambia de
 ## nombre o de significado, sube VERSION y conviértelo en _migrar().
 
-const VERSION := 5
+const VERSION := 6
 const MAX_PARTIDAS := 4
 ## Comunes a todas las partidas. Sonido: de 0 a 1
 const AJUSTES := {
@@ -34,10 +34,7 @@ const POR_DEFECTO := {
 	"suelo_pedido": 0.0,
 	"suelo_semilla": 0.0,
 	"caja": "carton",  # con la que se carga este pedido: id de Pedido.CAJAS
-	"flejes": float(Ajustes.PALETS_ROLLO),  # palets que quedan por precintar. El primer rollo, de regalo
 	"arreglados": [],  # sitios del suelo con cemento, para siempre: [x, y]
-	"placas": [],  # las que hay en el suelo de ese almacén: [tipo, estado, x, y]
-	"quedan_placas": {"placa_madera": 2.0, "placa_metal": 1.0},  # las que quedan por gastar
 	## Lo que se lleva hecho en este pedido
 	"pedido_rotas": 0.0,
 	"pedido_sobra": 0.0,
@@ -55,6 +52,7 @@ const POR_DEFECTO := {
 	## Lo que ya se ha explicado
 	"explicacion": 0.0,  # por cuál va en el almacén. 4: vistas todas
 	"cobro_explicado": false,
+	"film_explicado": false,
 	"tienda_presentada": false,  # el jefe ya la ha enseñado, al empezar el pedido 3
 	## Multiplica la inestabilidad de la carga. Menos de 1: se mueve menos.
 	"habilidad": 1.0,
@@ -77,7 +75,6 @@ const POR_DEFECTO := {
 	"pedido_ruptura": 0.0,  # en cuál cortó
 	"pedido_fiesta": 0.0,  # en cuál se fue de fiesta
 	"amigo_ignorado": 0.0,  # veces seguidas sin cogerle
-	"film": 0.0,  # palets que se pueden envolver. Hay que comprar el primer rollo
 	"oferta": "",  # "tienda" o "fleje"
 	"oferta_pedido": 0.0,
 	"animo": 0.0,  # en este pedido. 1: contento. -1: triste
@@ -281,7 +278,27 @@ static func _migrar(leido: Dictionary, version: int) -> Dictionary:
 		for p in leido.partidas:
 			if p is Dictionary:
 				Vueltas.convertir(p)
+	if version < 6 and leido.get("partidas") is Array:
+		for p in leido.partidas:
+			if p is Dictionary:
+				_devolver_material(p)
 	return leido
+
+
+## El material ya no se compra: se devuelve lo que quedaba de los rollos, empezados
+## incluidos, y las placas de más. El primer rollo de flejes era de regalo.
+static func _devolver_material(p: Dictionary) -> void:
+	var d := Ajustes.DEVOLVER
+	var euros := 0.0
+	var flejes := float(p.get("flejes", 0.0))
+	if flejes > d.flejes[0] or float(p.get("pedido", 1.0)) > 3:
+		euros += ceilf(flejes / d.flejes[0]) * d.flejes[1]
+	euros += ceilf(float(p.get("film", 0.0)) / d.film[0]) * d.film[1]
+	var placas: Variant = p.get("quedan_placas")
+	if placas is Dictionary:
+		for id: String in ["placa_madera", "placa_metal"]:
+			euros += maxf(0.0, float(placas.get(id, 0.0)) - Ajustes.MATERIAL[id]) * d[id]
+	p["dinero"] = float(p.get("dinero", 0.0)) + euros
 
 
 static func guardar() -> void:

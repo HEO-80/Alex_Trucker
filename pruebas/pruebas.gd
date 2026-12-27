@@ -14,7 +14,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var de_verdad := Guardado.ruta
 	Guardado.ruta = RUTA
-	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["VUELTAS", _vueltas], ["TIENDA", _tienda], ["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion]]:
+	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["VUELTAS", _vueltas], ["TIENDA", _tienda], ["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion]]:
 		_grupo = g[0]
 		_nueva()
 		g[1].call()
@@ -341,8 +341,8 @@ func _cobro() -> void:
 
 	_nueva()
 	Guardado.escribir("pedido", 2.0)
-	c = Partida.cobrar(1, 0.0, 200)
-	_es("nunca se cobra en negativo", [c.total, Guardado.leer("dinero")], [0.0, 0.0])
+	c = Partida.cobrar(6, 0.0, 200)
+	_es("por muchas que se rompan, queda la mitad", [c.total, Guardado.leer("dinero")], [roundf(6 * Partida.euros_palet(2)) * 0.5, roundf(6 * Partida.euros_palet(2)) * 0.5])
 
 	_nueva()
 	Partida.apuntar("No cogiste el teléfono", -60.0)
@@ -373,11 +373,30 @@ func _pedidos() -> void:
 	_es("en el 8 el jefe cambia la entrega", Pedido.cambio(8, 5) != "", true)
 
 
+# --- El material del almacén --------------------------------------------------
+
+func _material() -> void:
+	Guardado.escribir("pedido", 4.0)
+	_es("en el pedido 4, sin film", ["flejes", "film", "placa_madera", "placa_metal"].map(Partida.material), [5, 0, 2, 1])
+	_es("ni retractiladora", Producto.uno("retractiladora").motivo(), "Se abre en el pedido 5")
+	Guardado.escribir("pedido", 5.0)
+	_es("en el 5 se abre", Partida.material("film"), 4)
+	_es("el material no se vende", Producto.en_venta().any(func(p: Producto) -> bool: return p.consumible), false)
+	_es("ni lo ofrece el vendedor", Llamadas._toca(Llamadas.una("comercial_flejes")), false)
+	for caso: Array in [
+			[{"pedido": 2, "flejes": 4.0, "quedan_placas": {"placa_madera": 2.0}}, 100.0],
+			[{"pedido": 6, "flejes": 13.0, "film": 25.0, "quedan_placas": {"placa_madera": 3.0, "placa_metal": 2.0}}, 100.0 + 80 + 160 + 15 + 40],
+			[{"pedido": 6, "flejes": 0.0, "film": 0.0}, 100.0]]:
+		caso[0].dinero = 100.0
+		_en_disco(JSON.stringify({"version": 5, "actual": 0, "partidas": [caso[0]]}))
+		_es("se devuelve lo de los rollos, por el pedido %d" % caso[0].pedido, Guardado.leer("dinero"), caso[1])
+
+
 # --- La carga en la carretera ------------------------------------------------
 
 func _rotas(palet: Array) -> int:
 	var c := CargaViaje.new([palet])
-	for i in 12:
+	for i in 30:
 		c.sacudir(0.2)
 	var r := c.rotas
 	c.free()
@@ -387,6 +406,7 @@ func _rotas(palet: Array) -> int:
 func _carga_viaje() -> void:
 	var suelto := _rotas(["estandar", 0, 0, 0, false, 0, false, false])
 	_es("precintado se rompe menos", _rotas(["estandar", 0, 0, 0, true, 0, false, false]) < suelto, true)
+	_es("el alto suelto se rompe más", _rotas(["alto", 0, 0, 0, false, 0, false, false]) > suelto, true)
 	_es("cruzado se rompe más", _rotas(["estandar", 0, 0, 0, false, 0, false, true]) > suelto, true)
 	_es("una carga guardada de antes vale", _rotas(["estandar", 0, 0, 0, false, 0]), suelto)
 

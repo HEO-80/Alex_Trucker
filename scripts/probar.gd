@@ -140,7 +140,6 @@ static func _preparar() -> void:
 			if p.disponible and not p.consumible and not p.de_serie and not p.pide_sin_deuda:
 				compras.append(String(p.id))
 		pon.call("caja", "plastico")
-		pon.call("film", float(Ajustes.PALETS_FILM))
 	if actual.id == "traspaleta":
 		compras.erase("toro")
 	elif (actual.id in ["toro", "torre_toro"] or averia() == "hidraulico") and "toro" not in compras:

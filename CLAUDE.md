@@ -41,11 +41,12 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Se carga donde se descargó. Con almacén propio, siempre en el suyo.
 - Las puertas junto al camión son de otros camiones, que están fuera. No son pasos.
 - El palet se precinta solo al dejarlo en los flejes.
-- Las placas se gastan al ponerlas. Se compran más o las regala el jefe.
+- El material se repone en cada pedido (`Ajustes.MATERIAL`): no se acumula ni se compra. Todo el almacén lo pide en `Partida.material()`.
+- Las placas y las tablas se recogen y se cambian de sitio. El toro rompe las de madera.
 - Cualquier pedido se puede acabar sin coger el teléfono.
 - El suelo es del almacén, no del pedido. Lo arreglado con cemento es para siempre.
 - Con la traspaleta normal no se apila ni se llevan varios palets. Con el toro, dos de alto y hasta 3 juntos según el equilibrio de Alex. Más adelante, también elevadora, retráctil y trilateral.
-- El film no se puede usar hasta comprarlo.
+- El film se abre en el pedido 5.
 - Muelle lleno: vale cualquier palet y el camión del centro es el de Alex.
 - Con traspaleta se tiene que poder acabar cualquier pedido.
 - Cada vuelta son 12 pedidos y ningún minijuego se repite hasta que han salido todos (`PRIMERA_VUELTA` y `JUEGOS` en `ajustes.gd`). El almacén se compra al acabar el 12.
@@ -53,7 +54,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Comprar tiene que compensar: acabar antes que sin comprar nada.
 - Un palet cruzado se gira con Girar o la R. Cargado así ocupa 2x2 y se mueve más.
 - Solo los marcadores que hacen falta y un cartel cada vez. El móvil no suena con tráfico cerca ni en cruces; el jefe, si cambia la entrega, acaba llamando aunque haya coches.
-- En el pedido 1 no se descuentan las cajas rotas: los flejes se explican en el 2.
+- En el pedido 1 no se descuentan las cajas rotas: los flejes se explican en el 2. Después, nunca más de la mitad de lo que pagan los palets.
 - Una avería por vuelta. Siempre se puede arreglar o pagar al mecánico, aunque sea sumándolo a la deuda.
 - Al dejar al jefe se pierde lo comprado. Se conservan dinero, méritos, habilidad, móvil, contestador y manos libres.
 

@@ -59,18 +59,6 @@ func cuesta() -> float:
 	return roundf(precio * (1.0 - Ajustes.DESCUENTO_TIENDA)) if oferta == "tienda" else float(precio)
 
 
-## Lo que queda de lo que se gasta.
-func quedan() -> int:
-	if es_rollo():
-		return int(Guardado.leer("flejes" if id == &"fleje" else "film"))
-	return int(Guardado.leer("quedan_placas").get(String(id), 0))
-
-
-## Se gasta por palets: el fleje y el film.
-func es_rollo() -> bool:
-	return id == &"fleje" or id == &"film"
-
-
 func comprado() -> bool:
 	return de_serie or por_montar() or (not consumible and String(id) in Guardado.leer("compras"))
 
@@ -89,8 +77,10 @@ func cuando() -> String:
 
 ## Por qué no se puede comprar ahora. Vacío si se puede.
 func motivo() -> String:
-	if not disponible:
+	if not disponible or consumible:  # el material todavía no se vende: ver Partida.material()
 		return "Próximamente"
+	if id == &"retractiladora" and not Partida.film_abierto():
+		return "Se abre en el pedido %d" % Ajustes.PEDIDO_FILM
 	if pide_sin_deuda and Guardado.leer("pedido") <= Vueltas.ultimo():
 		return "Acaba el pedido %d" % Vueltas.ultimo()
 	if pide_sin_deuda and Guardado.leer("deuda") > 0:
@@ -110,12 +100,6 @@ func comprar() -> bool:
 		Guardado.escribir("oferta", "", false)  # era para una sola compra
 	if pide_sin_deuda:
 		Partida.montar_almacen("pequeno")
-	elif id == &"fleje":
-		Guardado.sumar("flejes", Ajustes.PALETS_ROLLO)
-	elif id == &"film":
-		Guardado.sumar("film", Ajustes.PALETS_FILM)
-	elif consumible:
-		Partida.dar_placa(String(id))
 	else:
 		Guardado.leer("por_montar" if String(id) in Ajustes.SE_MONTA else "compras").append(String(id))
 	Guardado.guardar()
