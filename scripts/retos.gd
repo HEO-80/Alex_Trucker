@@ -6,7 +6,7 @@ var _lista := GridContainer.new()
 
 ## Si ya hay alguno para enseñar el botón en el menú.
 static func hay() -> bool:
-	return Guardado.actual >= 0 and ["torre_jugada", "averia_jugada", "moto_jugada"].any(func(c: String) -> bool: return Guardado.leer(c))
+	return Guardado.actual >= 0 and ["torre_jugada", "averia_jugada", "moto_jugada", "aparcar_jugada"].any(func(c: String) -> bool: return Guardado.leer(c))
 
 
 func _ready() -> void:
@@ -36,6 +36,12 @@ func _poner() -> void:
 	if Guardado.leer("moto_jugada"):
 		var s: float = Guardado.leer("record_moto")
 		_reto("EL PAQUETE URGENTE", "Récord: %s" % ("%.1f s" % s if s > 0 else "-"), "paquete", _moto)
+	if Guardado.leer("aparcar_jugada"):
+		var r: Dictionary = Guardado.leer("record_aparcar")
+		_reto("MARCHA ATRÁS", "\n".join([[2, 5], [8, 11]].map(func(par: Array) -> String:
+			return "   ".join(par.map(func(n: int) -> String:
+				var m: Array = r.get(str(n), [])
+				return "%s: %s" % [Ajustes.APARCAR[n].nombre.capitalize(), "%d est. %d man." % [m[0], m[1]] if m else "-"])))), "patio_blanco", _aparcar)
 	if _lista.get_child_count():
 		_lista.get_child(0).grab_focus()
 
@@ -69,6 +75,12 @@ func _torre() -> void:
 func _moto() -> void:
 	load("res://scripts/moto.gd").desde_menu = true
 	get_tree().change_scene_to_file("res://escenas/moto.tscn")
+
+
+func _aparcar() -> void:
+	_elegir_nivel("MARCHA ATRÁS", Ajustes.APARCAR.values().map(func(n: Dictionary) -> String: return n.nombre), func(i: int) -> void:
+		load("res://scripts/aparcar.gd").reto_de = Ajustes.APARCAR.keys()[i]
+		get_tree().change_scene_to_file("res://escenas/aparcar.tscn"))
 
 
 func _averia() -> void:

@@ -60,6 +60,8 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `44_tuberias.png.jpeg` | En parte | Tubos, cruce, válvula y manómetro de la avería. No es la que se pidió: ver "Faltan" |
 | `45_moto.png,.jpeg` | Sí | El paquete urgente. El charco, también en la avería. La roca, en la carretera |
 | `46_fondo_campo.png,.jpeg` | Sí | Fondo del paquete urgente. Se repite en espejo |
+| `47_aparcar.png,.jpeg` | Sí | Marcha atrás: camiones, coche, cono, palet, barrera y obreros |
+| `48_patio.png,.jpeg` | Sí | Fondo de marcha atrás |
 
 ## Faltan
 

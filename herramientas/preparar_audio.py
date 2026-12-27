@@ -29,6 +29,7 @@ SONIDOS = {
     "cajas_rotas": ("freesound_community-box-crash-106687.mp3", 0.3, 1.6),
     "palet_suelto": ("oxidvideos-dropping-cardboard-box-453026.mp3", 0.4, 1.2),
     "palet_colocado": ("liecio-bonus-points-190035.mp3", 0, None),
+    "pitido": ("pwlpl-truck-reversing-beep-sound-effect-359231.mp3", 0.57, 0.86),
     "puntos": ("koiroylers-get-coin-351945.mp3", 0, 1.6),
 }
 BUCLES = {

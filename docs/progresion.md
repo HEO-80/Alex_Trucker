@@ -19,6 +19,7 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Reto de La Torre | Hecho |
 | La avería, puzle de tubos | Hecho |
 | El paquete urgente, en moto | Hecho |
+| Marcha atrás, aparcar en el muelle | Hecho |
 | Versión web | Hecho. Falta probarla en un móvil de verdad |
 | Versión Android | A medias: APK de pruebas sin instalar. Falta la clave de firma |
 | Méritos y barra de meta | Hecho |
@@ -63,10 +64,10 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | Pedido | Qué tiene |
 |---|---|
 | 1 | El básico: placas, cargar y viajar |
-| 2 | Se explican los flejes |
+| 2 | Se explican los flejes. Aparcar marcha atrás |
 | 3 | Primera llamada y primeros palets cruzados |
 | 4 | Muelle lleno |
-| 5 | Al acabar, reto de La Torre |
+| 5 | Aparcar marcha atrás. Al acabar, reto de La Torre |
 | 6 | El jefe cambia la entrega |
 | 7 | El paquete urgente: contrarreloj en moto |
 | 8 | Contrarreloj. La policía da el alto: si se para, no se llega a tiempo. Mientras persigue, no hay tráfico |
@@ -232,6 +233,24 @@ Pedido 7. El jefe manda a Alex en moto por el campo con un paquete. No hay que c
 - Se cobran 260 €, 4 por segundo que sobra, 45 por cada golpe evitado (hasta dos) y 3 por salto bien caído. Hasta 2 méritos.
 - Si se rompe o no se llega, se repite o se entrega así y se cobran 90 €.
 - Se guarda la mejor carrera y al repetir sale su silueta.
+
+## Marcha atrás
+
+Al llegar al destino en los pedidos 2, 5, 8 y 11 hay que meter el camión de culo en el muelle. En los demás se aparca solo.
+
+| Pedido | Patio | Ayuda de líneas | Maniobras del bot |
+|---|---|---|---|
+| 2 | Vacío | Sí | 1 |
+| 5 | Camiones a los lados y conos | Sí | 1 |
+| 8 | Coche azul y palets en medio | No | 1 |
+| 11 | Plaza justa con barreras, y el jefe mirando | No | 3 |
+
+- Una maniobra es un cambio de marcha. Entrar y dar marcha atrás una vez es aparcar a la primera.
+- Marcha atrás pita, más deprisa cuanto más cerca hay algo. El obrero solo dice lo que es verdad.
+- Vale si queda dentro de las líneas, recto y pegado. Tres estrellas: sin golpes, recto, en menos de 75 segundos y con 1, 1, 2 o 3 maniobras.
+- Cada roce cuesta 15 € y mueve la carga. Que lo aparque otro cuesta 30 €. Las dos cosas salen en el recibo.
+- Desde la quinta maniobra los obreros se ríen.
+- Si se sale a medias, se vuelve a la entrada, pero siguen los golpes y las maniobras.
 
 ## Los retos
 

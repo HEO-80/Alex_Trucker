@@ -14,7 +14,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var de_verdad := Guardado.ruta
 	Guardado.ruta = RUTA
-	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["LA MOTO", _moto]]:
+	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar]]:
 		_grupo = g[0]
 		_nueva()
 		g[1].call()
@@ -28,6 +28,54 @@ func _ready() -> void:
 	Guardado.ruta = de_verdad
 	print("\n%d bien, %d mal" % [_bien, _mal])
 	get_tree().quit(1 if _mal else 0)
+
+
+## Los cuatro patios se pueden hacer en tres maniobras y el obrero no miente nunca.
+func _aparcar() -> void:
+	for cual: int in Ajustes.APARCAR:
+		var p := Patio.new(Ajustes.APARCAR[cual])
+		var piloto := PilotoAparcar.new(p, cual)
+		var s := 0.0
+		while not p.aparcado() and s < 90:
+			var m := piloto.mandos()
+			p.mover(m[0], m[1], 1 / 60.0)
+			s += 1 / 60.0
+		_es("aparca en el %d, sin golpes y en tres maniobras" % cual, [p.aparcado(), p.golpes, p.maniobras <= 3], [true, 0, true])
+	# Las esquinas chocan aunque el centro pase de largo
+	var q := Patio.new(Ajustes.APARCAR[5])
+	_es("recto cabe", q.choca(Vector2(398, 240), Patio.SUR), {})
+	_es("torcido da con la esquina", q.choca(Vector2(398, 240), Patio.SUR + 0.6).is_empty(), false)
+	_es("sin moverse no gira", [q.ang, (func() -> float: q.mover(0, 1, 1); return q.ang).call()], [-PI / 2, -PI / 2])
+	seed(5)
+	var falsas := 0
+	for i in 500:
+		var p := Patio.new(Ajustes.APARCAR[[2, 5, 8, 11][i % 4]])
+		p.pos = Vector2(p.plaza + randf_range(-200, 200), randf_range(216, 560))
+		p.ang = Patio.SUR + randf_range(-1.6, 1.6)
+		p.volante = randf_range(-1, 1)
+		p.v = [-60.0, 0.0, 60.0][i % 3]
+		if not p.choca(p.pos, p.ang).is_empty():
+			continue
+		var dice := p.indicacion()
+		var pedal := -1 if p.v <= 0 else 1
+		var antes := p.pos
+		if dice in ["para", "dale"]:
+			for j in 90:
+				p.mover(pedal, p.volante, 1 / 60.0)
+				if dice == "dale" and (antes.distance_to(p.pos) > 35 or p.pos.y < 218):
+					break
+			falsas += int((p.golpes > 0) != (dice == "para"))
+	_es("indicaciones falsas del obrero", falsas, 0)
+	randomize()
+	# Los golpes y quien lo aparque van al recibo, y no se repite
+	Guardado.escribir("pedido", 5.0)
+	_es("toca en el 5", Partida.toca_aparcar(), true)
+	Partida.acabar_aparcar(2, 1, true)
+	_es("al recibo", Guardado.leer("apuntes"), [["Golpes al aparcar", -30.0], ["Te lo ha aparcado otro", -30.0]])
+	_es("ya no toca", [Partida.toca_aparcar(), Guardado.leer("pedido_rotas")], [false, 1.0])
+	Guardado.escribir("aparcado", false)
+	Guardado.escribir("pedido", 6.0)
+	_es("en el 6 no toca", Partida.toca_aparcar(), false)
 
 
 func _es(que: String, hay: Variant, tiene_que_ser: Variant) -> void:

@@ -19,6 +19,8 @@ static func continuar(arbol: SceneTree) -> void:
 	var escena: String = ESCENAS.get(Guardado.leer("fase"), "intro")
 	if Guardado.leer("fase") == "descarga" and Pedido.especial(int(Guardado.leer("pedido"))) == "curling":
 		escena = "curling"
+	if Guardado.leer("fase") == "descarga" and toca_aparcar():
+		escena = "aparcar"
 	if Guardado.leer("fase") == "carga" and Pedido.cajas_compradas().size() > 1 and not Pedido.de_neveras(int(Guardado.leer("pedido"))):
 		escena = "cajas"
 	if Guardado.leer("fase") == "carga" and Pedido.especial(int(Guardado.leer("pedido"))) == "moto":
@@ -28,6 +30,24 @@ static func continuar(arbol: SceneTree) -> void:
 		Torre.desde_menu = false
 		Torre.maquina = ""
 	arbol.change_scene_to_file("res://escenas/%s.tscn" % escena)
+
+
+## Si al llegar hay que meter el camión marcha atrás. Con el jefe, en los pedidos que lo tienen.
+static func toca_aparcar() -> bool:
+	return not propio() and not Guardado.leer("aparcado") and Ajustes.APARCAR.has(int(Guardado.leer("pedido")))
+
+
+## Ya está en el muelle. Lo de los golpes o lo que cobra quien lo ha aparcado va al recibo.
+static func acabar_aparcar(golpes: int, rotas: int, otro: bool) -> void:
+	Guardado.escribir("aparcado", true, false)
+	Guardado.escribir("aparcar_medias", [0.0, 0.0, 0.0, 0.0], false)
+	Guardado.sumar("pedido_rotas", rotas)
+	anotar(0, rotas)
+	if golpes > 0:
+		apuntar("Golpes al aparcar", -golpes * Ajustes.APARCAR_EUROS_GOLPE)
+	if otro:
+		apuntar("Te lo ha aparcado otro", -Ajustes.APARCAR_EUROS_OTRO)
+	Guardado.guardar()
 
 
 static func _retos() -> int:
@@ -405,7 +425,8 @@ static func _a_cero() -> void:
 	Guardado.escribir("viaje_multas", [0.0, 0.0, 0.0], false)
 	for clave in ["pedido_rotas", "pedido_sobra", "pedido_limite", "pedido_usado", "viaje_sobra", "pedido_caidas"]:
 		Guardado.escribir(clave, 0.0, false)
-	for clave in ["pedido_tarde", "pedido_precintado"]:
+	Guardado.escribir("aparcar_medias", [0.0, 0.0, 0.0, 0.0], false)
+	for clave in ["pedido_tarde", "pedido_precintado", "aparcado"]:
 		Guardado.escribir(clave, false, false)
 	if propio():
 		Guardado.escribir("placas", [], false)  # se vuelve a su muelle

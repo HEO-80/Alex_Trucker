@@ -96,6 +96,10 @@ const POR_DEFECTO := {
 	## El paquete urgente
 	"moto_presentada": false,  # ya se ha visto el diálogo
 	"moto_jugada": false,
+	"aparcado": false,  # el camión de este pedido ya está en el muelle
+	"aparcar_medias": [0.0, 0.0, 0.0, 0.0],  # si se sale a medias: golpes, maniobras, segundos y cajas rotas
+	"aparcar_jugada": false,
+	"record_aparcar": {},  # por nivel: [estrellas, maniobras]
 	"record_moto": 0.0,  # segundos. 0: ninguno
 	"moto_fantasma": [],  # la mejor carrera: x, y y ángulo por cien, 10 veces por segundo
 	## Estadísticas acumuladas

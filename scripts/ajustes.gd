@@ -316,6 +316,30 @@ const AVERIAS: Array[Dictionary] = [
 	{"id": "dificil", "nombre": "DIFÍCIL", "desde": 11, "lado": 6, "camino": [9, 14], "cambios": 6, "tapadas": 0.45, "bloques": 4, "rapidos": 0.22, "lentos": 0.1, "espera": 50.0, "paso": 2.8},
 ]
 
+# --- Marcha atrás: aparcar en el muelle ---
+const APARCAR_VELOCIDAD := [105.0, 70.0]  ## Px/s adelante y atrás
+const APARCAR_ACELERACION := 75.0
+const APARCAR_FRENADA := 190.0
+const APARCAR_GIRO := 40.0  ## Grados que giran las ruedas de delante
+const APARCAR_VOLANTE := 2.2  ## Lo que tarda el volante: de recto a tope, medio segundo
+const APARCAR_RAPIDO := 75.0  ## Segundos para las tres estrellas
+const APARCAR_RISAS := 5  ## Maniobras desde las que se ríen
+const APARCAR_BRONCA := 3  ## Con más golpes, bronca del jefe
+const APARCAR_EUROS_GOLPE := 15.0
+const APARCAR_EUROS_OTRO := 30.0  ## Que lo aparque otro
+const APARCAR_SACUDE := 0.35  ## Lo que mueve la carga cada roce
+## Uno por pedido. `plaza` y `camiones`: de izquierda a derecha, desde 0. `cosas`: qué, sitio y
+## grados. `buenas`: maniobras para las tres estrellas. `holgura` y `grados`: lo que se perdona.
+const APARCAR := {
+	2: {"nombre": "FÁCIL", "plaza": 2, "camiones": {}, "cosas": [], "lineas": true, "buenas": 1, "holgura": 12.0, "grados": 9.0},
+	5: {"nombre": "MEDIO", "plaza": 1, "camiones": {0: "verde", 2: "naranja"}, "cosas": [["cono", 318, 404, 0], ["cono", 478, 436, 0]],
+		"lineas": true, "buenas": 1, "holgura": 5.0, "grados": 7.0},
+	8: {"nombre": "DIFÍCIL", "plaza": 3, "camiones": {2: "naranja", 4: "verde"}, "cosas": [["coche", 300, 500, 0], ["palet", 470, 430, 0], ["palet", 1190, 470, 0]],
+		"lineas": false, "buenas": 2, "holgura": 5.0, "grados": 7.0},
+	11: {"nombre": "MUY DIFÍCIL", "plaza": 4, "camiones": {1: "verde", 3: "naranja"}, "cosas": [["barrera", 1212, 300, 90], ["barrera", 1212, 455, 90],
+		["palet", 640, 360, 0], ["palet", 500, 440, 0]], "lineas": false, "buenas": 3, "holgura": 2.0, "grados": 6.0, "jefe": true},
+}
+
 # --- El paquete urgente: la moto ---
 const MOTO_TIEMPO := 90.0  ## Segundos para llegar
 const MOTO_VELOCIDAD := 620.0  ## Px/s en llano

@@ -30,6 +30,8 @@ const LISTA: Array[Dictionary] = [
 	{"id": "curling", "nombre": "CURLING DE NEVERAS", "estado": HECHO, "escena": "curling", "fase": "descarga", "especial": "curling"},
 	{"id": "cobro", "nombre": "COBRO Y TIENDA", "estado": HECHO, "escena": "pantalla_1", "fase": "descarga"},
 	{"id": "moto", "nombre": "EL PAQUETE URGENTE", "estado": HECHO, "escena": "moto", "fase": "carga", "especial": "moto"},
+	{"id": "aparcar", "nombre": "MARCHA ATRÁS", "estado": HECHO, "escena": "aparcar", "fase": "descarga",
+		"elige": ["¿QUÉ PATIO?", [["FÁCIL", "2"], ["MEDIO", "5"], ["DIFÍCIL", "8"], ["MUY DIFÍCIL", "11"]]]},
 	{"id": "averia", "nombre": "LA AVERÍA", "estado": HECHO, "escena": "viaje", "fase": "viaje",
 		"elige": ["¿QUÉ FALLA?", [["HIDRÁULICO DEL TORO", "hidraulico"], ["MOTOR DEL CAMIÓN", "motor"], ["FRÍO DEL CAMIÓN", "frio"]]],
 		"elige2": ["¿CÓMO DE DIFÍCIL?", [["FÁCIL", 0], ["MEDIA", 1], ["DIFÍCIL", 2]]]},
@@ -209,6 +211,11 @@ static func averia() -> String:
 
 static func averia_nivel() -> int:
 	return elegido2
+
+
+## El patio de marcha atrás, por su pedido.
+static func patio() -> int:
+	return int(elegido) if activa and actual.id == "aparcar" else 0
 
 
 ## Aquí el móvil suena aunque el pedido sea de los primeros.
