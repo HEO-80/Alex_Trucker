@@ -59,6 +59,8 @@ func sacudir(fuerza: float) -> int:
 		if not _sana(i) or fuerza < _tipo(i).caja.sacudida_minima:
 			continue
 		var f := fuerza * _tipo(i).inestabilidad * _tipo(i).caja.fragilidad
+		if carga[i][0] == "nevera":
+			f *= 1.0 - 0.09 * (i * 3 % 7)  # no todas van igual de sujetas: no se rompen a la vez
 		if carga[i][4]:
 			f *= Ajustes.FILM_AGUANTA if con_film(carga[i]) else Ajustes.PRECINTADO_AGUANTA
 		elif _apilado(i):

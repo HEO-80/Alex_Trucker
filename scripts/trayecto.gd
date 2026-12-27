@@ -28,6 +28,7 @@ const CARRIL := 88.0  ## Del centro de un carril al de al lado
 const TECLAS := {"arriba": "W", "abajo": "S", "izquierda": "A", "derecha": "D"}
 const CAJAS := ["caja_suelta", "caja_abierta", "caja_rota", "caja_suelta", "caja_rota", "caja_abierta", "caja_suelta", "caja_rota"]
 
+var nevada := false  ## Carretera helada
 var estado := Estado.CONDUCIENDO
 var camion: CamionReparto
 var carretera: Carretera
@@ -66,6 +67,7 @@ func _ready() -> void:
 	_preparar()
 	Sonido.tocar("carretera")
 	carretera = Carretera.new()
+	carretera.nevada = nevada
 	add_child(carretera)
 	carretera.montar(mapa)
 	_ida = carretera.trazar(mapa.ruta_completa())
@@ -85,6 +87,7 @@ func _ready() -> void:
 
 	camion = CamionReparto.new()
 	camion.carretera = carretera
+	camion.hielo = nevada
 	recorrido = _ida.get_closest_offset(Carretera.centro(salida))
 	camion.position = _ida.sample_baked(recorrido)
 	camion.rumbo = _direccion(recorrido)

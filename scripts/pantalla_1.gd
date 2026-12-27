@@ -70,6 +70,7 @@ var _obra := {}  # sitio -> de 0 a 1, lo que lleva arreglado
 var _txt_flejes: Label
 var film := 0  ## Palets que se pueden envolver
 var _txt_film: Label
+var cinta: Cinta  ## Por la que llegan las neveras, si hoy toca
 var _enflejadora := false
 var _retractiladora := false
 var _barra: Node2D
@@ -85,7 +86,7 @@ func _ready() -> void:
 	_caja = _cajas_camion[1]
 	pedido = int(Guardado.leer("pedido"))
 	descarga = Guardado.leer("fase") == "descarga"
-	con_toro = Partida.tiene("toro")
+	con_toro = Pedido.con_toro(pedido)
 	var semilla := int(Guardado.leer("semilla"))
 	var carga: Array = Guardado.leer("carga").duplicate()
 	_enflejadora = Partida.tiene("maquina_flejes")
@@ -124,16 +125,21 @@ func _ready() -> void:
 			tipos.append(Pedido.tipo(t.id))
 		if not Partida.propio():
 			muelle = Pedido.muelle(pedido, tipos.size())
+		if Pedido.de_neveras(pedido):
+			cinta = Cinta.new(self, tipos.size())
+			objetos = objetos.filter(func(o: Array) -> bool: return o[0] != "caja_suelta" and o[0] != "cono")
 	if not muelle.is_empty():
 		_llenar_muelle(semilla)
 		objetos = objetos.filter(func(o: Array) -> bool: return o[0] != "caja_suelta")  # estorba a la derecha
-	elif not descarga:
+	elif not descarga and cinta == null:
 		var abajo := mini(tipos.size(), Ajustes.SITIOS_ALMACEN)
 		for i in tipos.size():
 			sitios.append(_sitio_suelo(i % abajo, abajo))
 	tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), descarga)
 	if not muelle.is_empty():
 		tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), true) + Ajustes.SEGUNDOS_PLACAS + muelle.reduce(func(a: int, m: int) -> int: return a + maxi(0, m), 0) * Ajustes.MUELLE_LLENO_FLEJES
+	if cinta:
+		tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), true) + Ajustes.SEGUNDOS_PLACAS + tipos.size() * 4.0
 	_montar()
 	_montar_placas()
 	_barra = _montar_barra()
@@ -333,6 +339,9 @@ func _pasar(a_la_sala: bool, hacia: int) -> void:
 func _pintar_suelo() -> void:
 	if en_casa():
 		_pintar_sala()
+	if cinta:
+		add_child(cinta)
+		_solidos.append(Rect2(0, Cinta.Y + 20, Cinta.TOPE + 75, 80))
 	# Lo arreglado con cemento, en el almacén que sea, ya no vuelve a romperse
 	for a: Array in Guardado.leer("arreglados"):
 		var sitio := Vector2(a[0], a[1])
@@ -582,7 +591,7 @@ func precintados() -> int:
 
 ## El palet que se está precintando en ese puesto, o null. Empieza solo al dejarlo.
 func _para_precintar(sitio: Vector2) -> Palet:
-	if descarga or (film if sitio == FILM else flejes) == 0:
+	if descarga or cinta or (film if sitio == FILM else flejes) == 0:
 		return null
 	var p := palet_en_puesto(sitio)
 	return p if p and not p.precintado else null
@@ -666,6 +675,8 @@ func _trabajar(delta: float) -> void:
 	_barra.visible = false
 	_barra_film.visible = false
 	_precintar(delta)
+	if cinta and _explica.cartel == null:
+		cinta.tic(delta)
 	if _arreglando != Vector2.INF:
 		_pulsado += delta
 		if _para_arreglar() != _arreglando:
@@ -946,6 +957,12 @@ func _contar_caida() -> void:
 		["REPETIR PEDIDO", _seguir], ["MENÚ", _ir_al_menu]])
 
 
+func _vuelve_por_cinta(_p: Palet) -> bool:
+	if cinta:
+		cinta.por_llegar += 1
+	return cinta != null
+
+
 func sitios_para_reponer(origen: Vector2) -> Array[Vector2]:
 	var lista: Array[Vector2] = RESERVA.duplicate()
 	if not descarga and origen.y > SUELO.position.y:
@@ -1062,7 +1079,7 @@ func _pintar_casilla(r: Rect2) -> void:
 # --- Qué toca hacer ----------------------------------------------------------
 
 func _objetivo() -> Array[String]:
-	var titulo := "NIVEL 1 - EL TETRIS DEL CAMIONERO" if pedido == 1 and not descarga else "PEDIDO %d: %s" % [pedido, "DESCARGA" if descarga else "CARGA"]
+	var titulo := "NIVEL 1 - EL TETRIS DEL CAMIONERO" if pedido == 1 and not descarga else "PEDIDO %d: %s" % [pedido, "DESCARGA" if descarga else ("NEVERAS" if cinta else ("MUELLE LLENO" if muelle else "CARGA"))]
 	var maquina := "el toro" if con_toro else "la traspaleta"
 	var texto := "OBJETIVO: con %s, mete los %d palets en el camión." % [maquina, tipos.size()]
 	if descarga:
@@ -1077,7 +1094,12 @@ func _objetivo() -> Array[String]:
 		texto += "\nEmpieza por el fondo. Después, a la carretera."
 	if _herramientas and not (baches + huecos).is_empty():
 		texto += "\nCon las herramientas, arregla los baches y los huecos."
-	if not descarga and tipos[0].caja.fragilidad > 0:
+	if cinta:
+		texto = "OBJETIVO: con %s, mete en el camión las %d neveras que trae la cinta." % [maquina, tipos.size()]
+		texto += "\nSi la cinta se llena, la primera se cae y se rompe."
+		if con_toro:
+			texto += "\nCuando el suelo del camión esté lleno, ponlas encima de las otras."
+	elif not descarga and pedido > 1 and tipos[0].caja.fragilidad > 0:
 		texto += "\nPrecinta los palets sueltos: si no, se romperán cajas por el camino."
 	if not descarga and Partida.nivel() > 0:
 		texto += "\nPor tus méritos, este pedido es de nivel %d: +%d %%." % [Partida.nivel() + 1, Partida.tanto_por_ciento()]
@@ -1099,7 +1121,7 @@ func _que_toca() -> Array:
 	if _para_arreglar() != Vector2.INF:
 		return ["MANTÉN PULSADO %s PARA ARREGLARLO" % ("EL BOTÓN" if Ui.tactil else "ESPACIO"), Vector2.ZERO]
 	var suelto := llevado if llevado else delante
-	if not descarga and suelto and not suelto.tipo.placa and not suelto.precintado and suelto.casilla.x < 0:
+	if not descarga and cinta == null and suelto and not suelto.tipo.placa and not suelto.precintado and suelto.casilla.x < 0:
 		if flejes == 0 and _junto_a(FLEJES):
 			return ["NO QUEDA FLEJE: COMPRA UN ROLLO EN LA TIENDA", Vector2.ZERO]
 		if film == 0 and _junto_a(FILM):
@@ -1129,27 +1151,33 @@ func _que_toca() -> Array:
 		if not muelle.is_empty():
 			var puerta := puerta_que_conviene()
 			return ["DÉJALO DONDE QUIERAS" if puerta < 0 else "LLÉVALO AL CAMIÓN QUE HAY QUE LLENAR", donde]
-		return ["LLEVA EL PALET A UN SITIO MARCADO" if descarga else "LLEVA EL PALET DENTRO DEL CAMIÓN", donde]
+		return [("LLEVA %s A UN SITIO MARCADO" if descarga else "LLEVA %s DENTRO DEL CAMIÓN") % _que_es(), donde]
 	if delante and not delante.tipo.placa and not _colocado(delante):
 		return [_con_horquilla("PARA COGERLO"), Vector2.ZERO]
 	if delante and delante.tipo.placa:
 		return [_con_horquilla("PARA COGER LA PLACA"), Vector2.ZERO]
 	var p := siguiente_palet()
+	if p == null and cinta:
+		return ["ESPERA A LA SIGUIENTE NEVERA", Vector2.ZERO]
 	if p == null:
 		return ["", Vector2.ZERO]
-	return ["SACA UN PALET DEL CAMIÓN" if p.casilla.x >= 0 else "VE HASTA UN PALET",
+	return [("SACA %s DEL CAMIÓN" if p.casilla.x >= 0 else "VE A POR %s") % _que_es().replace("EL ", "UN ").replace("LA ", "UNA "),
 		p.position - Vector2(0, (p.apoyo + p.alto_para_apilar()) * p.scale.y + 40)]
 
 
+func _que_es() -> String:
+	return "LA NEVERA" if tipos[0].id == &"nevera" else "EL PALET"
+
+
 func hay_film() -> bool:
-	return not descarga and film > 0
+	return not descarga and cinta == null and film > 0
 
 
 ## El puesto de precintar que hay en ese punto, o Vector2.INF. El del film, solo si se tiene.
 func puesto_en(punto: Vector2) -> Vector2:
 	for sitio: Vector2 in [FLEJES, FILM] if hay_film() else [FLEJES]:
 		var d := (sitio - punto).abs()
-		if d.x < 52 and d.y < 40 and not descarga:
+		if d.x < 52 and d.y < 40 and not descarga and cinta == null:
 			return sitio
 	return Vector2.INF
 
@@ -1160,7 +1188,7 @@ func _junto_a(sitio: Vector2) -> bool:
 
 
 func _avisa_flejes() -> bool:
-	return not descarga and flejes > 0 and (pedido <= Ajustes.PEDIDOS_CON_AVISO_FLEJES or _explica.paso() >= 0)
+	return not descarga and cinta == null and flejes > 0 and (pedido == Ajustes.PEDIDO_FLEJES or _explica.paso() == Explicaciones.FLEJES)
 
 
 func _que_toca_placa(p: Palet) -> Array:
@@ -1210,7 +1238,7 @@ func siguiente_palet() -> Palet:
 		var c := p.position.distance_to(traspaleta.position)
 		if p.position.distance_to(FLEJES) < 6 or (p.film and p.position.distance_to(FILM) < 6):
 			c -= 20000.0  # el que se ha dejado en los flejes
-		elif p.precintado and _explica.paso() >= 0 and _explica.paso() < Explicaciones.RAMPA:
+		elif p.precintado and _explica.paso() == Explicaciones.FLEJES:
 			c += 3000.0  # para aprender a precintar hace falta uno suelto
 		if not muelle.is_empty() and p.casilla.x >= 0:
 			c -= 1500.0  # vaciar un camión y llenar otro, de una vez
@@ -1354,11 +1382,11 @@ func _ganar() -> void:
 	estado = Estado.FIN
 	_fin_de_partida()
 	if descarga:
-		var parte := await _broncas()
+		var cobro := Cobro.new(self, _interfaz)
+		var parte := await cobro.broncas(cajas_rotas)
 		var c := Partida.acabar_descarga(tipos.size(), apilados(), cajas_rotas, tiempo, tiempo_total, parte)
 		await get_tree().create_timer(0.8).timeout
-		Sonido.sonar("puntos")
-		_panel = Ui.cuadro(_interfaz, "PEDIDO %d ENTREGADO" % pedido, c.filas, [["COBRAR", _ver_cobro.bind(c)]], c.estrellas, false)
+		cobro.entregado(pedido, c)
 		return
 	Sonido.sonar("claxon")
 	var nuestros := palets.filter(func(p: Palet) -> bool: return muelle.is_empty() or (p.casilla.x >= 0 and p.puerta == 1))
@@ -1377,6 +1405,11 @@ func _ganar() -> void:
 		await d.terminado
 		d.queue_free()
 	Sonido.sonar("puntos")
+	if cinta:
+		_panel = Ui.cuadro(_interfaz, "¡CAMIÓN CARGADO!", [
+			["Neveras cargadas", str(nuestros.size()), "nevera"], ["Neveras rotas", str(cajas_rotas), "nevera_rota"],
+			["Puntos", "+%d" % ganados, "estrella"]], [["A LA CARRETERA", _seguir]])
+		return
 	_panel = Ui.cuadro(_interfaz, "¡CAMIÓN CARGADO!", [
 		["Palets precintados", str(nuestros.size() - sueltos), "cajas_enflejadas"],
 		["Palets sueltos: cuidado en la carretera" if nuestros.any(func(p: Palet) -> bool: return not p.precintado and p.tipo.se_rompe()) else "Palets sueltos", str(sueltos), "cajas_desordenadas"],
@@ -1384,41 +1417,6 @@ func _ganar() -> void:
 		["Cajas rotas", str(cajas_rotas), "icono_caja_rota"],
 		["Puntos", "+%d" % ganados, "estrella"],
 	], [["A LA CARRETERA", _seguir]])
-
-
-## El jefe pregunta por las cajas rotas y por el retraso. Devuelve qué parte de las
-## cajas rotas se paga, según la excusa.
-func _broncas() -> float:
-	if Partida.propio():
-		return 1.0
-	if Guardado.leer("pedido_tarde"):
-		await get_tree().create_timer(0.6).timeout
-		var j := await Eleccion.excusa(_interfaz, "jefe_tarde")
-		Partida.apuntar("Llegaste tarde", -roundf(Ajustes.RETRASO_EUROS * j.parte))
-	if Guardado.leer("pedido_rotas") + cajas_rotas <= 0:
-		return 1.0
-	await get_tree().create_timer(0.6).timeout
-	return (await Eleccion.excusa(_interfaz, "jefe_cajas")).parte
-
-
-## La primera vez el jefe explica el recibo y, al salir, se enseña la tienda.
-func _ver_cobro(c: Dictionary) -> void:
-	_panel.queue_free()
-	var explica: bool = not Guardado.leer("cobro_explicado")
-	Guardado.escribir("cobro_explicado", true)
-	var botones := [["SIGUIENTE PEDIDO", _seguir], ["TIENDA", _a_la_tienda], ["MENÚ", _ir_al_menu]]
-	if not Guardado.leer("tienda_avisada"):
-		botones = [["CONTINUAR", _avisar_tienda]]
-	_panel = Recibo.mostrar(_interfaz, "COBRO", c, explica, botones)
-
-
-func _avisar_tienda() -> void:
-	Guardado.escribir("tienda_avisada", true)
-	_panel.queue_free()
-	if not _enflejadora:
-		Partida.producto_senalado = "maquina_flejes"
-	_panel = Ui.cuadro(_interfaz, "MEJORAS", [], [["IR A LA TIENDA", _a_la_tienda]], -1, false)
-	Ui.poner_mensaje(_panel, "Con tu dinero puedes mejorar el almacén\npara trabajar más rápido y mejor.")
 
 
 func _botones_pausa() -> Array:
@@ -1446,8 +1444,3 @@ func _poner_dedo(dedo: int, pos: Vector2) -> void:
 
 func _seguir() -> void:
 	Partida.continuar(get_tree())
-
-
-func _a_la_tienda() -> void:
-	Partida.a_la_tienda = true
-	get_tree().change_scene_to_file("res://escenas/tienda.tscn")

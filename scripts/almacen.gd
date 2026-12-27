@@ -219,7 +219,7 @@ func _montar_almacen() -> void:
 	for o in objetos:
 		_poner_objeto(o[0], o[1], o[2])
 
-	for i in tipos.size():
+	for i in sitios.size():
 		_poner_palet(tipos[i], sitios[i])
 	traspaleta = _maquina()
 	traspaleta.nivel = self
@@ -439,6 +439,10 @@ func _con_horquilla(para: String) -> String:
 
 func _al_caer_carga(p: Palet, rotas: int) -> void:
 	cajas_rotas += rotas
+	if _vuelve_por_cinta(p):
+		Sonido.sonar("cajas_rotas")
+		palets.erase(p)
+		return
 	Sonido.sonar("cajas_rotas" if rotas > 1 else "palet_suelto")
 	palets.erase(p)
 	# Uno precintado se levanta otra vez con lo que se le haya roto; uno suelto es otro nuevo
@@ -446,6 +450,11 @@ func _al_caer_carga(p: Palet, rotas: int) -> void:
 		_reponer.call_deferred(p.tipo, p.origen, true, p.rotas, p.film)
 	else:
 		_reponer.call_deferred(p.tipo, p.origen, false, 0, false)
+
+
+## Las neveras que se caen vuelven a llegar por la cinta.
+func _vuelve_por_cinta(_p: Palet) -> bool:
+	return false
 
 
 ## Sale otro palet igual en su sitio o en uno de reserva, cuando esté despejado.

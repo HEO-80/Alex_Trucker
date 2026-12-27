@@ -161,6 +161,69 @@ def guardar(p, nombre):
     print(f"  {nombre}: {p.shape[1]}x{p.shape[0]}")
 
 
+
+def nevada():
+    """La carretera helada (36): las mismas piezas de 2 carriles con nieve.
+
+    Se colocan encima de las normales, ajustando los bordes de la calzada, así que
+    valen las mismas máscaras y no se vuelven a hacer.
+    """
+    destino = RAIZ / "assets" / "carretera_nevada"
+    destino.mkdir(parents=True, exist_ok=True)
+    a = np.asarray(Image.open(ORIGEN / "36_carretera_nevada.png,.jpeg").convert("RGB")).astype(float)
+    pieza = ~((a[..., 0] > 170) & (a[..., 2] > 170) & (a[..., 1] < 120))
+    xs, ys = tramos(pieza[300:400].mean(0) > 0.5), tramos(pieza[:, 300:400].mean(1) > 0.5)
+    assert len(xs) == 4 and len(ys) == 2, "No se reconocen las 4x2 piezas nevadas"
+
+    def oscuro(franja):
+        filas = np.where(franja.max(1) < 135)[0]
+        return filas.min(), filas.max() + 1
+
+    cortes = {}
+    for i, nombre in enumerate(PIEZAS):
+        (y0, y1), (x0, x1) = ys[i // 4], xs[i % 4]
+        im = Image.fromarray(a[y0 + 6:y1 - 6, x0 + 6:x1 - 6].astype(np.uint8))
+        cortes[nombre] = np.asarray(im.resize((CASILLA, CASILLA), Image.LANCZOS)).astype(float)
+    nieve = np.median(cortes["recta_2"][:80].reshape(-1, 3), axis=0)
+    perfiles, ref = {}, {}
+    for via in (2, 4):
+        r = cortes[f"recta_{via}"]
+        y0, y1 = oscuro(np.median(r[:, 200:-200], axis=1))
+        r = nd.shift(r, (CASILLA / 2 - (y0 + y1) / 2, 0, 0), order=1, mode="nearest")
+        cortes[f"recta_{via}"] = r
+        perfil = np.median(r[:, 200:-200], axis=1)
+        perfil[CASILLA // 2:] = perfil[:CASILLA // 2][::-1]
+        ref[via] = oscuro(perfil)
+        lejos = np.r_[0:ref[via][0] - 34, ref[via][1] + 34:CASILLA]
+        perfil[lejos] = nieve
+        perfiles[via] = perfil
+    n = CASILLA
+    for nombre, salidas in {**PIEZAS, "hierba": (0, 0, 0, 0)}.items():
+        if nombre == "cruce_4":
+            continue  # en la hoja sale de cuatro carriles por los cuatro lados: no casa
+        if nombre == "hierba":
+            p = np.tile(cortes["recta_2"][:150], (4, 1, 1))[:n]
+        else:
+            p = cortes[nombre]
+        for lado, via in enumerate(salidas):
+            if not via or nombre.startswith("recta"):
+                continue
+            q = orientar(p, lado)
+            y0, y1 = oscuro(np.median(q[:, 3:22], axis=1))
+            filas, xx = np.mgrid[0:n, 0:110].astype(float)
+            va = np.interp(np.arange(n), [0, *ref[via], n], [0, y0, y1, n])[:, None]
+            peso = 0.5 + 0.5 * np.cos(np.pi * np.clip((xx - 30) / 80, 0, 1))
+            s = q.copy()
+            for k in range(3):
+                s[:, :110, k] = nd.map_coordinates(q[..., k], [filas + (va - filas) * peso, xx], order=1, mode="nearest")
+            p = orientar(s, lado)
+        for lado, via in enumerate(salidas):
+            p = orientar(fundir_borde(orientar(p, lado), perfiles[via] if via else np.tile(nieve, (n, 1))), lado)
+        q = np.pad(p, ((SANGRE, SANGRE), (SANGRE, SANGRE), (0, 0)), mode="edge")
+        Image.fromarray(np.clip(q, 0, 255).round().astype(np.uint8)).save(destino / f"{nombre}.png")
+        print(f"  nevada {nombre}")
+
+
 def main():
     SALIDA.mkdir(parents=True, exist_ok=True)
     a = np.asarray(Image.open(ORIGEN / "19_carretera_piezas.png").convert("RGB")).astype(float)
@@ -225,6 +288,7 @@ def main():
     o = (n - lado) // 2
     lienzo[o:o + lado, o:o + lado] = lienzo[o:o + lado, o:o + lado] * (1 - w) + r * w
     guardar(lienzo, "rotonda")
+    nevada()
 
 
 if __name__ == "__main__":

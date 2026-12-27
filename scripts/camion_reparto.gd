@@ -19,6 +19,10 @@ var rumbo := 0.0
 var vel := 0.0
 var manejo := 1.0  ## Cuánto obedece al volante. Menos de 1 con el móvil en la mano
 
+var hielo := false  ## Derrapa: tarda en ir hacia donde mira
+var agarre := Ajustes.HIELO_AGARRE
+
+var _marcha := INF  # hacia dónde se mueve de verdad, con hielo
 var _nuevo := Partida.propio()  # el que le regala el jefe
 var _dibujo := Sprite2D.new()
 var _vista := -1
@@ -36,11 +40,12 @@ func conducir(gas: bool, freno: bool, atras: bool, objetivo: float, delta: float
 	var suelo := carretera.suelo_en(position)
 	var maxima: float = {Carretera.Suelo.CALZADA: Ajustes.CAMION_VELOCIDAD, Carretera.Suelo.ARCEN: Ajustes.CAMION_VELOCIDAD_ARCEN,
 		Carretera.Suelo.FUERA: Ajustes.CAMION_VELOCIDAD_HIERBA}[suelo]
+	var frenada := Ajustes.CAMION_FRENADA * (Ajustes.HIELO_FRENADA if hielo else 1.0)
 	if freno:
-		vel = move_toward(vel, 0, Ajustes.CAMION_FRENADA * delta)
+		vel = move_toward(vel, 0, frenada * delta)
 	elif atras:
 		if vel > 0:
-			vel = move_toward(vel, 0, Ajustes.CAMION_FRENADA * delta)
+			vel = move_toward(vel, 0, frenada * delta)
 		else:
 			vel = move_toward(vel, -Ajustes.CAMION_MARCHA_ATRAS, Ajustes.CAMION_ACELERACION * delta)
 	elif gas:
@@ -58,7 +63,11 @@ func conducir(gas: bool, freno: bool, atras: bool, objetivo: float, delta: float
 
 	# Se puede salir de la carretera, pero no del mapa
 	var zona := carretera.limites()
-	position = (position + Vector2.from_angle(rumbo) * vel * delta).clamp(zona.position, zona.end)
+	var hacia := rumbo
+	if hielo:
+		_marcha = rumbo if _marcha == INF or absf(vel) < 40 else lerp_angle(_marcha, rumbo, 1.0 - exp(-agarre * delta))
+		hacia = _marcha
+	position = (position + Vector2.from_angle(hacia) * vel * delta).clamp(zona.position, zona.end)
 	dibujar()
 
 

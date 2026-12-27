@@ -6,7 +6,8 @@ class_name Pedido
 const ESTANDAR: TipoPalet = preload("res://datos/palets/estandar.tres")
 const ALTO: TipoPalet = preload("res://datos/palets/alto.tres")
 const PESADO: TipoPalet = preload("res://datos/palets/pesado.tres")
-const TIPOS := {"estandar": ESTANDAR, "alto": ALTO, "pesado": PESADO}
+const NEVERA: TipoPalet = preload("res://datos/palets/nevera.tres")
+const TIPOS := {"estandar": ESTANDAR, "alto": ALTO, "pesado": PESADO, "nevera": NEVERA}
 const CAJAS := {
 	"carton": preload("res://datos/cajas/carton_simple.tres"),
 	"carton_reforzado": preload("res://datos/cajas/carton_reforzado.tres"),
@@ -28,6 +29,31 @@ static func _dado(semilla: int, para: int) -> RandomNumberGenerator:
 	var d := RandomNumberGenerator.new()
 	d.seed = semilla * 10 + para
 	return d
+
+
+## Lo que tiene de suyo este pedido, o nada. Los de la parte 1 están en Ajustes.ESPECIALES;
+## por su cuenta y en los sueltos, muelle lleno de vez en cuando.
+static func especial(n: int) -> String:
+	if Partida.propio():
+		return ""
+	if n > Ajustes.ULTIMO_PEDIDO:
+		return "muelle" if (n - Ajustes.ULTIMO_PEDIDO) % Ajustes.MUELLE_LLENO_CADA == 0 else ""
+	return Ajustes.ESPECIALES.get(n, "")
+
+
+## Si la carga son neveras.
+static func de_neveras(n: int) -> bool:
+	return especial(n) in ["neveras", "curling"]
+
+
+## Si el viaje es por la carretera helada.
+static func helado(n: int) -> bool:
+	return especial(n) in ["helada", "curling"]
+
+
+## Con el toro: el suyo o, un día, el del jefe.
+static func con_toro(n: int) -> bool:
+	return Partida.tiene("toro") or (n == Ajustes.PEDIDO_TORO_PRESTADO and not Partida.propio())
 
 
 ## El palet con las cajas elegidas para este pedido.
@@ -58,6 +84,11 @@ static func palets(n: int, semilla: int, toro: bool) -> Array[TipoPalet]:
 	var pesados := d.randi_range(1, maxi(1, cuantos / 4))
 	@warning_ignore("integer_division")
 	var altos := clampi(1 + int(n * 0.5) + d.randi_range(-1, 1), 1, (cuantos + 1) / 3)
+	if de_neveras(n):
+		var neveras: Array[TipoPalet] = []
+		neveras.resize(cuantos)
+		neveras.fill(NEVERA)
+		return neveras
 	# Los que salen encima de otros están sobre los primeros, que no pueden ser torres
 	var encima := maxi(0, cuantos - Ajustes.SITIOS_ALMACEN)
 	var torres: Array[TipoPalet] = []
@@ -91,11 +122,10 @@ static func palets(n: int, semilla: int, toro: bool) -> Array[TipoPalet]:
 ## siempre el camión que lleva Alex.
 static func muelle(n: int, cuantos: int) -> Array[int]:
 	var r: Array[int] = []
-	if n < Ajustes.MUELLE_LLENO_DESDE or (n - Ajustes.MUELLE_LLENO_DESDE) % Ajustes.MUELLE_LLENO_CADA:
+	if especial(n) != "muelle":
 		return r
 	var trae := Ajustes.MUELLE_LLENO_PALETS if cuantos <= Ajustes.PALETS_TRASPALETA else Ajustes.MUELLE_LLENO_PALETS_TORO
-	@warning_ignore("integer_division")
-	match (n - Ajustes.MUELLE_LLENO_DESDE) / Ajustes.MUELLE_LLENO_CADA % 3:
+	match [4, 7, 11].find(n) if n <= Ajustes.ULTIMO_PEDIDO else n % 3:
 		0: r.assign([-trae, cuantos, 0])
 		1: r.assign([-trae, cuantos, -trae])
 		2: r.assign([-trae, cuantos, clampi(Ajustes.SITIOS_ALMACEN + trae - cuantos, 1, Ajustes.MUELLE_LLENO_SEGUNDO)])
@@ -149,11 +179,12 @@ static func camino(n: int, semilla: int) -> Dictionary:
 	var celdas: Array[Vector2i] = [Vector2i.ZERO]
 	var rotondas: Array[Vector2i] = []
 	var cruces := {}  # casilla -> lados por los que sale otra carretera
-	var largo := mini(Ajustes.CAMINO_BASE + n * Ajustes.CAMINO_PASO, Ajustes.CAMINO_MAX)
+	var nieve := helado(n)
+	var largo := Ajustes.CAMINO_CURLING if especial(n) == "curling" else mini(Ajustes.CAMINO_BASE + n * Ajustes.CAMINO_PASO, Ajustes.CAMINO_MAX)
 	var deriva := 0
 	var ramales := {}  # casilla -> lados por los que sale o entra un desvío
 	var desvios := []
-	var cortadas := int(n >= Ajustes.PEDIDO_PIQUETES) + int(n >= Ajustes.PEDIDO_DOS_PIQUETES)
+	var cortadas := 0 if nieve else int(n >= Ajustes.PEDIDO_PIQUETES) + int(n >= Ajustes.PEDIDO_DOS_PIQUETES)
 	var vuelta := 0
 	_tramo(celdas, adelante, 5)
 	while celdas.size() < largo or desvios.size() < cortadas:
@@ -167,7 +198,7 @@ static func camino(n: int, semilla: int) -> Dictionary:
 		var k := d.randi_range(2, 3)
 		_tramo(celdas, lado * s, k)
 		deriva += s * k
-		match d.randi() % 4:
+		match d.randi() % (3 if nieve else 4):  # con nieve no hay rotondas
 			0:
 				_tramo(celdas, adelante, d.randi_range(2, 4))
 			1, 2:
@@ -270,7 +301,8 @@ static func camino(n: int, semilla: int) -> Dictionary:
 ## Si el jefe cambia la entrega de este pedido y cómo. Vacío: no cambia nada.
 static func cambio(n: int, semilla: int) -> String:
 	var d := _dado(semilla, 9)
-	if n < Ajustes.PEDIDO_CAMBIOS or d.randf() > Ajustes.PROB_CAMBIO:
+	var suelto := n > Ajustes.ULTIMO_PEDIDO and d.randf() < Ajustes.PROB_CAMBIO
+	if especial(n) != "cambio" and not suelto:
 		return ""
 	return ["obras", "espera", "direccion"][d.randi() % 3]
 
@@ -319,6 +351,10 @@ static func _letra(lados: Array) -> String:
 
 static func segundos_viaje(n: int, distancia: float) -> float:
 	var holgura := maxf(Ajustes.HOLGURA_VIAJE_MIN, Ajustes.HOLGURA_VIAJE * pow(Ajustes.MAS_RAPIDO, n - 1))
+	if especial(n) == "contrarreloj":
+		holgura = Ajustes.HOLGURA_CONTRARRELOJ
+	elif helado(n):
+		holgura *= Ajustes.HIELO_HOLGURA
 	return roundf(distancia / Ajustes.CAMION_VELOCIDAD * holgura + 6.0)
 
 
@@ -343,7 +379,7 @@ static func cruces_camino(n: int, semilla: int, desde: float, hasta: float) -> A
 	var s := desde + 1500.0
 	while s < hasta - 500.0:
 		var pueblo := s < desde + 2600.0 or s > hasta - 2200.0
-		var tipos := (["nino", "anciana", "perro", "gato", "gallina"] if pueblo else ["vaca", "oveja", "jabali", "alce"]).filter(Cruce.hay_dibujo)
+		var tipos := (["nino", "anciana", "perro", "gato", "gallina"] if pueblo else (["alce"] if helado(n) else ["vaca", "oveja", "jabali", "alce"])).filter(Cruce.hay_dibujo)
 		lista.append([tipos[d.randi() % tipos.size()], s, 1 if d.randf() < 0.5 else -1])
 		s += hueco * d.randf_range(0.75, 1.3)
 	return lista
@@ -362,4 +398,22 @@ static func trafico(n: int, semilla: int, largo: float, vuelta: bool) -> Array:
 			tipo_coche = "policia"
 		lista.append([tipo_coche, s])
 		s += hueco * d.randf_range(0.8, 1.25)
+	if especial(n) == "rivales" and not vuelta:
+		var sitios := Ajustes.RIVALES.map(func(f: float) -> float: return f * largo)
+		lista = lista.filter(func(c: Array) -> bool: return sitios.all(func(r: float) -> bool: return absf(c[1] - r) > 1100))
+		for r: float in sitios:
+			lista.append(["rival", r])
+	return lista
+
+
+## Lo que hay en la carretera helada: [qué, px desde el principio].
+static func hielo_camino(semilla: int, desde: float, hasta: float) -> Array:
+	var d := _dado(semilla, 12)
+	var lista := []
+	var cada := {"placa_hielo": Ajustes.HIELO_PLACAS, "monticulo_nieve": Ajustes.HIELO_NIEVE, "camion_nevado": Ajustes.HIELO_APARCADOS}
+	for que: String in cada:
+		var s: float = desde + 700.0 + cada[que] * d.randf_range(0.2, 0.6)
+		while s < hasta - 500.0:
+			lista.append([que, s])
+			s += cada[que] * d.randf_range(0.75, 1.3)
 	return lista

@@ -49,12 +49,17 @@ var _queda_mensaje := 0.0
 var _edificio: Sprite2D
 var _rotulo: Label
 var _inicio := 0.0
+var _alto_dado := false  # la policía ya ha salido en la contrarreloj
+var _hielo: Array[Vector2] = []
+var _nieve: Array[Vector2] = []
+var _aparcados: Array[Vector2] = []
 var _sin_guardar := 0.0  # segundos desde la última vez
 
 
 func _preparar() -> void:
 	pedido = int(Guardado.leer("pedido"))
 	_semilla = int(Guardado.leer("semilla"))
+	nevada = Pedido.helado(pedido)
 	var c := Pedido.camino(pedido, _semilla)
 	mapa = c.recorrido
 	salida = c.salida
@@ -118,9 +123,105 @@ func _llenar_carretera() -> void:
 			var x := Cruce.crear(c[0], curva.sample_baked(c[1]), via.normalized(), c[2])
 			_cruces.append(x)
 			_mundo.add_child(x)
+	if nevada:
+		_helar(fin)
 	for v in _desvios:
 		_poner_piquete(Carretera.centro(v.piquete), Vector2(v.hasta - v.desde).normalized())
 		_s_desde.append(_ida.get_closest_offset(Carretera.centro(v.desde)))
+
+
+## Placas de hielo y montículos en su carril, y camiones aparcados al borde.
+func _helar(fin: Vector2) -> void:
+	for h in Pedido.hielo_camino(_semilla, recorrido, _ida.get_closest_offset(fin)):
+		var sitio := Vector2.INF
+		for k in 9:  # si ahí no vale, un poco más adelante
+			if _vale_para_hielo(h[1] + k * 170.0):
+				h[1] += k * 170.0
+				sitio = _ida.sample_baked(h[1])
+				break
+		if sitio == Vector2.INF:
+			continue
+		if h[0] == "camion_nevado":
+			sitio -= _izquierda(h[1]) * (112 if absf(_izquierda(h[1]).y) > 0.5 else 165)
+			_aparcados.append(sitio)
+		elif h[0] == "monticulo_nieve":
+			_nieve.append(sitio)
+		else:
+			_hielo.append(sitio)
+		var s := _imagen(h[0], sitio, 0.72 if h[0] == "camion_nevado" else 0.55)
+		if h[0] == "placa_hielo":
+			add_child(s)
+			move_child(s, carretera.get_index() + 1)
+		else:
+			_mundo.add_child(s)
+
+
+## En recta, y lejos de quien cruza y de lo demás.
+func _vale_para_hielo(s: float) -> bool:
+	var p := _ida.sample_baked(s)
+	if mapa.letra(Carretera.casilla_en(p)) not in ["─", "│"] or _ida.sample_baked(s + 170).distance_to(_ida.sample_baked(s - 170)) < 338:
+		return false
+	return not _cruces.any(func(c: Cruce) -> bool: return c._centro.distance_to(p) < 330) \
+		and not (_nieve + _aparcados + _hielo).any(func(o: Vector2) -> bool: return o.distance_to(p) < 520)
+
+
+func _mover_hielo(antes: Vector2) -> void:
+	var pisa := func(p: Vector2) -> bool: return p.distance_to(camion.position) < 70
+	camion.agarre = Ajustes.HIELO_AGARRE_PLACA if _hielo.any(pisa) else Ajustes.HIELO_AGARRE
+	for p in _nieve:
+		if p.distance_to(camion.position) < 66:
+			if not _pisados.has(p) and camion.vel > 90:
+				_hay_golpe = true
+				_dolor = 2.0
+				_que_duele = "¡NIEVE!"
+				_sacudir(camion.vel / Ajustes.CAMION_VELOCIDAD * Ajustes.DANO_NIEVE, "¡NIEVE!")
+				Sonido.sonar("frenazo", -6)
+			_pisados[p] = true
+			camion.vel = minf(camion.vel, 85.0)
+		else:
+			_pisados.erase(p)
+	for p in _aparcados:
+		for a in camion.circulos():
+			if a.distance_to(Vector2(clampf(a.x, p.x - 60, p.x + 60), p.y)) < CamionReparto.RADIO + 38:
+				var fuerza := absf(camion.vel)
+				_rebotar(antes, p)
+				if fuerza > 60 and not _inmune():
+					_hay_golpe = true
+					_pagar_golpe("¡GOLPE!", fuerza)
+				return
+
+
+## Los camiones de la competencia se ponen delante. Se despistan cada pocos segundos.
+func _mover_trafico(delta: float) -> void:
+	for c in coches:
+		if not c.es_rival():
+			continue
+		var d := c.position - camion.position
+		var delante := d.dot(c.rumbo())
+		if c.cierra < 0:
+			c.vel = 0.0
+			c.velocidad = 0.0
+			if d.length() < 900:
+				c.cierra = 0.0
+				c.velocidad = Ajustes.RIVAL_VELOCIDAD
+				c.vel = Ajustes.RIVAL_VELOCIDAD
+			continue
+		if delante < -80:
+			c.velocidad = Ajustes.TRAFICO_VELOCIDAD_IDA  # ya lo ha adelantado
+		var quiere := 0.0
+		if delante > 0 and delante < 460:
+			c.cierra += delta
+			var viene := coches.any(func(o: Coche) -> bool: return not o.ida and o.position.distance_to(c.position) < 520)
+			if not viene and fmod(c.cierra, Ajustes.RIVAL_CIERRA + Ajustes.RIVAL_DESPISTE) < Ajustes.RIVAL_CIERRA:
+				quiere = clampf((camion.position - _ida.sample_baked(recorrido)).dot(_izquierda(recorrido)), 0, CARRIL)
+		c.lateral = move_toward(c.lateral, quiere, Ajustes.RIVAL_LATERAL * delta)
+	super(delta)
+
+
+func _rival_delante() -> bool:
+	return coches.any(func(c: Coche) -> bool:
+		var d := c.position - camion.position
+		return c.es_rival() and c.cierra >= 0 and d.length() < 560 and d.dot(c.rumbo()) > 0)
 
 
 ## Corta la calzada y la hierba de los lados, para que no compense rodearlo por fuera.
@@ -325,11 +426,14 @@ func _mover_cruces(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	var vel := camion.vel
 	var rumbo := camion.rumbo
+	var antes := camion.position
 	_hay_golpe = false
 	var rodando := estado == Estado.CONDUCIENDO
 	super(delta)
 	if rodando and estado == Estado.CONDUCIENDO:
 		_mover_cruces(delta)
+		if nevada:
+			_mover_hielo(antes)
 		_mover_carga(vel, rumbo, delta)
 		_mover_movil(delta)
 	if estado != Estado.CONDUCIENDO:
@@ -387,7 +491,17 @@ func _mover_carga(vel: float, rumbo: float, delta: float) -> void:
 
 
 func _sacudir(fuerza: float, motivo: String) -> void:
-	_doler(carga.sacudir(fuerza), motivo)
+	_doler(carga.sacudir(fuerza * (Ajustes.HIELO_MENEO if nevada else 1.0)), motivo)
+
+
+## En la contrarreloj, la policía sale una vez, a media ruta y en una recta.
+func _dar_alto() -> void:
+	if _alto_dado or Pedido.especial(pedido) != "contrarreloj" or persecucion.activa():
+		return
+	if recorrido < lerpf(_inicio, _s_accidente, Ajustes.ALTO_POLICIA) or not _tranquilo(true):
+		return
+	_alto_dado = true
+	persecucion.dar_el_alto(_ida.sample_baked(recorrido - 520), _direccion(recorrido - 520))
 
 
 func _doler(nuevas: int, motivo: String) -> void:
@@ -414,7 +528,8 @@ func _contar_inmune(delta: float) -> void:
 
 func _golpe(fuerza: float) -> void:
 	_hay_golpe = true
-	if fuerza >= Ajustes.CHOQUE_GRAVE and not en_su_carril():
+	# Con hielo, un derrape no acaba con el pedido. Adelantar mal, sí
+	if fuerza >= Ajustes.CHOQUE_GRAVE and not en_su_carril() and (not nevada or _adelanta):
 		_accidente_grave()
 		return
 	_pagar_golpe("¡GOLPE!", fuerza)
@@ -446,6 +561,9 @@ func _avisar(pide: Vector2, sigue: bool, delta: float) -> void:
 	if _dolor > 0:
 		_aviso.visible = true
 		_txt_aviso.text = _que_duele
+	elif _rival_delante():
+		_aviso.visible = true
+		_txt_aviso.text = "¡LA COMPETENCIA TE CIERRA EL PASO! ADELANTA"
 	elif persecucion.aviso != "":
 		_aviso.visible = true
 		_txt_aviso.text = persecucion.aviso
@@ -549,6 +667,13 @@ func _botones_pausa() -> Array:
 
 
 func _objetivo() -> Array[String]:
+	match Pedido.especial(pedido):
+		"contrarreloj":
+			return ["PEDIDO %d: CONTRARRELOJ" % pedido, "OBJETIVO: llega con el tiempo justo.\nLa policía te dará el alto: si paras, no llegas.\nAléjate hasta que no te vea y aguanta %d segundos." % int(Ajustes.SEGUNDOS_FUGA)]
+		"rivales":
+			return ["PEDIDO %d: LA COMPETENCIA" % pedido, "OBJETIVO: llega a tiempo.\nLos camiones de la competencia te cierran el paso.\nEspera a que se despisten o amaga por un lado y pasa por el otro."]
+		"helada", "curling":
+			return ["PEDIDO %d: CARRETERA HELADA" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nEl camión derrapa al girar y le cuesta frenar.\nCuidado con las placas de hielo, los montículos de nieve\ny los camiones aparcados."]
 	return ["PEDIDO %d: VIAJE" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nLos frenazos, los baches y las curvas rápidas rompen cajas,\nsobre todo en los palets sueltos. Frena si se cruza alguien.\nSi hay un piquete, busca otro camino. Cada golpe a un coche\ncuesta %s y puede romper cajas. Si es de frente y rápido, ¡game over!" % Ui.euros(Ajustes.MULTA_CHOQUE)]
 
 
@@ -560,7 +685,8 @@ func _clave_ayuda() -> String:
 
 ## Cuándo suena. Los sitios se eligen igual para todos, para no delatar a quien llama.
 func _planear_llamadas() -> void:
-	if pedido < Ajustes.PEDIDO_LLAMADAS:
+	# Con el alto de la policía o el hielo ya hay bastante
+	if pedido < Ajustes.PEDIDO_LLAMADAS or nevada or Pedido.especial(pedido) == "contrarreloj":
 		return
 	var largo := _s_accidente - recorrido
 	_timbres.append(recorrido + (900.0 if Guardado.leer("novia_prisa") else randf_range(900.0, maxf(1000.0, largo * 0.3))))
@@ -607,6 +733,7 @@ func _mover_movil(delta: float) -> void:
 	var en_la_mano := telefono.hablando() and not Partida.tiene("manos_libres")
 	camion.manejo = Ajustes.GIRO_HABLANDO if en_la_mano else 1.0
 	persecucion.tic(en_la_mano, delta)
+	_dar_alto()
 	if _marcado >= 0 and camion.position.distance_to(Carretera.centro(_desvios[_marcado].piquete)) < 500:
 		_elegido[_marcado] = -1  # se ha metido hacia el piquete: hay que volver a elegir
 		_marcado = -1
@@ -825,6 +952,11 @@ func _empieza_persecucion() -> void:
 	telefono.cortar()
 	_por_policia = false
 	_guardar()
+	if persecucion.alto:
+		_cartel("¡ALTO, POLICÍA!", "\n".join(["Si paras, no llegas a tiempo.", "",
+			"ESCAPAR: aléjate hasta que no te vea y aguanta.",
+			"Esquívala cuando se ponga delante, o embístela."]))
+		return
 	if Guardado.leer("policia_explicada"):
 		return
 	Guardado.escribir("policia_explicada", true)
@@ -859,14 +991,20 @@ func _multar(doble: bool) -> void:
 	t.tween_property(coche, "position", camion.position - _izquierda(recorrido) * 46 - frente * 175, 0.8).set_trans(Tween.TRANS_SINE)
 	await t.finished
 	var veces := 2 if doble else 1
-	var juicio := await Eleccion.excusa(_interfaz, "policia_movil")
+	var alto := persecucion.alto
+	if alto:
+		doble = false
+	var juicio := {"parte": 1.0} if alto else await Eleccion.excusa(_interfaz, "policia_movil")
 	var multa := roundf(Ajustes.MULTA_MOVIL * juicio.parte)
 	var parado := roundf(Ajustes.MULTA_SEGUNDOS * juicio.parte)
 	var debia: bool = Guardado.leer("deuda") > 0
 	Partida.multa_policia(multa * veces)
-	tiempo = maxf(0.0, tiempo - parado * veces)
+	if alto:
+		# Parar en la contrarreloj es no llegar
+		parado = maxf(parado, tiempo - (_s_accidente - recorrido) / Ajustes.CAMION_VELOCIDAD * 0.8)
+	tiempo = maxf(1.0, tiempo - parado * veces)
 	ViajeGuardado.guardar(self)  # cerrar el juego ahora no la quita ni la repite
-	var filas := [["Hablar con el móvil en la mano", "-" + Ui.euros(multa)]]
+	var filas := [["Ir con prisas" if alto else "Hablar con el móvil en la mano", "-" + Ui.euros(multa)]]
 	if doble:
 		filas.append(["Huir de la policía", "-" + Ui.euros(multa)])
 	filas.append(["Tiempo parado", "-%d s" % int(parado * veces)])
@@ -883,8 +1021,11 @@ func _multar(doble: bool) -> void:
 
 
 func _despues_de_multa(volver: Vector2) -> void:
+	var queda := tiempo
 	_cuadro.queue_free()
 	var t := create_tween()
 	t.tween_property(camion, "position", volver, 0.5).set_trans(Tween.TRANS_SINE)
 	await t.finished
 	seguir()
+	if persecucion.alto:
+		tiempo = queda  # no se le regala el tiempo perdido

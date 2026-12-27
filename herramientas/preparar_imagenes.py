@@ -346,6 +346,15 @@ def ensanchar(im, ancho, desde, hasta):
     return Image.fromarray(np.concatenate(trozos + [a[:, x1:]], 1))
 
 
+def hielo():
+    """Neveras, cinta, hielo, nieve, dianas, campana y trabajadores (35)."""
+    print("Neveras y hielo (35)")
+    rejilla("35_neveras_hielo.png.jpeg", 4, [0.21, 0.21, 0.21, 0.36, 0.36, 0.3, 0.3, 0.36, 0.4, 0.3, 0.3, 0.32], [
+        "nevera", "nevera_volcada", "nevera_rota", "cinta",
+        "cinta_final", "placa_hielo", "monticulo_nieve", "camion_nevado",
+        "diana", "diana_dorada", "campana", "trabajadores"], quitar_magenta)
+
+
 def almacen_pequeno():
     print("Almacén pequeño, para la tienda (33)")
     pieza(quitar_magenta(abrir("33 .2_estanterias.png,.jpeg")), (490, 890, 930, 1400), 160, "tienda_almacen_pequeno")
@@ -542,7 +551,8 @@ def fondos():
     print("Fondos (10, 11 y 12)")
     for nombre, destino in (("10_fondo_muelle.png", "muelle"), ("11_fondo_intro.png", "intro"),
                             ("12_fondo_menu.png", "menu"), ("28_almacen_pequeno.png,.jpeg", "almacen_pequeno"),
-                            ("28_almacen_mediano.png,.jpg", "almacen_mediano"), ("43_oficina_jefe.png,.jpg", "oficina")):
+                            ("28_almacen_mediano.png,.jpg", "almacen_mediano"), ("43_oficina_jefe.png,.jpg", "oficina"),
+                            ("37_nave_hielo.png.jpeg", "nave_hielo")):
         if not (ORIGEN / nombre).exists():
             print(f"  FALTA {nombre}")
             continue
@@ -606,6 +616,7 @@ if __name__ == "__main__":
     film()
     llamadas()
     muelle_camiones()
+    hielo()
     almacen_pequeno()
     vehiculos()
     interfaz()

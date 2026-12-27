@@ -1,15 +1,16 @@
 class_name Explicaciones
 extends RefCounted
+## Los flejes se enseñan en el segundo pedido.
 ## Los cuatro carteles que enseñan a trabajar en el almacén, uno detrás de otro. Por cuál
 ## va se guarda en la partida. El nivel es pantalla_1.gd.
 
-enum { MUELLE, COGER, FLEJES, RAMPA, ACABADAS }
+enum { MUELLE, COGER, RAMPA, FLEJES, ACABADAS }
 
 const TEXTOS := [
 	"Prepara el muelle: tapa los huecos con las placas.",
 	"Coge un palet con %s.",
-	"Llévalo a los flejes y precíntalo. Si va suelto, se romperán cajas por el camino.",
 	"Sube por la rampa y mételo en el camión.",
+	"Llévalo a los flejes y precíntalo. Si va suelto, se romperán cajas por el camino.",
 ]
 const ENTRE_CARTELES := 0.5
 const MINIMO := 1.2  ## Segundos a la vista, aunque se haga enseguida
@@ -32,7 +33,7 @@ func _init(p_nivel: Node2D) -> void:
 ## Por cuál va, o -1 si ya no hay más.
 func paso() -> int:
 	var n := int(Guardado.leer("explicacion"))
-	return -1 if nivel.descarga or n >= ACABADAS else n
+	return -1 if nivel.descarga or nivel.cinta or n >= ACABADAS or (n == FLEJES and nivel.pedido < Ajustes.PEDIDO_FLEJES) else n
 
 
 func tic(delta: float, interfaz: Control) -> void:
@@ -62,7 +63,7 @@ func _pasar_a(n: int) -> void:
 	if cartel:
 		cartel.cerrar()
 		cartel = null
-	if n >= ACABADAS and _boton:
+	if paso() < 0 and _boton:
 		_boton.queue_free()
 		_boton = null
 

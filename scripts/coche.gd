@@ -16,6 +16,9 @@ var espera := 0.0  ## Segundos parado después de un golpe
 var atasco := 0.0  ## Segundos que puede recular después de un golpe, para dejar sitio
 var ida := true  ## Va en el sentido del camión
 
+var lateral := 0.0  ## Px a la izquierda de su carril. Solo los rivales
+var cierra := -1.0  ## Segundos que lleva cerrando el paso un rival. -1: espera a que llegue el camión
+
 var _tipo := ""
 var _dibujo := Sprite2D.new()
 
@@ -42,6 +45,10 @@ func es_policia() -> bool:
 	return _tipo == "policia"
 
 
+func es_rival() -> bool:
+	return _tipo == "rival"
+
+
 func rumbo() -> Vector2:
 	return (linea.sample_baked(recorrido + 14) - linea.sample_baked(recorrido - 14)).normalized()
 
@@ -61,7 +68,7 @@ func avanzar(paso_libre: bool, delta: float) -> bool:
 		atasco -= delta
 		if not paso_libre:
 			recorrido = maxf(recorrido - 70 * delta, 0)
-	position = linea.sample_baked(recorrido)
+	position = linea.sample_baked(recorrido) - rumbo().orthogonal() * lateral
 	_dibujar()
 	return recorrido < linea.get_baked_length() - 20
 

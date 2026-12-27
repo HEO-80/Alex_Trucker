@@ -83,7 +83,7 @@ const PALETS_FILM := 20  ## Palets que se envuelven con un rollo
 const FILM_AGUANTA := 0.04  ## Lo que le llega a uno con film. Con flejes, PRECINTADO_AGUANTA
 
 const ROTAS_CAIDA_PRECINTADO := 1  ## Cajas que se rompen si cae un palet precintado
-const PEDIDOS_CON_AVISO_FLEJES := 2  ## Los primeros recuerdan que hay que precintar
+const PEDIDO_FLEJES := 2  ## En el que se aprende a precintar
 
 # --- Herramientas ---
 const SEGUNDOS_CEMENTO := 3.0  ## Arreglar un bache o un hueco, con el botón pulsado
@@ -131,8 +131,7 @@ const CORAZONES := 3  ## Los de la novia
 const AMIGO_AGUANTA := 3  ## Veces seguidas sin cogerle antes de que deje de llamar
 
 # --- El jefe cambia la entrega ---
-const PEDIDO_CAMBIOS := 4  ## Desde este pedido
-const PROB_CAMBIO := 0.45  ## En cuántos pedidos pasa
+const PROB_CAMBIO := 0.45  ## En cuántos pedidos sueltos pasa
 const SEGUNDOS_OTRA_LLAMADA := 6.0  ## Lo que tarda en llamar por segunda vez
 const PLANTON_EUROS := 60.0  ## Por no coger al jefe, al cobrar
 const PLANTON_MERITOS := 2
@@ -171,6 +170,42 @@ const MENEO_CONTENTO := 0.9
 const MENEO_TRISTE := 1.12
 const PEDIDOS_TRISTE := 2  ## Los que dura
 
+# --- La parte 1: lo que tiene cada pedido, además de lo de antes ---
+const ESPECIALES := {4: "muelle", 6: "cambio", 7: "muelle", 8: "contrarreloj", 9: "rivales", 11: "muelle",
+	12: "neveras", 13: "helada", 14: "curling"}
+const ULTIMO_PEDIDO := 14  ## Al acabarlo se puede comprar el almacén. Después, pedidos sueltos
+const PEDIDO_TORO_PRESTADO := 11  ## Este se hace con el toro, aunque no se haya comprado
+# Contrarreloj
+const HOLGURA_CONTRARRELOJ := 1.7
+const ALTO_POLICIA := 0.35  ## En qué parte del camino da el alto
+# Los camiones de la competencia
+const RIVALES: Array[float] = [0.25, 0.45, 0.65]  ## En qué parte del camino está cada uno
+const RIVAL_VELOCIDAD := 195.0
+const RIVAL_LATERAL := 62.0  ## Px/s a los que se cambia de carril para cerrar el paso
+const RIVAL_CIERRA := 4.0  ## Segundos cerrando y, después, segundos despistado
+const RIVAL_DESPISTE := 3.0
+# Neveras
+const NEVERAS_COLA := 4  ## Las que caben en la cinta. Si llega otra, la primera se cae
+const SEGUNDOS_NEVERA := 21.0  ## Cada cuánto llega una
+const SEGUNDOS_NEVERA_TORO := 17.0
+# Carretera helada
+const HIELO_AGARRE := 6.0  ## Lo rápido que el camión va hacia donde mira. Menos: derrapa más
+const HIELO_AGARRE_PLACA := 0.9  ## Encima de una placa de hielo
+const HIELO_FRENADA := 0.55
+const HIELO_MENEO := 1.25  ## Lo que se mueve la carga de más
+const HIELO_HOLGURA := 1.2  ## Más tiempo que en una normal
+const HIELO_PLACAS := 1500.0  ## Px entre placas de hielo
+const HIELO_NIEVE := 3400.0  ## Px entre montículos, que casi paran el camión
+const HIELO_APARCADOS := 4300.0  ## Px entre camiones aparcados
+const DANO_NIEVE := 0.5
+const CAMINO_CURLING := 20  ## Casillas del último viaje
+# Curling
+const CURLING_EUROS := 1.0  ## Por punto
+const CURLING_ROCE := 0.2  ## Lo que pierde de velocidad por segundo
+const CURLING_FUERZA := 0.68  ## Velocidad con la barra llena, en largos de nave por segundo
+const CURLING_BARRA := 1.5  ## Segundos que tarda la barra en llenarse
+const CURLING_APUNTAR := 0.5  ## Radianes a cada lado
+
 # --- Pedidos: cada vez más difíciles ---
 const MAS_RAPIDO := 0.95  ## El tiempo se multiplica por esto en cada pedido, hasta su mínimo
 const SEGUNDOS_BASE := 20.0
@@ -186,8 +221,7 @@ const JUNTOS_MENEO := 0.2  ## Lo que se mueve más la carga por cada palet de m�
 const JUNTOS_SUELTO := 0.3  ## Y lo que añade cada uno de ellos que vaya sin flejes ni film
 const JUNTOS_VELOCIDAD := 0.9  ## Lo que queda de velocidad por cada palet de más
 ## Muelle lleno: pedidos con camiones que vaciar y camiones que llenar a la vez
-const MUELLE_LLENO_DESDE := 4  ## El primer pedido en que pasa
-const MUELLE_LLENO_CADA := 3
+const MUELLE_LLENO_CADA := 3  ## En los pedidos sueltos, después de la parte 1
 const MUELLE_LLENO_PALETS := 4  ## Los que trae cada camión que hay que vaciar
 const MUELLE_LLENO_PALETS_TORO := 6
 const MUELLE_LLENO_SEGUNDO := 3  ## Los que pide, como mucho, el segundo camión que hay que llenar

@@ -4,6 +4,7 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 27-12-2026, falta que Héctor lo pruebe
 
+- La parte 1 pasa a 14 pedidos, cada uno con algo suyo: contrarreloj con la policía, camiones de la competencia, neveras por la cinta, carretera helada y curling
 - Tienda más barata, y cada compra hace que se cobre más en todos los pedidos
 - Gato y alce en la carretera, oficina del jefe en la despedida y "Continuará" con los créditos
 - El viaje a medias se guarda: salir al menú ya no borra los daños ni evita a la policía

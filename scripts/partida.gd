@@ -14,7 +14,9 @@ static var producto_senalado := ""  ## El que marca la flecha al abrir la tienda
 static func continuar(arbol: SceneTree) -> void:
 	a_la_tienda = false
 	var escena: String = ESCENAS.get(Guardado.leer("fase"), "intro")
-	if Guardado.leer("fase") == "carga" and Pedido.cajas_compradas().size() > 1:
+	if Guardado.leer("fase") == "descarga" and Pedido.especial(int(Guardado.leer("pedido"))) == "curling":
+		escena = "curling"
+	if Guardado.leer("fase") == "carga" and Pedido.cajas_compradas().size() > 1 and not Pedido.de_neveras(int(Guardado.leer("pedido"))):
 		escena = "cajas"
 	if Guardado.leer("fase") == "carga" and _retos() > int(Guardado.leer("torre_ofrecida")):
 		escena = "torre"
@@ -113,6 +115,12 @@ static func tiene(producto: String) -> bool:
 ## Si Alex ya trabaja por su cuenta, con su almacén y su camión.
 static func propio() -> bool:
 	return Guardado.leer("almacen") != ""
+
+
+## Si ya puede dejar al jefe: ha hecho el último pedido, no debe nada y le llega el dinero.
+static func puede_irse() -> bool:
+	var almacen: Producto = Producto.uno("almacen")
+	return not propio() and Guardado.leer("pedido") > Ajustes.ULTIMO_PEDIDO and Guardado.leer("deuda") <= 0 and Guardado.leer("dinero") >= almacen.cuesta()
 
 
 ## Se queda sin tiempo: hay que repetir esa parte y el pedido ya no llega a tiempo.
@@ -232,11 +240,12 @@ static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) ->
 	Guardado.sumar("dinero", total - a_deuda)
 	Guardado.sumar("deuda", -a_deuda)
 	Guardado.guardar()
+	var neveras := Pedido.de_neveras(int(Guardado.leer("pedido")))
 	var lineas := [
-		["%d palets entregados" % palets, pago, "Por cada palet que llega, cobras.", true],
+		["%d %s" % [palets, "neveras entregadas" if neveras else "palets entregados"], pago, "Por cada palet que llega, cobras.", true],
 		["Pedido de nivel %d (+%d %%)" % [nivel() + 1, tanto_por_ciento()], extra, "Por tus méritos te encargan pedidos que pagan más.", true],
 		["Rapidez: te %s %d s" % ["ha sobrado" if segundos == 1 else "han sobrado", segundos], rapidez, "Si llegas pronto, te doy un extra.", true],
-		["%d %s" % [rotas, "caja rota" if rotas == 1 else "cajas rotas"], -descuento, "Caja rota, caja que pagas. Precinta los palets.", true],
+		["%d %s" % [rotas, ("nevera rota" if neveras else "caja rota") if rotas == 1 else ("neveras rotas" if neveras else "cajas rotas")], -descuento, "Caja rota, caja que pagas. Precinta los palets.", true],
 		["Total del viaje", total, "Esto es lo que has ganado.", false],
 	]
 	for a: Array in apuntes:
@@ -281,7 +290,7 @@ static func acabar_carga(carga: Array, apilados: int, rotas: int, sobra: float, 
 	Guardado.sumar("equilibrio", carga.size())
 	Guardado.sumar("pedido_usado", limite - sobra)
 	Guardado.escribir("carga", carga, false)
-	Guardado.escribir("pedido_precintado", carga.all(func(c: Array) -> bool: return c[4]), false)
+	Guardado.escribir("pedido_precintado", carga.all(func(c: Array) -> bool: return c[4] or c[0] == "nevera"), false)
 	Guardado.escribir("fase", "viaje", false)
 	# El camión va a otro almacén: otro suelo, sin las placas de aquí
 	Guardado.escribir("suelo_pedido", Guardado.leer("pedido"), false)
@@ -311,7 +320,7 @@ static func acabar_descarga(palets: int, apilados: int, rotas: int, sobra: float
 	if mejor <= 0.0 or batido:
 		Guardado.escribir("mejor_ritmo", ritmo, false)
 	var filas := [
-		["Palets: %d" % palets, "+%d" % (palets * Ajustes.PUNTOS_PALET)],
+		["%s: %d" % ["Neveras" if Pedido.de_neveras(int(Guardado.leer("pedido"))) else "Palets", palets], "+%d" % (palets * Ajustes.PUNTOS_PALET)],
 		["Palets apilados: %d" % apilados, "+%d" % (apilados * Ajustes.PUNTOS_APILADO)],
 		["Segundos: %d" % int(sobra), "+%d" % (int(sobra) * Ajustes.PUNTOS_SEGUNDO)],
 		["Cajas rotas: %d" % rotas, str(rotas * Ajustes.PUNTOS_CAJA_ROTA)],

@@ -12,6 +12,7 @@ signal empieza
 var patrulla: Patrulla
 var huyendo := false  ## Ya no vale parar por las buenas
 var ultima: Patrulla  ## La que lo acaba de parar
+var alto := false  ## Le ha dado el alto por la prisa, no por el móvil
 var aviso := ""  ## Lo que hay que enseñar arriba
 
 var _viaje: ViajeEscena
@@ -99,6 +100,7 @@ func recuperar(d: Dictionary, donde: Vector2) -> void:
 	_soltar_patrulla(donde, d.rumbo, d.vel)
 	patrulla.parada = d.parada
 	huyendo = d.huyendo
+	alto = d.get("alto", false)
 	_tiempo = d.tiempo
 	_perdida = d.perdida
 
@@ -110,6 +112,13 @@ func _empezar(c: Coche) -> void:
 	empieza.emit()
 
 
+## En la contrarreloj: sale por detrás, vaya con el móvil o no.
+func dar_el_alto(donde: Vector2, p_rumbo: float) -> void:
+	_soltar_patrulla(donde, p_rumbo, _viaje.camion.vel)
+	alto = true
+	empieza.emit()
+
+
 func _soltar_patrulla(donde: Vector2, p_rumbo: float, p_vel: float) -> void:
 	patrulla = Patrulla.new()
 	patrulla.position = donde
@@ -118,6 +127,7 @@ func _soltar_patrulla(donde: Vector2, p_rumbo: float, p_vel: float) -> void:
 	_viaje._mundo.add_child(patrulla)
 	patrulla.dibujar()
 	huyendo = false
+	alto = false
 	_tiempo = 0
 	_perdida = 0
 	_quieto = 0

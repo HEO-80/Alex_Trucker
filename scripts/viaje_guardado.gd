@@ -35,11 +35,11 @@ static func guardar(v: ViajeEscena) -> void:
 		"nota": t.nota(), "llamada": t.llamada.id if t.sin_acabar() else "", "excusa": t.excusa_pendiente(),
 		"coches": v.coches.map(func(c: Coche) -> Array: return [c.numero, c.recorrido, c.vel]),
 		"cruces": v._cruces.map(func(c: Cruce) -> Array: return [c.estado, c.position.x, c.position.y]),
-		"descanso": p._descanso,
+		"descanso": p._descanso, "alto_dado": v._alto_dado,
 	}
 	if p.activa():
 		d.policia = {"pos": _xy(p.patrulla.position), "rumbo": p.patrulla.rumbo, "vel": p.patrulla.vel,
-			"parada": p.patrulla.parada, "huyendo": p.huyendo, "tiempo": p._tiempo, "perdida": p._perdida}
+			"parada": p.patrulla.parada, "huyendo": p.huyendo, "alto": p.alto, "tiempo": p._tiempo, "perdida": p._perdida}
 	Guardado.escribir("viaje", d)
 
 
@@ -106,6 +106,7 @@ static func seguir(v: ViajeEscena) -> void:
 		v.telefono.sonar(l)
 	elif d.excusa != "":
 		v.telefono.excusar(d.excusa)
+	v._alto_dado = d.get("alto_dado", false)
 	v.persecucion._descanso = d.descanso
 	if d.has("policia"):
 		v.persecucion.recuperar(d.policia, _punto(d.policia.pos))

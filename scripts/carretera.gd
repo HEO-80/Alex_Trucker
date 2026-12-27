@@ -44,6 +44,8 @@ const ROTONDA_RADIO := 192.0
 
 var recorrido: Recorrido
 
+var nevada := false  ## Con las piezas de nieve
+
 var _mascaras := {}
 var _rotondas: Array[Vector2i] = []
 
@@ -79,7 +81,7 @@ func limites() -> Rect2:
 
 func _poner(pieza: String, c: Vector2i, giro: int) -> void:
 	var s := Sprite2D.new()
-	s.texture = load("res://assets/carretera/%s.png" % pieza)
+	s.texture = load("res://assets/%s/%s.png" % ["carretera_nevada" if nevada else "carretera", pieza])
 	s.position = centro(c)
 	s.rotation = giro * PI / 2
 	add_child(s)

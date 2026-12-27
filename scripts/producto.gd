@@ -32,6 +32,14 @@ static func en_venta() -> Array[Producto]:
 	return _todos.filter(func(p: Producto) -> bool: return p.parte == 0 or p.parte == ahora)
 
 
+static func uno(p_id: String) -> Producto:
+	en_venta()
+	for p in _todos:
+		if p.id == p_id:
+			return p
+	return null
+
+
 static func es_de_alex(p_id: String) -> bool:
 	en_venta()
 	return _todos.any(func(p: Producto) -> bool: return p.id == p_id and p.de_alex)
@@ -71,6 +79,8 @@ func comprado() -> bool:
 func motivo() -> String:
 	if not disponible:
 		return "Próximamente"
+	if pide_sin_deuda and Guardado.leer("pedido") <= Ajustes.ULTIMO_PEDIDO:
+		return "Acaba el pedido %d" % Ajustes.ULTIMO_PEDIDO
 	if pide_sin_deuda and Guardado.leer("deuda") > 0:
 		return "Paga antes la deuda"
 	if pide_sin_deuda and Guardado.leer("fase") != "carga":
