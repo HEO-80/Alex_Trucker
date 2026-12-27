@@ -282,6 +282,15 @@ Cada palet paga 42 € en el primer pedido y 6 € más en cada uno, hasta 120 �
 
 Cada caja rota descuenta 10 €, y entre todas nunca más de la mitad de lo que pagan los palets: siempre se cobra algo.
 
+Medido con el bot el 27-12-2026:
+
+| Cómo se juega | Pedido en el que llega para el almacén |
+|---|---|
+| Comprando toro, máquina de flejes, reforzado, herramientas y las tres mejoras del camión | 12 |
+| Sin comprar nada | 16 |
+
+Yendo a por el toro, se compra al acabar el pedido 4.
+
 ## La tienda
 
 **Dónde está.** En la pausa, a partir del pedido 3, y después de cada cobro. Al empezar ese pedido el jefe la enseña, con una flecha y dos carteles. En la introducción y en los retos sueltos no hay.
