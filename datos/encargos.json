@@ -1,0 +1,54 @@
+{
+	"ayuda": [
+		"Lo que dice el jefe cada vez que Alex vuelve al almacén, según lo que toca. Se puede cambiar y añadir frases.",
+		"Cada juego tiene una lista: la primera vez sale la primera; las siguientes veces, las demás por turno.",
+		"cara: jefe_cara_serio, jefe_cara_furioso o jefe_cara_sonriente. tipo (opcional): grito."
+	],
+	"almacen": [
+		{"cara": "jefe_cara_serio", "texto": "Hoy, carga normal. Pero vienen muchos palets cruzados: enderézalos."}
+	],
+	"torre": [
+		{"cara": "jefe_cara_sonriente", "texto": "El camión se retrasa. A ver cuántas cajas eres capaz de llevar de una vez."},
+		{"cara": "jefe_cara_sonriente", "texto": "Otra vez se retrasa el camión. ¿Hoy llevas más cajas o qué?"}
+	],
+	"motor": [
+		{"cara": "jefe_cara_serio", "texto": "Ese camión hace un ruido raro. Si echa humo, para y arréglalo."}
+	],
+	"hidraulico": [
+		{"cara": "jefe_cara_serio", "texto": "Al toro le pasa algo en la horquilla. Si se para, lo arreglas tú."}
+	],
+	"aparcar": [
+		{"cara": "jefe_cara_serio", "texto": "Alex, donde vas hoy nadie te mete el camión en el muelle. Tendrás que aparcarlo tú, marcha atrás."},
+		{"cara": "jefe_cara_furioso", "texto": "Hoy te toca aparcar otra vez. ¡Y no me roces nada!"}
+	],
+	"tuberia": [
+		{"cara": "jefe_cara_furioso", "tipo": "grito", "texto": "¡Se ha roto la tubería y está perdiendo! ¡Arréglala, Alex!"},
+		{"cara": "jefe_cara_furioso", "tipo": "grito", "texto": "¡Otra vez la tubería! ¡Corre, que se inunda el almacén!"}
+	],
+	"muelle": [
+		{"cara": "jefe_cara_serio", "texto": "Han llegado todos los camiones a la vez. Vacía unos, llena otros y date prisa."},
+		{"cara": "jefe_cara_furioso", "texto": "Tengo el muelle lleno otra vez. ¡Venga, Alex, que hacen cola!"}
+	],
+	"cambio": [
+		{"cara": "jefe_cara_serio", "texto": "Hay un piquete en la carretera, y este cliente cambia de idea cada dos por tres. Si te llamo, cógelo."}
+	],
+	"moto": [
+		{"cara": "jefe_cara_furioso", "texto": "Otro paquete urgente. Ya sabes dónde está la moto."}
+	],
+	"contrarreloj": [
+		{"cara": "jefe_cara_serio", "texto": "Ten cuidado, que la policía está a tope. Y hoy no puedes llegar tarde."},
+		{"cara": "jefe_cara_serio", "texto": "Vas con el tiempo justo y la policía sigue a tope. Tú verás."}
+	],
+	"rivales": [
+		{"cara": "jefe_cara_serio", "texto": "Los de la competencia andan hoy por la carretera. No te van a dejar pasar."}
+	],
+	"neveras": [
+		{"cara": "jefe_cara_serio", "texto": "Hoy toca un pedido de neveras. Vienen por la cinta: que no se te caiga ninguna."}
+	],
+	"helada": [
+		{"cara": "jefe_cara_serio", "texto": "Esta noche ha helado y la carretera está fatal. Despacito, Alex."}
+	],
+	"curling": [
+		{"cara": "jefe_cara_sonriente", "texto": "Neveras para la nave de hielo. Allí el suelo resbala: lánzalas con cuidado."}
+	]
+}

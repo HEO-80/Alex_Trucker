@@ -43,6 +43,7 @@ var _paquete: TextureRect
 var _golpes: Array[Panel] = []
 var _falta: Contador
 var _reto: bool
+var _limite := Ajustes.MOTO_TIEMPO  ## Segundos para llegar. Menos en cada vuelta
 var _pasos := 0
 var _s_aviso := 0.0
 var _tiembla := 0.0
@@ -54,6 +55,8 @@ var _agachada := 0.0  # se hunde un poco al caer
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_reto = desde_menu and not Probar.activa
+	if not _reto:
+		_limite -= Ajustes.MOTO_MENOS[Vueltas.grado(int(Guardado.leer("pedido")))]
 	desde_menu = false
 	Sonido.tocar("carretera")
 	_montar_fondo()
@@ -198,7 +201,7 @@ func _empezar() -> void:
 	_pintar()
 	_marcar()
 	_jugando(false)
-	if not _reto and not Guardado.leer("moto_presentada"):
+	if not _reto and not Partida.propio() and not Guardado.leer("moto_presentada"):
 		estado = HABLAN
 		var d := Dialogo.new(LINEAS)
 		_interfaz.add_child(d)
@@ -206,7 +209,7 @@ func _empezar() -> void:
 		d.queue_free()
 		Guardado.escribir("moto_presentada", true)
 	estado = AYUDA
-	_panel = Ayuda.mostrar(_interfaz, "EL PAQUETE URGENTE", "OBJETIVO: entrega el paquete en %d segundos.\nEn el aire, inclina la moto para caer con las dos ruedas: ganas velocidad.\nPor la rampa, rápido, se va por arriba. Al tercer golpe, el paquete se rompe.\nCABRA LOCA: en el suelo, inclina atrás para el caballito. En el aire, deja\npulsado inclinar para dar la vuelta, o frena para un tirabuzón." % int(Ajustes.MOTO_TIEMPO), _controles(), "EMPEZAR", _salir)
+	_panel = Ayuda.mostrar(_interfaz, "EL PAQUETE URGENTE", "OBJETIVO: entrega el paquete en %d segundos.\nEn el aire, inclina la moto para caer con las dos ruedas: ganas velocidad.\nPor la rampa, rápido, se va por arriba. Al tercer golpe, el paquete se rompe.\nCABRA LOCA: en el suelo, inclina atrás para el caballito. En el aire, deja\npulsado inclinar para dar la vuelta, o frena para un tirabuzón." % int(_limite), _controles(), "EMPEZAR", _salir)
 
 
 func _controles() -> Array:
@@ -266,7 +269,7 @@ func avanzar(gas: bool, freno: bool, inclina: float, delta: float) -> void:
 		_fallar(true)
 	elif moto.estado == Motorista.LLEGA:
 		_llegar()
-	elif tiempo >= Ajustes.MOTO_TIEMPO:
+	elif tiempo >= _limite:
 		_fallar(false)
 
 
@@ -407,7 +410,7 @@ func _colocar_camara(cuanto: float) -> void:
 
 
 func _marcar() -> void:
-	var queda := maxf(0, Ajustes.MOTO_TIEMPO - tiempo)
+	var queda := maxf(0, _limite - tiempo)
 	_cuenta.text = str(ceili(queda))
 	_cuenta.add_theme_color_override("font_color", Ui.ROJO if queda <= 10 else Color.WHITE)
 	if queda <= 10 and ceili(queda) < _ultimo_pitido and estado == CORRE:
@@ -444,10 +447,11 @@ func _llegar() -> void:
 		_panel = Ui.cuadro(_interfaz, "¡NUEVO RÉCORD!" if batido else "¡ENTREGADO!", filas, [["OTRA VEZ", _otra], ["RETOS", _a_retos]], -1, false)
 		return
 	await get_tree().create_timer(0.8).timeout
-	var d := Dialogo.new(FINAL)
-	_interfaz.add_child(d)
-	await d.terminado
-	d.queue_free()
+	if not Partida.propio():
+		var d := Dialogo.new(FINAL)
+		_interfaz.add_child(d)
+		await d.terminado
+		d.queue_free()
 	_cobrar(false, "¡NUEVO RÉCORD!" if batido else "¡ENTREGADO!", filas)
 
 
@@ -476,7 +480,7 @@ func _tarde() -> void:
 
 
 func _cobrar(mal: bool, titulo: String, filas: Array) -> void:
-	var c := Partida.acabar_moto(Ajustes.MOTO_TIEMPO - tiempo, moto.golpes, moto.buenos, mal, moto.estilo())
+	var c := Partida.acabar_moto(_limite - tiempo, moto.golpes, moto.buenos, mal, moto.estilo())
 	var cobro := Cobro.new(self, _interfaz)
 	_guarda_cobro = cobro
 	if mal:

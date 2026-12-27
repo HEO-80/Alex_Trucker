@@ -1,5 +1,5 @@
 extends PantallaMenu
-## Los productos de datos/productos/, en dos páginas. Lo que aún no hace nada sale con candado.
+## Los productos de datos/productos/, en tres páginas. Lo que aún no hace nada sale con candado.
 
 
 var productos: Array[Producto] = []  ## Los de la página abierta
@@ -28,11 +28,18 @@ func _ready() -> void:
 	_meta.offset_right = 590
 	_meta.offset_top = 108
 	_meta.offset_bottom = 108 + Meta.ALTO
-	for i in 2:
-		var b := Ui.boton(["TRABAJAR MEJOR", "CRECER" if Partida.propio() else "MÁS COSAS"][i], [390, 300][i])
+	var consejo := Ui.texto(Vueltas.consejo(), 23, Ui.AMARILLO, 8)
+	interfaz.add_child(consejo)
+	consejo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	consejo.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	consejo.offset_left = -625
+	consejo.offset_right = 625
+	consejo.offset_top = 156
+	for i in 3:
+		var b := Ui.boton(["ALMACÉN", "CRECER" if Partida.propio() else "MÁS COSAS", "CAMIÓN"][i], [240, 270, 220][i])
 		interfaz.add_child(b)
 		b.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		b.offset_left = [-316, 82][i]
+		b.offset_left = [-375, -125, 155][i]
 		b.offset_right = b.offset_left + b.custom_minimum_size.x
 		b.offset_top = 10
 		b.offset_bottom = 106
@@ -64,7 +71,9 @@ func abrir_pagina(n: int) -> void:
 		f.pressed.connect(_elegir.bind(p))
 		interfaz.add_child(f)
 		fichas.append(f)
-	Ficha.repartir(fichas, 158)
+		if String(p.id) in Vueltas.ayudan(Vueltas.proximo()):
+			f.resaltar()
+	Ficha.repartir(fichas, 192)
 	_pintar()
 
 

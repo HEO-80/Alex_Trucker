@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"fleje"
 nombre = "Fleje"
-descripcion = "Un rollo para precintar 10 palets."
+descripcion = "Precinta 10 palets al cargar: aguantan mejor los viajes."
 precio = 40
 foto = ExtResource("2")
 disponible = true

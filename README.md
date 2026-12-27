@@ -21,9 +21,9 @@ La primera parte entera, en la que Alex trabaja para el jefe, y la entrada a su 
 3. **Descargar y cobrar.** La mitad de lo que ganas paga la deuda. El resto es tuyo.
 4. **Mejorar.** En la tienda hay cajas más duras, flejes, una máquina, herramientas y el toro.
 5. **Contestar al teléfono.** El jefe puede cambiar la entrega. Pero si la policía te ve con el móvil en la mano, te persigue.
-6. **Jugar al reto.** Cada 5 pedidos: ¿cuántas cajas puedes llevar en una torre? En él, Espacio o un toque suelta la caja e Intro o "¡ME PLANTO!" termina.
-7. **Sorpresas.** Son 14 pedidos y cada uno trae algo: varios camiones, contrarreloj, neveras, carretera helada y curling.
-8. **Dejar al jefe.** Con el pedido 14 hecho, la deuda pagada y 3.000 €, compras tu almacén y te llevas un camión nuevo.
+6. **Jugar al reto.** En el pedido 5: ¿cuántas cajas puedes llevar en una torre? En él, Espacio o un toque suelta la caja e Intro o "¡ME PLANTO!" termina.
+7. **Sorpresas.** Son 12 pedidos y cada uno trae un minijuego distinto: aparcar, tuberías, varios camiones, moto, policía, neveras, hielo y curling. Después empieza otra vuelta, más difícil.
+8. **Dejar al jefe.** Con el pedido 12 hecho, la deuda pagada y 3.000 €, compras tu almacén y te llevas un camión nuevo.
 
 Si la carga se te cae tres veces o tienes un accidente grave, repites el pedido, pero conservas lo ganado.
 

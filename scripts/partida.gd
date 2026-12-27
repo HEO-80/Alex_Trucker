@@ -3,7 +3,6 @@ class_name Partida
 ## puntos y el dinero de cada fase y dice qué escena toca. Los datos están en Guardado.
 
 const ESCENAS := {"intro": "intro", "carga": "pantalla_1", "viaje": "viaje", "descarga": "pantalla_1", "oficina": "oficina", "final": "continuara"}
-const PEDIDOS_RETO := 5  ## Cada cuántos se ofrece la torre
 
 static var a_la_tienda := false  ## Se ha entrado en la tienda entre dos pedidos
 static var producto_senalado := ""  ## El que marca la flecha al abrir la tienda
@@ -25,16 +24,24 @@ static func continuar(arbol: SceneTree) -> void:
 		escena = "cajas"
 	if Guardado.leer("fase") == "carga" and Pedido.especial(int(Guardado.leer("pedido"))) == "moto":
 		escena = "moto"
-	if Guardado.leer("fase") == "carga" and _retos() > int(Guardado.leer("torre_ofrecida")):
+	if Guardado.leer("fase") == "carga" and Pedido.especial(int(Guardado.leer("pedido"))) == "torre" and Guardado.leer("torre_ofrecida") != Guardado.leer("pedido"):
 		escena = "torre"
 		Torre.desde_menu = false
 		Torre.maquina = ""
+	if Guardado.leer("fase") == "carga" and load("res://scripts/encargo.gd").toca():
+		escena = "encargo"
 	arbol.change_scene_to_file("res://escenas/%s.tscn" % escena)
 
 
-## Si al llegar hay que meter el camión marcha atrás. Con el jefe, en los pedidos que lo tienen.
+## Si al llegar hay que meter el camión marcha atrás.
 static func toca_aparcar() -> bool:
-	return not propio() and not Guardado.leer("aparcado") and Ajustes.APARCAR.has(int(Guardado.leer("pedido")))
+	return not Guardado.leer("aparcado") and patio() > 0
+
+
+## Qué patio, por su número en Ajustes.APARCAR. 0: se aparca solo.
+static func patio() -> int:
+	var n := int(Guardado.leer("pedido"))
+	return Ajustes.PATIOS[Vueltas.grado(n)] if Pedido.especial(n) == "aparcar" else 0
 
 
 ## Ya está en el muelle. Lo de los golpes o lo que cobra quien lo ha aparcado va al recibo.
@@ -50,14 +57,9 @@ static func acabar_aparcar(golpes: int, rotas: int, otro: bool) -> void:
 	Guardado.guardar()
 
 
-static func _retos() -> int:
-	@warning_ignore("integer_division")
-	return (int(Guardado.leer("pedido")) - 1) / PEDIDOS_RETO
-
-
-## Este reto ya se ha ofrecido: no vuelve a salir hasta dentro de otros cinco pedidos.
+## Este reto ya se ha ofrecido: no vuelve a salir hasta la próxima vuelta.
 static func reto_visto() -> void:
-	Guardado.escribir("torre_ofrecida", float(_retos()))
+	Guardado.escribir("torre_ofrecida", Guardado.leer("pedido"))
 
 
 ## Lo que le cuesta algo a Alex. Lo que no pueda pagar ahora, sale en el cobro.
@@ -170,7 +172,7 @@ static func propio() -> bool:
 ## Si ya puede dejar al jefe: ha hecho el último pedido, no debe nada y le llega el dinero.
 static func puede_irse() -> bool:
 	var almacen: Producto = Producto.uno("almacen")
-	return not propio() and Guardado.leer("pedido") > Ajustes.ULTIMO_PEDIDO and Guardado.leer("deuda") <= 0 and Guardado.leer("dinero") >= almacen.cuesta()
+	return not propio() and Guardado.leer("pedido") > Vueltas.ultimo() and Guardado.leer("deuda") <= 0 and Guardado.leer("dinero") >= almacen.cuesta()
 
 
 ## Se queda sin tiempo: hay que repetir esa parte y el pedido ya no llega a tiempo.
@@ -187,6 +189,20 @@ static func nivel() -> int:
 
 static func paga_nivel() -> float:
 	return Ajustes.MERITOS_PAGA[nivel()]
+
+
+## Lo que tira la carga en una curva sin moverse. El medidor y el daño usan lo mismo.
+static func giro_suave() -> float:
+	return Ajustes.GIRO_SUAVE * (Ajustes.DIRECCION_GIRO if tiene("direccion") else 1.0) * (Ajustes.SUSPENSION_CURVA if tiene("suspension") else 1.0)
+
+
+static func frenada_suave() -> float:
+	return Ajustes.FRENADA_SUAVE * (Ajustes.FRENOS_AGUANTA if tiene("frenos") else 1.0)
+
+
+## Por cuánto se multiplica lo que se paga en esta vuelta.
+static func paga_vuelta(n := int(Guardado.leer("pedido"))) -> float:
+	return 1.0 + Ajustes.PAGA_VUELTA * Vueltas.vuelta(n)
 
 
 ## Lo que pagan de más por lo que ha comprado Alex.
@@ -291,7 +307,14 @@ static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) ->
 		lineas.insert(2, ["Tus compras (+%d %%)" % roundi(paga_mejoras() * 100), mejoras, "Con mejor material, el cliente paga más.", true])
 	if extra == 0.0:
 		lineas.remove_at(1)
+	if paga_vuelta() > 1.0:
+		lineas.insert(1, _linea_vuelta(pago))
 	return _repartir(lineas)
+
+
+static func _linea_vuelta(pago: float) -> Array:
+	var v := Vueltas.vuelta(int(Guardado.leer("pedido")))
+	return ["Vuelta %d (+%d %%)" % [v + 1, roundi(v * Ajustes.PAGA_VUELTA * 100)], roundf(pago * (paga_vuelta() - 1.0)), "Cada vuelta es más difícil, y paga más.", true]
 
 
 ## Suma las líneas y lo que haya apuntado, y separa lo de la deuda.
@@ -439,6 +462,8 @@ static func acabar_moto(sobra: float, golpes: int, saltos: int, mal: bool, estil
 		["Rapidez: %d s" % int(sobra), int(sobra) * Ajustes.MOTO_EUROS_SEGUNDO, "", true],
 		["Paquete sin un golpe" if golpes == 0 else "Paquete abollado: %d de %d" % [golpes, Ajustes.MOTO_GOLPES], maxi(0, Ajustes.MOTO_GOLPES - 1 - golpes) * Ajustes.MOTO_EUROS_PAQUETE, "", true],
 		["Saltos bien caídos: %d" % saltos, saltos * Ajustes.MOTO_EUROS_SALTO, "", true]]
+	if paga_vuelta() > 1.0:
+		lineas.insert(1, _linea_vuelta(Ajustes.MOTO_PAGO))
 	if estilo > 0:
 		lineas.append(["Por hacer el cabra loca", estilo, "", true])
 	if mal:

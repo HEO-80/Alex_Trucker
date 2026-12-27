@@ -20,10 +20,14 @@ var vel := 0.0
 var manejo := 1.0  ## Cuánto obedece al volante. Menos de 1 con el móvil en la mano
 
 var hielo := false  ## Derrapa: tarda en ir hacia donde mira
-var agarre := Ajustes.HIELO_AGARRE
+var agarre := Ajustes.HIELO_AGARRE:
+	set(v):
+		agarre = v * (Ajustes.DIRECCION_AGARRE if Partida.tiene("direccion") else 1.0)
 
 var _marcha := INF  # hacia dónde se mueve de verdad, con hielo
 var _nuevo := Partida.propio()  # el que le regala el jefe
+var _direccion := Ajustes.DIRECCION_GIRO if Partida.tiene("direccion") else 1.0
+var _frenos := Ajustes.FRENOS_FRENADA if Partida.tiene("frenos") else 1.0
 var _dibujo := Sprite2D.new()
 var _vista := -1
 
@@ -40,7 +44,7 @@ func conducir(gas: bool, freno: bool, atras: bool, objetivo: float, delta: float
 	var suelo := carretera.suelo_en(position)
 	var maxima: float = {Carretera.Suelo.CALZADA: Ajustes.CAMION_VELOCIDAD, Carretera.Suelo.ARCEN: Ajustes.CAMION_VELOCIDAD_ARCEN,
 		Carretera.Suelo.FUERA: Ajustes.CAMION_VELOCIDAD_HIERBA}[suelo]
-	var frenada := Ajustes.CAMION_FRENADA * (Ajustes.HIELO_FRENADA if hielo else 1.0)
+	var frenada := Ajustes.CAMION_FRENADA * (Ajustes.HIELO_FRENADA if hielo else 1.0) * _frenos
 	if freno:
 		vel = move_toward(vel, 0, frenada * delta)
 	elif atras:
@@ -55,11 +59,9 @@ func conducir(gas: bool, freno: bool, atras: bool, objetivo: float, delta: float
 	if vel > maxima:
 		vel = move_toward(vel, maxima, Ajustes.CAMION_FRENADA * delta)
 
-	var rapidez := absf(vel) / Ajustes.CAMION_VELOCIDAD
 	if gas:
 		var giro := clampf(angle_difference(rumbo, objetivo) * 5.0, -1, 1)
-		var tasa := lerpf(Ajustes.CAMION_GIRO, Ajustes.CAMION_GIRO_RAPIDO, rapidez) * clampf(absf(vel) / 80.0, GIRO_PARADO, 1)
-		rumbo = wrapf(rumbo + giro * tasa * manejo * delta, -PI, PI)
+		rumbo = wrapf(rumbo + giro * giro_maximo() * delta, -PI, PI)
 
 	# Se puede salir de la carretera, pero no del mapa
 	var zona := carretera.limites()
@@ -69,6 +71,11 @@ func conducir(gas: bool, freno: bool, atras: bool, objetivo: float, delta: float
 		hacia = _marcha
 	position = (position + Vector2.from_angle(hacia) * vel * delta).clamp(zona.position, zona.end)
 	dibujar()
+
+
+## Radianes por segundo, girando a tope a esta velocidad.
+func giro_maximo() -> float:
+	return lerpf(Ajustes.CAMION_GIRO, Ajustes.CAMION_GIRO_RAPIDO, absf(vel) / Ajustes.CAMION_VELOCIDAD) * clampf(absf(vel) / 80.0, GIRO_PARADO, 1) * manejo * _direccion
 
 
 func dibujar() -> void:

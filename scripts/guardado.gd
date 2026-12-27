@@ -6,7 +6,7 @@ class_name Guardado
 ## números, con decimales. Las partidas antiguas lo reciben solas. Si un dato cambia de
 ## nombre o de significado, sube VERSION y conviértelo en _migrar().
 
-const VERSION := 4
+const VERSION := 5
 const MAX_PARTIDAS := 4
 ## Comunes a todas las partidas. Sonido: de 0 a 1
 const AJUSTES := {
@@ -22,6 +22,12 @@ const POR_DEFECTO := {
 	## "oficina" es la escena de despedida del jefe y "final", el "Continuará"
 	"fase": "intro",
 	"pedido": 1.0,
+	## Los minijuegos: ver vueltas.gd
+	"juegos": [],  # los de la primera vuelta. Vacío: los de Ajustes.PRIMERA_VUELTA
+	"juegos_desde": 1.0,  # el pedido en el que empieza esa vuelta
+	"primera_hecha": false,  # ya los había jugado todos con los pedidos de antes
+	"juegos_semilla": 1.0,  # decide el orden de las siguientes
+	"estrena": [],  # mejoras del camión compradas que aún no se han anunciado
 	"semilla": 1.0,  # decide los palets, los obstáculos y el camino del pedido
 	"carga": [],  # lo que va en el camión: [tipo, columna, fila, piso, precintado, rotas]
 	## El almacén en el que está Alex: el del pedido en el que llegó a él. 0: el primero
@@ -84,7 +90,8 @@ const POR_DEFECTO := {
 	"jefe_explicado": false,
 	"policia_explicada": false,
 	## El reto de la torre
-	"torre_ofrecida": 0.0,  # cuántas veces ha salido
+	"encargo_visto": 0.0,  # el último pedido en el que ha hablado el jefe
+	"torre_ofrecida": 0.0,  # el último pedido en el que ha salido
 	"torre_jugada": false,  # ya se puede repetir desde el menú
 	"torre_explicada": false,
 	"record_torre": {"traspaleta": 0.0, "toro": 0.0},  # cajas
@@ -161,6 +168,7 @@ static func nueva_partida(nombre: String) -> void:
 	if nombre.strip_edges() != "":
 		d.nombre = nombre.strip_edges().to_upper()
 	d.semilla = float(randi() % 1000000)
+	d.juegos_semilla = float(randi() % 1000000)
 	partidas.append(d)
 	elegir(partidas.size() - 1)
 
@@ -268,6 +276,10 @@ static func _migrar(leido: Dictionary, version: int) -> Dictionary:
 				for c in p.carga:
 					if c is Array and c.size() == 4:
 						c.append_array([true, 0])
+	if version < 5 and leido.get("partidas") is Array:
+		for p in leido.partidas:
+			if p is Dictionary:
+				Vueltas.convertir(p)
 	return leido
 
 

@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"carton"
 nombre = "Cartón"
-descripcion = "La caja de siempre. Aguanta poco."
+descripcion = "La caja de siempre. En los viajes aguanta poco."
 precio = 0
 foto = ExtResource("2")
 disponible = true

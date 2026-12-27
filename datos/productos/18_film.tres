@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"film"
 nombre = "Film transparente"
-descripcion = "Un rollo para envolver 20 palets. Protege más."
+descripcion = "Envuelve 20 palets al cargar: en los viajes protege más."
 precio = 80
 foto = ExtResource("2")
 disponible = true

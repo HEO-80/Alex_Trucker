@@ -27,6 +27,7 @@ var caidas := 0  ## Las que se han perdido por el camino
 
 var _reloj := 0.0  # del vaivén de la caja
 var _cae := -1.0  # de 0 a 1 mientras cae la que se ha soltado; -1: ninguna
+var _grado := 0  # lo difícil que es en esta vuelta
 var _desde := Vector2.ZERO
 var _antes := 0.0  # el equilibrio del paso anterior
 var _en_marcha := false  # el tiempo corre desde que Alex se mueve
@@ -38,7 +39,8 @@ var _tactiles: Array[Control] = []
 
 func _ready() -> void:
 	con_toro = maquina == "toro"
-	tiempo_total = Ajustes.TORRE_SEGUNDOS
+	_grado = 0 if desde_menu and not Probar.activa else Vueltas.grado(int(Guardado.leer("pedido")))
+	tiempo_total = Ajustes.TORRE_SEGUNDOS - Ajustes.TORRE_MENOS[_grado]
 	baches = [BACHE]
 	for x in range(104, 780, 84):
 		objetos.append(["pila_palets", Vector2(x, 455), Vector2(80, 40)])
@@ -144,7 +146,7 @@ func _quitar_cartel() -> void:
 
 ## Px por segundo a los que va la caja: cada una, un poco más rápida.
 func velocidad_caja() -> float:
-	return minf(Ajustes.TORRE_VAIVEN + torre.cuantas() * Ajustes.TORRE_VAIVEN_PASO, Ajustes.TORRE_VAIVEN_MAX)
+	return minf(Ajustes.TORRE_VAIVEN + torre.cuantas() * Ajustes.TORRE_VAIVEN_PASO, Ajustes.TORRE_VAIVEN_MAX) * Ajustes.TORRE_CORRE[_grado]
 
 
 func _mover_caja(delta: float) -> void:
@@ -207,7 +209,7 @@ func plantarse() -> void:
 
 ## Cuanto más alta, más se mueve. Aquí no cuentan la habilidad ni el ánimo de Alex.
 func _pesar() -> void:
-	var suyo: float = Partida.calma() * Partida.meneo()
+	var suyo: float = Partida.calma() * Partida.meneo() / (Ajustes.TORRE_TORO if con_toro else 1.0)
 	torre.tipo.inestabilidad = (Ajustes.TORRE_MENEO + torre.cuantas() * Ajustes.TORRE_MENEO_CAJA) / suyo
 
 
@@ -337,13 +339,13 @@ func _acabar(cajas: int, motivo := "") -> void:
 	var batido := cajas > record(maquina)
 	if batido:
 		Guardado.leer("record_torre")[maquina] = float(cajas)
-	var euros := premio(cajas) if con_premio else 0
+	var euros := roundi(premio(cajas) * Partida.paga_vuelta()) if con_premio else 0
 	Guardado.sumar("dinero", euros)
 	Guardado.sumar("dinero_ganado", euros)
 	Guardado.guardar()
 	con_premio = false
 	await get_tree().create_timer(1.6 if cajas == 0 else 0.8).timeout
-	if cajas == 0 and motivo == "":
+	if cajas == 0 and motivo == "" and not Partida.propio():
 		var d := Dialogo.new([{"nombre": "JEFE", "cara": "jefe_cara_furioso", "tipo": "grito", "texto": FRASE_JEFE}])
 		_interfaz.add_child(d)
 		await d.terminado

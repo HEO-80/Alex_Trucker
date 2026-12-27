@@ -6,8 +6,13 @@ extends CanvasLayer
 
 signal acabada
 
+const MECANICO_LLEGA := [{"nombre": "MECÁNICO", "cara": "cara_mecanico", "texto": "Uy, uy, uy... Esto te va a salir caro."}]
+const MECANICO_ACABA := {"nombre": "MECÁNICO", "cara": "cara_mecanico", "texto": "Arreglado. Son %d euros. Sin factura no, ¿eh?"}
+const MECANICO_SIN_DINERO := {"nombre": "MECÁNICO", "cara": "cara_mecanico_apurado", "texto": "¿Que no tienes? Pues se lo cobro a tu jefe."}
+
 const TIPOS := {
 	"hidraulico": {"titulo": "FALLA EL HIDRÁULICO", "pasa": "La horquilla del toro no sube.", "tono": Color("a8540c")},
+	"tuberia": {"titulo": "SE HA ROTO LA TUBERÍA", "pasa": "El almacén se está inundando.", "tono": Color("3aa8ff")},
 	"motor": {"titulo": "FALLA EL MOTOR", "pasa": "El camión echa humo y hay que parar en el arcén.", "tono": Color("4fd43c")},
 	"frio": {"titulo": "FALLA EL FRÍO", "pasa": "El camión ha dejado de enfriar la carga.", "tono": Color("3aa8ff")},
 }
@@ -21,6 +26,7 @@ var tubos: Tuberias
 var tiempo := 0.0  ## Lo que se lleva
 var espera := 0.0  ## Lo que falta para que salga el líquido
 var suelto := false
+var viene := Callable()  ## Cómo llega el mecánico, si se le ve llegar
 
 var _raiz := Control.new()
 var _tablero: Control
@@ -43,19 +49,14 @@ var _sonido: AudioStreamPlayer
 # --- Cuándo hay una ----------------------------------------------------------
 
 ## La que toca en este pedido, o nada.
-static func toca(pedido: int, semilla: int) -> String:
+static func toca(pedido: int, _semilla: int) -> String:
 	if Probar.averia() != "":
 		return Probar.averia()
-	if pedido < Ajustes.PEDIDO_AVERIAS or Partida.propio() or Probar.activa:
+	if Probar.activa or Pedido.especial(pedido) != "averia":
 		return ""
-	match Pedido.especial(pedido):
-		"helada": return "frio"
-		"curling", "contrarreloj", "moto": return ""
-	var d := Pedido._dado(semilla, 8)
-	var suerte := d.randf()
-	if Pedido.con_toro(pedido) and suerte < Ajustes.PROB_AVERIA_TORO:
-		return "hidraulico"
-	return "motor" if suerte > 1.0 - Ajustes.PROB_AVERIA_MOTOR else ""
+	# La primera vez, la tubería. En las demás vueltas, por turno: el motor, el toro y la tubería
+	var cual: String = ["tuberia", "motor", "hidraulico"][Vueltas.vuelta(pedido) % 3]
+	return "tuberia" if cual == "hidraulico" and not Partida.tiene("toro") else cual
 
 
 static func _este(pedido: int, semilla: int) -> Dictionary:
@@ -82,12 +83,13 @@ static func nivel_del(pedido: int) -> int:
 		return Probar.averia_nivel()
 	if not Guardado.leer("averia_explicada"):
 		return 0
-	return Ajustes.AVERIAS.filter(func(a: Dictionary) -> bool: return pedido >= a.desde).size() - 1
+	return Ajustes.NIVEL_AVERIA[Vueltas.grado(pedido)]
 
 
 ## Para la escena y no la deja seguir hasta que está arreglada, de una forma o de otra.
-static func abrir(escena: Node, p_tipo: String, pedido: int) -> void:
+static func abrir(escena: Node, p_tipo: String, pedido: int, p_viene := Callable()) -> void:
 	var a := Averia.new()
+	a.viene = p_viene
 	a.tipo = p_tipo
 	a.nivel = nivel_del(pedido)
 	a.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -111,7 +113,7 @@ func _ready() -> void:
 	if reto:
 		_empezar()
 	else:
-		_preguntar(TIPOS[tipo].titulo, TIPOS[tipo].pasa + "\nEl tiempo del pedido está parado.", "ARREGLARLO")
+		_preguntar(TIPOS[tipo].titulo, TIPOS[tipo].pasa + ("" if tipo == "tuberia" else "\nEl tiempo del pedido está parado."), "ARREGLARLO")
 
 
 ## Arreglarla o pagar.
@@ -124,9 +126,31 @@ func _preguntar(titulo: String, mensaje: String, boton: String) -> void:
 
 
 func _mecanico() -> void:
+	_cuadro.queue_free()
+	if _tablero:
+		_tablero.visible = false
+	if viene.is_valid():
+		_raiz.visible = false
+		await viene.call(self)
+		_raiz.visible = true
+	await _habla(MECANICO_LLEGA)
+	for i in 3:
+		Sonido.sonar("palet_colocado", -6)
+		await get_tree().create_timer(0.3).timeout
+	var acaba := [MECANICO_ACABA.merged({"texto": MECANICO_ACABA.texto % Ajustes.AVERIA_MECANICO}, true)]
+	if Guardado.leer("dinero") < Ajustes.AVERIA_MECANICO and not Partida.propio():
+		acaba.append(MECANICO_SIN_DINERO)
+	await _habla(acaba)
 	Partida.pagar_o_deber(Ajustes.AVERIA_MECANICO)
 	Sonido.sonar("puntos")
 	acabada.emit()
+
+
+func _habla(lineas: Array) -> void:
+	var d := Dialogo.new(lineas)
+	_raiz.add_child(d)
+	await d.terminado
+	d.queue_free()
 
 
 # --- El tablero --------------------------------------------------------------

@@ -8,6 +8,7 @@ const LADO := 50.0
 var carga: Array = []  ## [tipo, columna, fila, piso, precintado, rotas, film, girado], como en Guardado
 var rotas := 0  ## Las de este viaje
 
+var _vuelta: float = Ajustes.MENEO_VUELTA[Vueltas.grado(int(Guardado.leer("pedido")))]
 var _meneo: Array[float] = []  # de 0 a 1, lo que ha sufrido cada palet
 var _dibujos: Array[TextureRect] = []
 var _cifras: Array[Label] = []
@@ -62,7 +63,7 @@ func sacudir(fuerza: float) -> int:
 	for i in carga.size():
 		if not _sana(i) or fuerza < _tipo(i).caja.sacudida_minima:
 			continue
-		var f := fuerza * _tipo(i).inestabilidad * _tipo(i).caja.fragilidad
+		var f := fuerza * _vuelta * _tipo(i).inestabilidad * _tipo(i).caja.fragilidad
 		if carga[i][0] == "nevera":
 			f *= 1.0 - 0.09 * (i * 3 % 7)  # no todas van igual de sujetas: no se rompen a la vez
 		if cruzado(carga[i]):

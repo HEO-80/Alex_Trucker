@@ -20,6 +20,8 @@ var _visto := 0.0  # segundos viéndole con el móvil
 var _tiempo := 0.0
 var _perdida := 0.0  # segundos sin verlo
 var _quieto := 0.0
+var _frenando := 0.0  # lo que ha perdido de golpe el camión
+var _antes := 0.0  # a qué velocidad iba
 var _pillado := 0.0
 var _descanso := 0.0  # segundos sin que otra patrulla pueda empezar
 var _sirena: AudioStreamPlayer
@@ -149,6 +151,7 @@ func _perseguir(delta: float) -> void:
 	if not activa():
 		return
 	var d := _lejos(patrulla)
+	_frenazo(d)
 	if not huyendo and _tiempo > Ajustes.SEGUNDOS_DECIDIR and camion.vel > 60:
 		huyendo = true
 	# Parar por las buenas
@@ -176,6 +179,16 @@ func _perseguir(delta: float) -> void:
 		aviso = "¡HUYES! ESQUÍVALA O EMBÍSTELA"
 	else:
 		aviso = "¡POLICÍA! FRENA PARA PARAR O ESCAPA: %d" % ceili(Ajustes.SEGUNDOS_DECIDIR - _tiempo)
+
+
+## Si Alex frena en seco con ella encima, se pasa de largo.
+func _frenazo(d: float) -> void:
+	var vel := _viaje.camion.vel
+	_frenando = _frenando + _antes - vel if vel < _antes - 1.0 else 0.0
+	_antes = vel
+	if huyendo and _frenando > 130.0 and d < 300.0 and patrulla.parada <= 0:
+		_frenando = 0.0
+		patrulla.aturdir(Ajustes.POLICIA_FRENAZO[int(Partida.tiene("frenos"))])
 
 
 ## Choque entre los dos. Con fuerza y dándole por detrás, es una embestida.

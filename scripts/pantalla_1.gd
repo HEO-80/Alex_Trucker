@@ -90,7 +90,7 @@ func _ready() -> void:
 	_caja = _cajas_camion[1]
 	pedido = int(Guardado.leer("pedido"))
 	descarga = Guardado.leer("fase") == "descarga"
-	con_toro = Pedido.con_toro(pedido)
+	con_toro = Partida.tiene("toro")
 	var semilla := int(Guardado.leer("semilla"))
 	var carga: Array = Guardado.leer("carga").duplicate()
 	_enflejadora = Partida.tiene("maquina_flejes")
@@ -127,8 +127,7 @@ func _ready() -> void:
 	else:
 		for t in Pedido.palets(pedido, semilla, con_toro):
 			tipos.append(Pedido.tipo(t.id))
-		if not Partida.propio():
-			muelle = Pedido.muelle(pedido, tipos.size())
+		muelle = Pedido.muelle(pedido, tipos.size())
 		if Pedido.de_neveras(pedido):
 			cinta = Cinta.new(self, tipos.size())
 			objetos = objetos.filter(func(o: Array) -> bool: return o[0] != "caja_suelta" and o[0] != "cono")

@@ -14,7 +14,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var de_verdad := Guardado.ruta
 	Guardado.ruta = RUTA
-	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar]]:
+	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["VUELTAS", _vueltas], ["TIENDA", _tienda], ["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion]]:
 		_grupo = g[0]
 		_nueva()
 		g[1].call()
@@ -68,14 +68,100 @@ func _aparcar() -> void:
 	_es("indicaciones falsas del obrero", falsas, 0)
 	randomize()
 	# Los golpes y quien lo aparque van al recibo, y no se repite
-	Guardado.escribir("pedido", 5.0)
-	_es("toca en el 5", Partida.toca_aparcar(), true)
+	Guardado.escribir("pedido", 2.0)
+	_es("toca en el 2", Partida.toca_aparcar(), true)
 	Partida.acabar_aparcar(2, 1, true)
 	_es("al recibo", Guardado.leer("apuntes"), [["Golpes al aparcar", -30.0], ["Te lo ha aparcado otro", -30.0]])
 	_es("ya no toca", [Partida.toca_aparcar(), Guardado.leer("pedido_rotas")], [false, 1.0])
 	Guardado.escribir("aparcado", false)
-	Guardado.escribir("pedido", 6.0)
-	_es("en el 6 no toca", Partida.toca_aparcar(), false)
+	Guardado.escribir("pedido", 5.0)
+	_es("en el 5 no toca", Partida.toca_aparcar(), false)
+
+
+## Desde el 2 el jefe siempre manda algo, y al acabar la lista vuelve a empezar.
+func _encargos() -> void:
+	var encargo: GDScript = load("res://scripts/encargo.gd")
+	Guardado.escribir("moto_presentada", true)
+	_es("sin nada que decir", range(2, 45).filter(func(n: int) -> bool: return encargo.lineas(n).is_empty()), [])
+	_es("en el 1, nada", encargo.lineas(1), [])
+	_es("en la segunda vuelta dice otra cosa", encargo.lineas(2) == encargo.lineas(_donde("aparcar", 13)), false)
+	Guardado.escribir("pedido", 3.0)
+	_es("toca", encargo.toca(), true)
+	Guardado.escribir("encargo_visto", 3.0)
+	_es("una vez por pedido", encargo.toca(), false)
+	Guardado.escribir("almacen", "pequeno")
+	_es("por su cuenta no hay jefe", range(2, 45).any(func(n: int) -> bool: return not encargo.lineas(n).is_empty()), false)
+
+
+## El pedido en el que sale un juego, desde `desde`.
+func _donde(juego: String, desde: int) -> int:
+	while Vueltas.juego(desde) != juego:
+		desde += 1
+	return desde
+
+
+## `juegos`, de doce en doce: todos, sin repetir, con las neveras seguidas de hielo y curling.
+func _vuelta_bien(lista: Array) -> bool:
+	var suyos := lista.duplicate()
+	var todos: Array = Ajustes.PRIMERA_VUELTA.duplicate()
+	suyos.sort()
+	todos.sort()
+	return suyos == todos and lista.slice(lista.find("neveras"), lista.find("neveras") + 3) == Vueltas.SEGUIDOS
+
+
+func _vueltas() -> void:
+	_es("la primera, en orden", range(1, 13).map(Vueltas.juego), Ajustes.PRIMERA_VUELTA)
+	var mal := 0
+	var distintas := {}
+	for s in 300:
+		Guardado.escribir("juegos_semilla", float(s), false)
+		var antes := "curling"
+		for v in range(1, 6):
+			var lista: Array = range(v * 12 + 1, v * 12 + 13).map(Vueltas.juego)
+			distintas[lista] = true
+			mal += int(not _vuelta_bien(lista) or lista[0] == antes)
+			antes = lista[-1]
+	_es("300 partidas de seis vueltas: ninguno repetido", mal, 0)
+	_es("y en otro orden", distintas.size() > 1000, true)
+	_es("vueltas", [1, 12, 13, 24, 25, 60].map(Vueltas.vuelta), [0, 0, 1, 1, 2, 4])
+	_es("el tope", Vueltas.grado(200), Ajustes.VUELTA_TOPE)
+	Guardado.escribir("pedido", float(_donde("aparcar", 13)))
+	_es("cada vuelta, otro patio", Partida.patio(), Ajustes.PATIOS[1])
+	_es("y paga más", Partida.paga_vuelta(), 1.0 + Ajustes.PAGA_VUELTA)
+	_es("la avería, solo en el 3", range(1, 13).filter(func(n: int) -> bool: return Averia.toca(n, 7) != ""), [3])
+	_es("los piquetes, solo en el 8", range(1, 13).filter(func(n: int) -> bool: return not Pedido.camino(n, 7).desvios.is_empty()), [8])
+
+	# Partidas con los 14 pedidos de antes
+	for caso: Array in [
+			[{"pedido": 2, "fase": "carga"}, ["aparcar", "averia", "muelle", "torre", "moto", "contrarreloj", "cambio", "rivales", "neveras", "helada", "curling"]],
+			[{"pedido": 4, "fase": "descarga", "deuda": 5161}, ["muelle", "aparcar", "averia", "torre", "moto", "contrarreloj", "cambio", "rivales", "neveras", "helada", "curling"]],
+			[{"pedido": 13, "fase": "viaje", "aparcar_jugada": true, "averia_jugada": true, "torre_jugada": true, "moto_jugada": true}, ["helada", "curling"]],
+			[{"pedido": 1, "fase": "viaje"}, Ajustes.PRIMERA_VUELTA]]:
+		_en_disco(JSON.stringify({"version": 4, "actual": 0, "partidas": [caso[0]]}))
+		var n: int = caso[0].pedido
+		_es("de antes, por el %d: sigue con lo que le falta" % n, range(n, Vueltas.ultimo() + 1).map(Vueltas.juego), caso[1])
+		var sigue := Vueltas.ultimo() + 1
+		_es("de antes, por el %d: y después, otra vuelta entera" % n, _vuelta_bien(range(sigue, sigue + 12).map(Vueltas.juego)), true)
+	_en_disco('{"version": 4, "actual": 0, "partidas": [{"pedido": 20, "fase": "carga", "aparcar_jugada": true, "averia_jugada": true, "torre_jugada": true, "moto_jugada": true}]}')
+	_es("si los había jugado todos, la segunda", [Vueltas.vuelta(20), _vuelta_bien(range(20, 32).map(Vueltas.juego))], [1, true])
+	_es("y puede comprar el almacén", Vueltas.ultimo() < 20, true)
+
+
+func _tienda() -> void:
+	Guardado.escribir("pedido", 11.0)
+	_es("dice qué ayuda", Vueltas.consejo(), "Próximo pedido: carretera helada. Te ayudan: dirección, frenos y suspensión")
+	for j: String in Ajustes.JUEGOS:
+		for id: String in Ajustes.JUEGOS[j].ayudan:
+			_es("%s: %s se vende" % [j, id], Producto.uno(id) != null and Producto.uno(id).disponible, true)
+
+
+func _mejoras_camion() -> void:
+	var antes := [Partida.giro_suave(), Partida.frenada_suave(), Partida.paga_mejoras()]
+	Guardado.escribir("dinero", 1000.0)
+	for id: String in ["direccion", "frenos", "suspension"]:
+		_es("se compra " + id, Producto.uno(id).comprar(), true)
+	_es("cuestan", Guardado.leer("dinero"), 150.0)
+	_es("aguanta más y paga más", [Partida.giro_suave() > antes[0], Partida.frenada_suave() > antes[1], Partida.paga_mejoras() > antes[2]], [true, true, true])
 
 
 func _es(que: String, hay: Variant, tiene_que_ser: Variant) -> void:
@@ -188,9 +274,9 @@ func _dinero() -> void:
 
 	_nueva()
 	Guardado.escribir("dinero", 9000.0)
-	Guardado.escribir("pedido", float(Ajustes.ULTIMO_PEDIDO))
+	Guardado.escribir("pedido", float(Vueltas.ultimo()))
 	_es("el almacén no se compra antes del último pedido", Partida.puede_irse(), false)
-	Guardado.escribir("pedido", Ajustes.ULTIMO_PEDIDO + 1.0)
+	Guardado.escribir("pedido", Vueltas.ultimo() + 1.0)
 	_es("después, sí", Partida.puede_irse(), true)
 	Guardado.escribir("deuda", 1.0)
 	_es("con deuda, no", Partida.puede_irse(), false)
@@ -261,7 +347,7 @@ func _pedidos() -> void:
 		_es("pedido %d: con la misma semilla sale igual" % n, Pedido.cruzados(n, 77, cuantos), Pedido.cruzados(n, 77, cuantos))
 		_es("pedido %d: caben sin apilar" % n, cuantos * 2 <= Ajustes.CAMION_COLUMNAS * Ajustes.CAMION_FILAS, true)
 		_es("pedido %d: palets cruzados" % n, Pedido.cruzados(n, 77, cuantos).has(true), n >= Ajustes.PEDIDO_CRUZADOS and not Pedido.de_neveras(n))
-	_es("en el 6 el jefe cambia la entrega", Pedido.cambio(6, 5) != "", true)
+	_es("en el 8 el jefe cambia la entrega", Pedido.cambio(8, 5) != "", true)
 
 
 # --- La carga en la carretera ------------------------------------------------
@@ -357,18 +443,16 @@ func _moto() -> void:
 	var quieto := Motorista.new(pista)
 	quieto.golpes = Ajustes.MOTO_GOLPES
 	_es("a los tres golpes se rompe", quieto.roto(), true)
-	Guardado.escribir("pedido", 7.0)
+	Guardado.escribir("pedido", 6.0)
 	Guardado.escribir("fase", "carga")
 	Guardado.escribir("deuda", 1000.0)
 	Guardado.escribir("dinero", 0.0)
 	Guardado.escribir("suelo_pedido", 6.0)
-	_es("el 7 es la moto", Pedido.especial(7), "moto")
-	_es("el 4 y el 11 siguen con muelle lleno", [Pedido.especial(4), Pedido.especial(11)], ["muelle", "muelle"])
 	var c := Partida.acabar_moto(10.4, 1, 10, false)
 	var total := Ajustes.MOTO_PAGO + 10 * Ajustes.MOTO_EUROS_SEGUNDO + Ajustes.MOTO_EUROS_PAQUETE + 10 * Ajustes.MOTO_EUROS_SALTO
 	_es("cobra la moto", [c.total, Guardado.leer("dinero") + 1000.0 - Guardado.leer("deuda")], [total, total])
-	_es("pasa al 8, en el mismo almacén", [Guardado.leer("pedido"), Guardado.leer("fase"), Guardado.leer("suelo_pedido")], [8.0, "carga", 6.0])
-	Guardado.escribir("pedido", 7.0)
+	_es("pasa al 7, en el mismo almacén", [Guardado.leer("pedido"), Guardado.leer("fase"), Guardado.leer("suelo_pedido")], [7.0, "carga", 6.0])
+	Guardado.escribir("pedido", 6.0)
 	_es("tarde, poco", Partida.acabar_moto(0, 3, 9, true).total, Ajustes.MOTO_TARDE)
 
 
@@ -378,10 +462,6 @@ func _averias() -> void:
 	_es("el mecánico, con dinero", [Guardado.leer("dinero"), Guardado.leer("deuda")], [50.0, 0.0])
 	Partida.pagar_o_deber(150.0)
 	_es("y lo que falta, a la deuda", [Guardado.leer("dinero"), Guardado.leer("deuda")], [0.0, 100.0])
-	_es("nada en los tres primeros", range(1, 4).any(func(p: int) -> bool: return range(200).any(func(s: int) -> bool: return Averia.toca(p, s) != "")), false)
-	_es("siempre en la helada", Averia.toca(13, 7), "frio")
-	var veces := range(400).filter(func(s: int) -> bool: return Averia.toca(5, s) != "").size() / 400.0
-	_es("a veces en las demás", absf(veces - Ajustes.PROB_AVERIA_MOTOR) < 0.08, true)
 	Averia.anotar(5, 9, false)
 	_es("salir no la quita", [Averia.pendiente(5, 9), Averia.hecha(5, 9)], [true, false])
 	Averia.anotar(5, 9, true)

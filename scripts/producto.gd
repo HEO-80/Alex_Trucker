@@ -10,7 +10,7 @@ extends Resource
 ## Solo si ya hace algo en el juego. Si no, sale con candado y "Próximamente".
 @export var disponible := false
 @export var consumible := false  ## Se gasta y se puede comprar más veces
-@export_range(0, 1) var pagina := 0  ## 0: trabajar mejor. 1: crecer
+@export_range(0, 2) var pagina := 0  ## 0: almacén. 1: crecer o más cosas. 2: camión
 ## En qué parte del juego se vende. RETIRADO: no sale en la tienda
 @export_enum("Retirado:-1", "Siempre:0", "Empleado:1", "Por tu cuenta:2") var parte := 0
 @export var pide_sin_deuda := false  ## El almacén: con él se deja al jefe
@@ -79,8 +79,8 @@ func comprado() -> bool:
 func motivo() -> String:
 	if not disponible:
 		return "Próximamente"
-	if pide_sin_deuda and Guardado.leer("pedido") <= Ajustes.ULTIMO_PEDIDO:
-		return "Acaba el pedido %d" % Ajustes.ULTIMO_PEDIDO
+	if pide_sin_deuda and Guardado.leer("pedido") <= Vueltas.ultimo():
+		return "Acaba el pedido %d" % Vueltas.ultimo()
 	if pide_sin_deuda and Guardado.leer("deuda") > 0:
 		return "Paga antes la deuda"
 	if pide_sin_deuda and Guardado.leer("fase") != "carga":
@@ -106,5 +106,7 @@ func comprar() -> bool:
 		Partida.dar_placa(String(id))
 	else:
 		Guardado.leer("compras").append(String(id))
+		if Ajustes.ESTRENOS.has(String(id)):
+			Guardado.leer("estrena").append(String(id))
 	Guardado.guardar()
 	return true

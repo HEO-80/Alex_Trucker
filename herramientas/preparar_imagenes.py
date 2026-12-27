@@ -421,6 +421,24 @@ def moto():
     guardar(sin_costura(reducir(a[130:], 0.8), True), "tierra")
 
 
+def grietas():
+    """Lo que hay en la carretera: tres grietas, dos hoyos y piedras."""
+    hoja = quitar_magenta(abrir("49_grietas_carretera.png.jpeg"))
+    for i, (nombre, ancho) in enumerate((("grieta_larga", 120), ("grieta_ancha", 124), ("grieta_red", 118),
+                                         ("hoyo", 116), ("hoyo_agua", 128), ("piedras", 92))):
+        x, y = i % 3 * 896, i // 3 * 756
+        pieza(hoja, (x, y, x + 896, y + 756), ancho, nombre)
+
+
+def mejoras_camion():
+    """Las tres mejoras de la tienda, el mecánico y su furgoneta."""
+    hoja = quitar_magenta(abrir("50_mejoras_camion.png.jpeg"))
+    for i, (nombre, ancho) in enumerate((("mejora_direccion", 104), ("mejora_frenos", 104), ("mejora_suspension", 30),
+                                         ("cara_mecanico", 85), ("furgoneta_mecanico", 150), ("cara_mecanico_apurado", 85))):
+        x, y = i % 3 * 896, i // 3 * 756
+        pieza(hoja, (x, y, x + 896, y + 756), ancho, nombre)
+
+
 def sin_ruedas(im, nombre):
     """Quita las ruedas dibujadas, menos lo que tapan los guardabarros. De la de delante
     sale la que gira: su mitad de abajo, que está limpia, dos veces."""
@@ -746,6 +764,8 @@ if __name__ == "__main__":
     hielo()
     tuberias()
     moto()
+    grietas()
+    mejoras_camion()
     patio()
     almacen_pequeno()
     vehiculos()

@@ -3,7 +3,7 @@ extends Button
 ## Una tarjeta con foto, nombre, una frase y un renglón al pie. La usan la tienda y la
 ## pantalla de elegir cajas.
 
-const TAM := Vector2(302, 270)
+const TAM := Vector2(302, 254)
 
 var _foto := TextureRect.new()
 var _candado: TextureRect
@@ -27,15 +27,15 @@ func _init() -> void:
 	_foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_foto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_foto)
-	_foto.position = Vector2(38, 34)
-	_foto.size = Vector2(104, 106)
+	_foto.position = Vector2(38, 30)
+	_foto.size = Vector2(104, 98)
 	_candado = Ui.imagen("icono_candado", Vector2(72, 72))
 	add_child(_candado)
-	_candado.position = Vector2(54, 50)
-	_nombre = _renglon(19, Color.WHITE, Rect2(138, 32, 132, 74))
-	_precio = _renglon(25, Ui.AMARILLO, Rect2(142, 104, 126, 38))
-	_frase = _renglon(18, Color.WHITE, Rect2(20, 152, 262, 70))
-	_pie = _renglon(20, Ui.VERDE, Rect2(22, 220, 258, 32))
+	_candado.position = Vector2(54, 42)
+	_nombre = _renglon(19, Color.WHITE, Rect2(138, 26, 132, 70))
+	_precio = _renglon(25, Ui.AMARILLO, Rect2(142, 94, 126, 38))
+	_frase = _renglon(18, Color.WHITE, Rect2(20, 138, 262, 68))
+	_pie = _renglon(20, Ui.VERDE, Rect2(22, 206, 258, 32))
 
 
 func _renglon(tam: int, color: Color, r: Rect2) -> Label:
@@ -61,6 +61,20 @@ func poner(foto: Texture2D, nombre: String, precio: String, frase: String, pie: 
 	_pie.add_theme_color_override("font_color", color)
 
 
+## Un borde amarillo: ayuda en el pedido que viene.
+func resaltar() -> void:
+	var borde := Panel.new()
+	var e := StyleBoxFlat.new()
+	e.draw_center = false
+	e.border_color = Ui.AMARILLO
+	e.set_border_width_all(6)
+	e.set_corner_radius_all(12)
+	borde.add_theme_stylebox_override("panel", e)
+	borde.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(borde)
+	borde.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
 ## Coloca las fichas centradas, de cuatro en cuatro.
 static func repartir(fichas: Array, y: float) -> void:
 	for i in fichas.size():
@@ -71,5 +85,5 @@ static func repartir(fichas: Array, y: float) -> void:
 		f.set_anchors_preset(Control.PRESET_CENTER_TOP)
 		f.offset_left = (i % 4 - en_fila / 2.0) * (TAM.x + 8) + 4
 		f.offset_right = f.offset_left + TAM.x
-		f.offset_top = y + fila * (TAM.y + 6)
+		f.offset_top = y + fila * (TAM.y + 4)
 		f.offset_bottom = f.offset_top + TAM.y

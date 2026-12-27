@@ -27,6 +27,7 @@ var volante := 0.0  ## -1 izquierda, 1 derecha
 var marcha := 0
 var maniobras := 0  ## Cambios de marcha
 var golpes := 0
+var rapidez := 1.0  ## Del volante, con la dirección mejorada
 var pasa: Array[String] = []  ## Lo de este paso: "golpe" o "cono"
 
 var _quiere := 0.0  # px seguidos en la otra marcha
@@ -101,7 +102,7 @@ static func rodar(p: Vector2, a: float, giro: float, d: float) -> Array:
 ## `pedal`: 1 adelante, -1 atrás. `giro`: a dónde se lleva el volante.
 func mover(pedal: int, giro: float, delta: float) -> void:
 	pasa.clear()
-	volante = move_toward(volante, giro, Ajustes.APARCAR_VOLANTE * delta)
+	volante = move_toward(volante, giro, Ajustes.APARCAR_VOLANTE * rapidez * delta)
 	if pedal == 0:
 		v = move_toward(v, 0, Ajustes.APARCAR_FRENADA * 0.6 * delta)
 	elif v * pedal < 0:

@@ -183,7 +183,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if estado == APUNTA:
 		_reloj += delta
-		fuerza = pingpong(_reloj / Ajustes.CURLING_BARRA, 1.0)
+		fuerza = pingpong(_reloj / Ajustes.CURLING_BARRA[Vueltas.grado(int(Guardado.leer("pedido")))], 1.0)
 		var gira := Input.get_axis("izquierda", "derecha") + float(_botones.derecha.pulsado) - float(_botones.izquierda.pulsado)
 		angulo = clampf(angulo + gira * 0.7 * delta, -Ajustes.CURLING_APUNTAR, Ajustes.CURLING_APUNTAR)
 	elif estado == CORRE:
@@ -272,7 +272,7 @@ func _acabar() -> void:
 	_btn_pausa.visible = false
 	var total := puntos()
 	var rotas := _rotas.count(true)
-	Partida.apuntar("Curling: %d puntos" % total, roundf(total * Ajustes.CURLING_EUROS))
+	Partida.apuntar("Curling: %d puntos" % total, roundf(total * Ajustes.CURLING_EUROS * Partida.paga_vuelta()))
 	_celebrar(total)
 	await get_tree().create_timer(3.2).timeout
 	var parte := await _cobro.broncas(0)

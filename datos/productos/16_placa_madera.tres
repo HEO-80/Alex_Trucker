@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"placa_madera"
 nombre = "Tabla"
-descripcion = "Tapa un hueco o un bache. El toro la parte."
+descripcion = "Al cargar, tapa un hueco o un bache. El toro la parte."
 precio = 15
 foto = ExtResource("2")
 disponible = true

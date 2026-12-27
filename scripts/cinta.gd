@@ -64,7 +64,7 @@ func tic(delta: float) -> void:
 		_caer(hay[0])
 	elif not hay.is_empty() and hay[-1].position.x < ENTRA + HUECO:
 		return
-	_falta = Ajustes.SEGUNDOS_NEVERA_TORO if _nivel.con_toro else Ajustes.SEGUNDOS_NEVERA
+	_falta = (Ajustes.SEGUNDOS_NEVERA_TORO if _nivel.con_toro else Ajustes.SEGUNDOS_NEVERA) * Ajustes.NEVERAS_PRISA[Vueltas.grado(_nivel.pedido)]
 	por_llegar -= 1
 	_nivel._poner_palet(Pedido.tipo("nevera"), Vector2(ENTRA, Y))
 	_nivel.palets[-1].set_meta("cinta", true)

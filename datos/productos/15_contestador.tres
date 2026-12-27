@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"contestador"
 nombre = "Contestador"
-descripcion = "Si no lo coges, lees el mensaje."
+descripcion = "En los viajes, lees las llamadas que no coges."
 precio = 350
 foto = ExtResource("2")
 disponible = true

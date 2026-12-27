@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"herramientas"
 nombre = "Herramientas"
-descripcion = "Arregla el suelo con cemento: 30 € cada vez."
+descripcion = "En las averías, 12 s más. Y arreglas el suelo por 30 €."
 precio = 250
 foto = ExtResource("2")
 disponible = true

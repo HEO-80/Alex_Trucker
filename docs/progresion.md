@@ -13,13 +13,14 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Introducción, primer trayecto y accidente | Hecho |
 | Parte 1: ciclo de pedidos | Hecho |
 | Parte 1: tienda | Hecho. Comprar compensa |
-| Parte 1: 14 pedidos, cada uno con algo suyo | Hecho |
+| Vueltas de 12 pedidos: ningún minijuego se repite hasta que han salido todos | Hecho |
 | Llamadas, cambios de entrega, excusas y policía | Hecho |
 | Novia, amigos y ánimo de Alex | Hecho |
 | Reto de La Torre | Hecho |
 | La avería, puzle de tubos | Hecho |
 | El paquete urgente, en moto | Hecho |
 | Marcha atrás, aparcar en el muelle | Hecho |
+| Mejoras del camión en la tienda | Hecho |
 | Versión web | Hecho. Falta probarla en un móvil de verdad |
 | Versión Android | A medias: APK de pruebas sin instalar. Falta la clave de firma |
 | Méritos y barra de meta | Hecho |
@@ -55,31 +56,34 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 
 # Parte 1: empleado
 
-Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén pequeño, en 14 pedidos. Aquí no hay almacenes propios, estanterías, baterías ni ayudante.
+Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén pequeño, en 12 pedidos. Aquí no hay almacenes propios, estanterías, baterías ni ayudante.
 
-## Los 14 pedidos
+## Las vueltas de 12 pedidos
 
-**Hecho.** Cada uno tiene algo suyo. Se cambia en `ESPECIALES`, en `scripts/ajustes.gd`.
+**Hecho.** Cada pedido trae un minijuego y **ninguno se repite hasta que han salido todos**. Se carga y se conduce igual que siempre, salvo en el de la moto, que sustituye a la carga y al viaje. El reparto está en `scripts/vueltas.gd` y los valores, en `scripts/ajustes.gd`.
 
-| Pedido | Qué tiene |
+| Pedido | Primera vuelta |
 |---|---|
-| 1 | El básico: placas, cargar y viajar |
-| 2 | Se explican los flejes. Aparcar marcha atrás |
-| 3 | Primera llamada y primeros palets cruzados |
+| 1 | Introducción, primer trayecto y traspaleta |
+| 2 | Marcha atrás |
+| 3 | La avería. Primera llamada y primeros palets cruzados |
 | 4 | Muelle lleno |
-| 5 | Aparcar marcha atrás. Al acabar, reto de La Torre |
-| 6 | El jefe cambia la entrega |
-| 7 | El paquete urgente: contrarreloj en moto |
-| 8 | Contrarreloj. La policía da el alto: si se para, no se llega a tiempo. Mientras persigue, no hay tráfico |
-| 9 | Camiones de la competencia que cierran el paso |
-| 10 | Al acabar, reto de La Torre |
-| 11 | Muelle lleno con el toro. Si no se tiene, lo presta el jefe |
-| 12 | Neveras por una cinta. Si se llena, la primera se cae |
-| 13 | Carretera helada: derrapes, placas de hielo, nieve y camiones aparcados |
-| 14 | Neveras, tramo helado corto y curling. Al acabar se puede comprar el almacén |
+| 5 | La Torre |
+| 6 | El paquete urgente, en moto |
+| 7 | Contrarreloj con la policía: si se para, no se llega a tiempo. Mientras persigue, no hay tráfico |
+| 8 | Piquete y el jefe cambia la entrega |
+| 9 | Camiones de la competencia |
+| 10 | Neveras por la cinta. Si se llena, la primera se cae |
+| 11 | Carretera helada: derrapes, placas de hielo, nieve y camiones aparcados |
+| 12 | Curling y despedida del jefe |
 
-- **Después del 14:** pedidos sueltos, sin fin, y el reto. Si no llega el dinero para el almacén, se sigue con ellos hasta poder.
-- **Curling:** se apunta, se elige la fuerza y se lanza cada nevera por el hielo hacia tres dianas de 20, 30 y 50 puntos. Cada punto es 1 €. Nunca se pierde.
+- **Segunda vuelta y siguientes:** salen todos otra vez, en otro orden, con el jefe o por su cuenta. La primera de una vuelta nunca es la última de la anterior. Neveras, hielo y curling van seguidos. El pedido 1 se repite como un pedido normal con más palets y carretera más larga.
+- **Más difícil en cada vuelta**, hasta la cuarta, que es el tope: menos sitio al aparcar, más tubos, más palets en el muelle, menos tiempo en la moto y en la torre, más piquetes, más competencia, neveras más rápidas, más hielo y más golpes a la carga.
+- **Paga más:** un 15 % por vuelta, hasta el 45 %.
+- **Llamadas y animales** salen en cualquier viaje. No cuentan como minijuego.
+- **El jefe avisa** al volver al almacén de qué pasa hoy, desde el pedido 2. Frases en `datos/encargos.json`. Por su cuenta no avisa.
+- **Partidas de antes:** siguen con los minijuegos que les falten y luego empiezan otra vuelta.
+- **Curling:** se apunta, se elige la fuerza y se lanza cada nevera hacia tres dianas de 20, 30 y 50 puntos. Cada punto es 1 €. Nunca se pierde.
 - **Neveras:** no se precintan. Con la traspaleta son 6 y con el toro, 10, apiladas.
 
 ## El pedido
@@ -100,7 +104,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Suelo:** baches y huecos. El suelo es del almacén: sigue igual entre descargar y volver a cargar.
 - **Placas:** se empieza con 2 tablas y 1 de metal. **Se gastan al ponerlas:** no se recogen. Se compran más, o el jefe regala una tabla cada 2 pedidos. La madera se rompe si pasa el toro.
 - **Film:** zona a la izquierda, con candado hasta comprar el primer rollo.
-- **Muelle lleno:** en los pedidos 4, 7 y 11, y cada tres en los sueltos mientras se trabaja para el jefe, hay más camiones abiertos: uno que vaciar y uno que llenar, dos y uno, uno y dos. En cada rampa pone cuántos palets hay que sacar o meter. Vale cualquier palet y se puede dejar en cualquier sitio del suelo. El del centro es siempre el de Alex y el único que conduce. Paga 12 € por cada palet de los otros. El tiempo es más largo, pero la rapidez sigue contando solo en el viaje.
+- **Muelle lleno:** una vez por vuelta hay más camiones abiertos: uno que vaciar y uno que llenar, dos y uno, uno y dos. En cada rampa pone cuántos palets hay que sacar o meter. Vale cualquier palet y se puede dejar en cualquier sitio del suelo. El del centro es siempre el de Alex y el único que conduce. Paga 12 € por cada palet de los otros. El tiempo es más largo, pero la rapidez sigue contando solo en el viaje.
 - **Explicaciones:** cuatro carteles la primera vez. Se pueden saltar y volver a ver.
 
 ## Los palets
@@ -138,10 +142,13 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 **Hecho:**
 
 - Carretera por piezas en cualquier dirección, con tráfico, adelantamientos y baches.
+- En la calzada hay hoyos, hoyos con agua, que además frenan, y piedras. Despacio no pasa nada. Las grietas son decorado.
+- **Medidor del camión**, detrás de él: GIRO marca cuánto tira la carga hacia un lado y enciende hasta donde llegaría girando a tope a esa velocidad. FRENO se llena al frenar. En rojo, se rompen cajas.
+- El camión se maneja mal a propósito. Responde mejor con dirección, frenos y suspensión.
 - Frenazos, baches, golpes y curvas rápidas rompen cajas, sobre todo en los palets sueltos.
 - Se cruzan personas y animales: en el pueblo, niños, abuelas, perros gatos y gallinas; en el campo, vacas, ovejas, jabalíes y alces. En la carretera helada, solo alces.
 - **A personas y animales nunca se les atropella:** se apartan, y el frenazo mueve la carga.
-- Piquetes que cortan la carretera y obligan a buscar otro camino: uno desde el pedido 2 y dos desde el 7. Con nieve no hay.
+- Piquetes que cortan la carretera y obligan a buscar otro camino, solo en su pedido de cada vuelta: uno, dos o tres.
 - Un golpe cuesta 50 € y suele romper una caja. De frente y rápido, fuera de tu carril, es accidente grave.
 - Al llegar se abren las puertas y se ve cada palet.
 
@@ -153,7 +160,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 **Hecho.** Desde el pedido 3, una por viaje, o dos en los largos. Quién llama, frases, respuestas y efectos están en `datos/llamadas.json`, para añadir más sin tocar código. Cualquier pedido se puede acabar sin coger ninguna.
 
-- **Cuándo suena:** con la carretera despejada, sin tráfico cerca ni cruces. Si el jefe tiene que cambiar la entrega y no se despeja, llama igual al cabo de un rato. No suena en los pedidos 8, 13 y 14.
+- **Cuándo suena:** con la carretera despejada, sin tráfico cerca ni cruces. Si el jefe tiene que cambiar la entrega y no se despeja, llama igual al cabo de un rato. No suena en la contrarreloj, en la helada ni en el curling.
 - **Móvil viejo:** pone "Llamada entrante", llame quien llame. El bueno enseña nombre y cara.
 - **Hablando con el móvil en la mano** se conduce peor y la policía puede verlo. Con manos libres, no.
 
@@ -165,7 +172,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | Vecina | La gotera: 40 € ahora u 80 al cobrar |
 | Vendedores | A veces la oferta es de verdad: 20 % de descuento o flejes a mitad de precio, hasta el siguiente pedido |
 
-**Cambios de entrega**, siempre en el pedido 6 y a veces en los sueltos. Si se coge al jefe, el destino nuevo se marca. Si no, se pierde tiempo y dinero:
+**Cambios de entrega**, una vez por vuelta, en su pedido. Si se coge al jefe, el destino nuevo se marca. Si no, se pierde tiempo y dinero:
 
 - **Obras:** la carga se deja en el almacén de al lado.
 - **Volver más tarde:** se espera en un aparcamiento sin gastar tiempo.
@@ -190,7 +197,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 ## El reto de La Torre
 
-**Hecho.** Se ofrece tras cada 5 pedidos y se puede decir que no. Después queda en el menú, para el récord y sin dinero.
+**Hecho.** Se ofrece una vez por vuelta, al empezar su pedido, y se puede decir que no. Después queda en el menú, para el récord y sin dinero.
 
 1. **Apilar:** se sueltan cajas sobre un palet, tan centradas como se pueda. Sin límite. Desde la tercera, uno se planta cuando quiere.
 2. **Llevarla** de A a B en 60 segundos, sin que se caiga. Con el toro hay además un paso estrecho.
@@ -201,30 +208,25 @@ Solo cuentan las cajas que llegan. El premio es su número al cuadrado, en euros
 
 Un puzle de tubos. Se descubren las tapas, se cambian piezas de sitio (no se giran) y el líquido tiene que ir de la válvula al manómetro. Si llega a una pieza que no conecta, a una tapada o a un borde, se derrama.
 
-| Avería | Cuándo | Líquido |
-|---|---|---|
-| Hidráulico | Con el toro, al cargar: 1 de cada 4 pedidos | Aceite |
-| Motor | En el viaje: 3 de cada 10 pedidos | Verde |
-| Frío | Siempre, una vez, en la carretera helada del 13 | Azul |
+Una por vuelta: en la primera, la tubería del almacén. Después se turnan la tubería, el motor del camión, en pleno viaje, y el hidráulico del toro, si se tiene. La del frío solo está en PRUEBAS y en RETOS.
 
-- Como mucho una por pedido y desde el 4. No sale en el contrarreloj del 8, en el 14 ni por su cuenta.
 - Avisa antes con ruido o humo. El tiempo del pedido se para. Salir al menú no la quita.
 - Arreglarla da 1 mérito. Soltar el líquido antes de tiempo da además 25 € al cobrar.
-- El mecánico cuesta 150 €. Lo que no se pueda pagar se suma a la deuda.
+- El mecánico cuesta 150 €. Lo que no se pueda pagar se suma a la deuda. En la carretera llega en su furgoneta y aparca detrás.
 - Con las herramientas, el líquido tarda 12 s más en salir.
 - Los tubos amarillos corren el doble y los azules, la mitad. Las barreras no se mueven.
 
-| Dificultad | Tablero | Desde el pedido | El líquido sale a los |
+| Dificultad | Tablero | Vuelta | El líquido sale a los |
 |---|---|---|---|
-| Fácil | 4x4 | 4, y siempre la primera vez | 28 s |
-| Media | 5x5, con barreras | 8 | 38 s |
-| Difícil | 6x6, con barreras y tubos rápidos | 11 | 50 s |
+| Fácil | 4x4 | 1 | 28 s |
+| Media | 5x5, con barreras | 2 | 38 s |
+| Difícil | 6x6, con barreras y tubos rápidos | 3 y siguientes | 50 s |
 
 ## El paquete urgente
 
-Pedido 7. El jefe manda a Alex en moto por el campo con un paquete. No hay que cargar ni descargar.
+El jefe manda a Alex en moto por el campo con un paquete. No hay que cargar ni descargar.
 
-- 90 segundos. Vista de lado, con cuestas, rampas, troncos, rocas, barro y agua. El recorrido es siempre el mismo.
+- 90 segundos en la primera vuelta y hasta 8 menos después. Vista de lado, con cuestas, rampas, troncos, rocas, barro y agua. El recorrido es siempre el mismo.
 - En el aire se inclina la moto. Caer con las dos ruedas da un empujón de velocidad; caer torcido, unos 3 segundos en el suelo.
 - En cuatro sitios hay dos caminos: por la rampa, rápido, se va por arriba. Despacio, por la hondonada. Con el bot, 85 s por abajo y 72 por arriba.
 - El tercero es una montaña: se sube, se salta el barranco de la cima y se baja por la ladera. Por abajo se pasa por delante, entre barro.
@@ -236,14 +238,14 @@ Pedido 7. El jefe manda a Alex en moto por el campo con un paquete. No hay que c
 
 ## Marcha atrás
 
-Al llegar al destino en los pedidos 2, 5, 8 y 11 hay que meter el camión de culo en el muelle. En los demás se aparca solo.
+Una vez por vuelta, al llegar al destino, hay que meter el camión de culo en el muelle. En los demás se aparca solo.
 
-| Pedido | Patio | Ayuda de líneas | Maniobras del bot |
+| Vuelta | Patio | Ayuda de líneas | Maniobras del bot |
 |---|---|---|---|
-| 2 | Vacío | Sí | 1 |
-| 5 | Camiones a los lados y conos | Sí | 1 |
-| 8 | Coche azul y palets en medio | No | 1 |
-| 11 | Plaza justa con barreras, y el jefe mirando | No | 3 |
+| 1 | Vacío | Sí | 1 |
+| 2 | Camiones a los lados y conos | Sí | 1 |
+| 3 | Coche azul y palets en medio | No | 1 |
+| 4 | Plaza justa con barreras, y el jefe mirando | No | 3 |
 
 - Una maniobra es un cambio de marcha. Entrar y dar marcha atrás una vez es aparcar a la primera.
 - Marcha atrás pita, más deprisa cuanto más cerca hay algo. El obrero solo dice lo que es verdad.
@@ -270,11 +272,11 @@ Botón RETOS del menú. Cada uno sale cuando ya se ha jugado una vez. Cuentan pa
 | Para ti | 122 |
 | Deuda pendiente | 4.877 |
 
-Cada palet paga 42 € en el primer pedido y 3 € más en cada uno, hasta 120 €.
+Cada palet paga 42 € en el primer pedido y 6 € más en cada uno, hasta 120 €.
 
 ## La tienda
 
-**Hecho.** Cada ficha dice para qué sirve, si se puede comprar y, si no, por qué. Siempre pide confirmar. Casi todo lo comprado hace que cada pedido pague más; las cajas, solo si se usan.
+**Hecho.** Cada ficha dice para qué sirve, si se puede comprar y, si no, por qué. Siempre pide confirmar. Arriba sale el próximo pedido y qué ayuda en él, y esos productos llevan el borde amarillo. Al estrenar una mejora del camión, el viaje empieza con un aviso. Casi todo lo comprado hace que cada pedido pague más; las cajas, solo si se usan.
 
 | Producto | Precio | Qué hace | Paga más |
 |---|---|---|---|
@@ -292,7 +294,24 @@ Cada palet paga 42 € en el primer pedido y 3 € más en cada uno, hasta 120 �
 | Plástico | 450 € | Solo se rompe con golpes fuertes | 16 % |
 | Toro | 600 € | Apila: más palets por pedido | Más palets |
 | Metálica | 800 € | No se rompe, pero pesa | 25 % |
-| Almacén pequeño | 3.000 € | Fin de la parte 1. Pide el pedido 14 hecho y la deuda pagada |  |
+| Dirección | 250 € | El camión gira un 30 % más rápido y la carga lo aguanta | 5 % |
+| Frenos | 250 € | Frena en una cuarta parte menos de sitio | 5 % |
+| Suspensión | 350 € | Hoyos y curvas rompen menos | 7 % |
+| Almacén pequeño | 3.000 € | Fin de la parte 1. Pide el pedido 12 hecho y la deuda pagada |  |
+
+**Con y sin la mejora**, medido en el juego:
+
+| Mejora | Dónde se nota | Sin | Con |
+|---|---|---|---|
+| Dirección | Girar 90 grados | 1,02 s | 0,80 s |
+|  | Girar 90 grados en el hielo | 1,23 s | 0,92 s |
+|  | Aparcar en el patio más difícil | 32,3 s | 30,0 s |
+| Frenos | Frenar del todo, a 300 | 125 px | 91 px |
+|  | Frenar en el hielo | 227 px | 162 px |
+| Suspensión | Cajas rotas, vuelta 3, todo precintado | 9 | 5 |
+| Flejes | Cajas rotas, vuelta 1, yendo rápido | 12 | 0 |
+| Herramientas | Antes de que salga el líquido, fácil | 28 s | 40 s |
+| Toro | Muelle lleno, tiempo que sobra | 71 s | 156 s |
 
 Camión y muelle no se venden: el camión lo regala el jefe y cada almacén trae sus puertas.
 

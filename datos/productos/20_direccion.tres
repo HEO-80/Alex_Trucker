@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Producto" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/producto.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/mejora_direccion.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"direccion"
+nombre = "Dirección"
+descripcion = "Gira antes al aparcar, con la competencia y en el hielo."
+precio = 250
+foto = ExtResource("2")
+disponible = true
+de_serie = false
+consumible = false
+pagina = 2

@@ -230,6 +230,12 @@ No text, no logos, no shadows on the background, solid flat bright green backgro
 Detailed 16-bit pixel art game background, dark outlines, soft cel shading, same art style as the reference image, high top-down three-quarter camera angle. Straight horizontal two way road crossing the whole image from left to right, with four lanes: two upper lanes and two lower lanes, divided by a yellow line in the middle, white dashed lines between lanes, gravel shoulders. Above the road: grass, bushes and a fence. Below the road: grass and small stones. The road is perfectly horizontal and its edges are at the same height on the left and right sides of the image, so it can repeat seamlessly. No vehicles, no people, no animals, no text, no signs.
 ```
 
+### 49_grietas_carretera.png (horizontal, 16:9)
+
+```
+Sprite sheet, detailed 16-bit pixel art, dark outlines, soft cel shading, same art style as the reference image, seen from directly above. Four separate road damages on dark grey asphalt colour, in one row with wide gaps: 1) long thin crack; 2) branching crack; 3) wide crack with small loose stones; 4) sunken patch of cracked asphalt. Only the damage, no road around it. No text, no shadows on the background, solid flat magenta background.
+```
+
 ## Solo si quieres repetir las fichas
 
 Úsalas con la ficha actual como referencia de personaje. El fondo verde facilita recortarlas.
@@ -249,3 +255,7 @@ Character sheet, detailed 16-bit pixel art, dark outlines, soft cel shading. 64 
 ## Lo que hace Claude Code, no Leonardo
 
 Marcadores y botones de la pantalla 1, textos del suelo y medidor de equilibrio. Si hace falta otro botón de menú, escribe el texto sobre el botón vacío.
+
+## 50_mejoras_camion.png
+
+Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo que los productos de la tienda. Fondo magenta liso (#FF00FF). Una fila de 3 objetos separados, vistos en tres cuartos, sin texto: volante negro de camión con su columna de dirección; disco de freno metálico con pinza roja; amortiguador de camión con muelle azul.

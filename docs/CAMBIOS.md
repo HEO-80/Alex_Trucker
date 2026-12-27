@@ -4,6 +4,16 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 27-12-2026, falta que Héctor lo pruebe
 
+- Medidor de giro y freno en el camión, y hoyos y piedras en la carretera además de baches
+- Vueltas de 12 pedidos: ningún minijuego se repite hasta que han salido todos. Cada vuelta es más difícil y paga más
+- La tienda enseña el próximo pedido y marca lo que ayuda en él. Cada producto dice dónde se nota
+- Aviso al estrenar una mejora del camión
+- El mecánico habla y, en la carretera, llega con su furgoneta
+- Grietas, hoyos con tierra y con agua, y piedras, con sus dibujos
+- El toro ya no lo presta el jefe
+- El jefe avisa de qué pasa en cada pedido
+- Tubería rota en el almacén
+- Tienda: página del camión, con dirección, frenos y suspensión
 - Marcha atrás: meter el camión de culo en el muelle en los pedidos 2, 5, 8 y 11, y como reto con cuatro patios
 - El paquete urgente: el pedido 7 es una contrarreloj en moto, con récord y silueta. Sustituye al muelle lleno de ese pedido
 - En la moto: una montaña que se puede subir para tirarse desde la cima

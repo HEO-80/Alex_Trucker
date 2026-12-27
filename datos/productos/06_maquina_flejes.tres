@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"maquina_flejes"
 nombre = "Máquina de flejes"
-descripcion = "Precinta sola y mucho más rápido."
+descripcion = "Precinta sola: ganas tiempo al cargar y en el muelle lleno."
 precio = 250
 foto = ExtResource("2")
 disponible = true

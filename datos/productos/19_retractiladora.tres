@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"retractiladora"
 nombre = "Retractiladora"
-descripcion = "Envuelve los palets sola. Gasta film."
+descripcion = "Envuelve sola al cargar. Gasta film."
 precio = 300
 foto = ExtResource("2")
 disponible = true

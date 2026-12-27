@@ -48,7 +48,7 @@ var _motor: AudioStreamPlayer
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_reto = reto_de > 0 and not Probar.activa
-	_cual = reto_de if _reto else (Probar.patio() if Probar.patio() else int(Guardado.leer("pedido")))
+	_cual = reto_de if _reto else (Probar.patio() if Probar.patio() else Partida.patio())
 	if not Ajustes.APARCAR.has(_cual):
 		_cual = 2
 	reto_de = 0
@@ -198,6 +198,8 @@ func _montar_interfaz() -> void:
 
 func _empezar() -> void:
 	patio = Patio.new(nivel())
+	if Partida.tiene("direccion") and not _reto:
+		patio.rapidez = Ajustes.DIRECCION_VOLANTE
 	tiempo = 0.0
 	_rotas = 0
 	if not _reto and not Probar.activa:  # lo que ya llevaba si se salió a medias
@@ -381,7 +383,7 @@ func _acabar(otro: bool) -> void:
 	else:
 		await get_tree().create_timer(0.7).timeout
 		var habla := OLE if patio.golpes == 0 and patio.maniobras <= 1 else (TOMBOLA if patio.golpes > Ajustes.APARCAR_BRONCA else [])
-		if habla:
+		if habla and not Partida.propio():
 			var d := Dialogo.new(habla)
 			_interfaz.add_child(d)
 			await d.terminado

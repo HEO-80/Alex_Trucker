@@ -62,6 +62,8 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `46_fondo_campo.png,.jpeg` | Sí | Fondo del paquete urgente. Se repite en espejo |
 | `47_aparcar.png,.jpeg` | Sí | Marcha atrás: camiones, coche, cono, palet, barrera y obreros |
 | `48_patio.png,.jpeg` | Sí | Fondo de marcha atrás |
+| `49_grietas_carretera.png.jpeg` | Sí | Grietas, hoyos y piedras de la carretera |
+| `50_mejoras_camion.png.jpeg` | Sí | Dirección, frenos y suspensión en la tienda, y el mecánico con su furgoneta |
 
 ## Faltan
 

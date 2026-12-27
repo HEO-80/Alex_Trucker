@@ -29,13 +29,14 @@ const DEUDA_INICIAL := 5000
 # --- Dinero (los precios de la tienda están en datos/productos/) ---
 ## Se cobra una vez por pedido, al entregarlo
 const EUROS_PALET := 42.0  ## Por cada palet entregado, en el primer pedido
-const EUROS_PALET_PASO := 3.0  ## Lo que sube en cada pedido
+const EUROS_PALET_PASO := 6.0  ## Lo que sube en cada pedido
 const EUROS_PALET_MAX := 120.0
 ## Lo que suma cada compra a lo que se paga por los palets, en todos los pedidos. De las
 ## cajas cuenta solo la que se usa
 const MEJORAS := {
 	"carton_reforzado": 0.08, "plastico": 0.16, "metalica": 0.25,
 	"maquina_flejes": 0.08, "herramientas": 0.05, "retractiladora": 0.08,
+	"direccion": 0.05, "frenos": 0.05, "suspension": 0.07,
 	"movil_bueno": 0.04, "contestador": 0.04, "manos_libres": 0.06,
 }
 const EUROS_ARREGLO := 30.0  ## Por cada bache o hueco arreglado con las herramientas
@@ -94,25 +95,37 @@ const SEGUNDOS_CEMENTO := 3.0  ## Arreglar un bache o un hueco, con el botón pu
 ## la inestabilidad del palet, así las torres sufren más.
 const PRECINTADO_AGUANTA := 0.1  ## Lo que le llega a uno precintado
 const PEDIDO_CRUZADOS := 3  ## Desde este pedido, algún palet viene cruzado
-const CRUZADOS := 0.2  ## Parte de los palets que vienen así. Siempre hay uno por lo menos
 const CASILLAS_CRUZADO := Vector2i(2, 2)  ## Lo que ocupa en el camión. Recto, 2x1
 const CRUZADO_MENEO := 1.6  ## Lo que se mueve de más en el viaje
 const SUELTO_APILADO := 1.5  ## Suelto, con otro palet encima o debajo
 const FRENADA_SUAVE := 120.0  ## Px/s que se pueden perder de un frenazo sin que se mueva nada
 const DANO_FRENAZO := 0.6  ## Por perder de golpe toda la velocidad
-const VELOCIDAD_CURVA := 200.0  ## Más despacio, girar no mueve la carga. Son 64 km/h
-const DANO_CURVA := 0.25  ## Por radián girado a velocidad máxima. Una curva son 1,6
+const GIRO_SUAVE := 250.0  ## Lo que puede tirar la carga hacia un lado sin moverse: velocidad por radianes/s
+const DANO_CURVA := 0.39  ## Por segundo y por cada 100 que se pase
 const DANO_BACHE := 0.3  ## Al pasarlo a velocidad máxima
 const VELOCIDAD_BACHE_CARRETERA := 150.0  ## Más despacio no pasa nada
+## Lo que hay en la carretera: imagen, cuánto daña comparado con un bache, aviso y por cuánto frena
+const BACHES := [["hoyo", 1.2, "¡HOYO!", 1.0], ["hoyo_agua", 1.0, "¡HOYO CON AGUA!", 0.6], ["piedras", 1.1, "¡PIEDRAS!", 1.0]]
+const GRIETAS := ["grieta_larga", "grieta_ancha", "grieta_red"]  ## Solo decorado
+const HUECO_GRIETAS := 750.0  ## Px entre grietas
 const DANO_GOLPE := 0.5  ## Por cada 100 px/s del choque, además de la caja segura
+# Mejoras del camión, de la tienda. Multiplican lo de siempre
+const DIRECCION_GIRO := 1.3  ## Gira más deprisa, y la carga aguanta ese giro
+## Lo que se dice al empezar el viaje siguiente a comprarlas
+const ESTRENOS := {"direccion": "DIRECCIÓN NUEVA: EL CAMIÓN GIRA ANTES", "frenos": "FRENOS NUEVOS: EL CAMIÓN PARA ANTES", "suspension": "SUSPENSIÓN NUEVA: LOS HOYOS ROMPEN MENOS"}
+const DIRECCION_VOLANTE := 1.4  ## Marcha atrás, el volante
+const FRENOS_FRENADA := 1.4
+const POLICIA_FRENAZO: Array[float] = [0.6, 1.7]  ## Segundos que se pasa de largo la patrulla si se frena en seco: sin y con frenos nuevos
+const DIRECCION_AGARRE := 1.6  ## Derrapa menos en el hielo
+const FRENOS_AGUANTA := 1.5  ## Lo que se puede frenar de golpe sin que se mueva la carga
+const SUSPENSION_BACHE := 0.6  ## Lo que le llega de un hoyo
+const SUSPENSION_CURVA := 1.25  ## Lo que aguanta de más en las curvas
 const SUSPENSION_NUEVA := 0.7  ## Lo que le llega a la carga con el camión nuevo
 const VELOCIDAD_SUSTO := 90.0  ## Más despacio, el que cruza se aparta y no pasa nada
 const DANO_SUSTO := 0.35  ## El frenazo que da Alex si se echa encima de alguien que cruza
 const SUSTO_FRENA := 0.3  ## Fracción de velocidad con la que se queda
 const HUECO_CRUCES := 2300.0  ## Px entre personas o animales que cruzan, al principio
 const HUECO_CRUCES_MIN := 1300.0
-const PEDIDO_PIQUETES := 2  ## Desde este pedido hay una carretera cortada
-const PEDIDO_DOS_PIQUETES := 7
 const SEGUNDOS_PIQUETE := 6.0  ## Más, por cada una, para buscar otro camino
 const HUECO_BACHES := 1500.0  ## Px entre baches de la carretera, al principio
 const HUECO_BACHES_MIN := 800.0
@@ -139,7 +152,6 @@ const CORAZONES := 3  ## Los de la novia
 const AMIGO_AGUANTA := 3  ## Veces seguidas sin cogerle antes de que deje de llamar
 
 # --- El jefe cambia la entrega ---
-const PROB_CAMBIO := 0.45  ## En cuántos pedidos sueltos pasa
 const SEGUNDOS_OTRA_LLAMADA := 6.0  ## Lo que tarda en llamar por segunda vez
 const PLANTON_EUROS := 60.0  ## Por no coger al jefe, al cobrar
 const PLANTON_MERITOS := 2
@@ -178,16 +190,43 @@ const MENEO_CONTENTO := 0.9
 const MENEO_TRISTE := 1.12
 const PEDIDOS_TRISTE := 2  ## Los que dura
 
-# --- La parte 1: lo que tiene cada pedido, además de lo de antes ---
-const ESPECIALES := {4: "muelle", 6: "cambio", 7: "moto", 8: "contrarreloj", 9: "rivales", 11: "muelle",
-	12: "neveras", 13: "helada", 14: "curling"}
-const ULTIMO_PEDIDO := 14  ## Al acabarlo se puede comprar el almacén. Después, pedidos sueltos
-const PEDIDO_TORO_PRESTADO := 11  ## Este se hace con el toro, aunque no se haya comprado
+# --- Las vueltas: ningún minijuego se repite hasta que han salido todos (vueltas.gd) ---
+const PRIMERA_VUELTA: Array[String] = ["almacen", "aparcar", "averia", "muelle", "torre", "moto", "contrarreloj", "cambio", "rivales",
+	"neveras", "helada", "curling"]
+## Cómo se llama cada uno en la tienda y los productos que se notan en él
+const JUEGOS := {
+	"almacen": {"nombre": "carga normal", "ayudan": ["toro", "maquina_flejes", "suspension"]},
+	"aparcar": {"nombre": "aparcar marcha atrás", "ayudan": ["direccion"]},
+	"averia": {"nombre": "una avería", "ayudan": ["herramientas"]},
+	"muelle": {"nombre": "muelle lleno", "ayudan": ["toro", "maquina_flejes"]},
+	"torre": {"nombre": "el reto de la torre", "ayudan": ["toro"]},
+	"moto": {"nombre": "un paquete urgente en moto", "ayudan": []},
+	"contrarreloj": {"nombre": "contrarreloj con la policía", "ayudan": ["frenos", "suspension"]},
+	"cambio": {"nombre": "carretera cortada y llamada del jefe", "ayudan": ["manos_libres", "contestador", "suspension"]},
+	"rivales": {"nombre": "camiones de la competencia", "ayudan": ["direccion", "suspension"]},
+	"neveras": {"nombre": "neveras por la cinta", "ayudan": ["toro", "suspension"]},
+	"helada": {"nombre": "carretera helada", "ayudan": ["direccion", "frenos", "suspension"]},
+	"curling": {"nombre": "curling de neveras", "ayudan": ["direccion", "frenos", "suspension"]},
+}
+const VUELTA_TOPE := 3  ## Desde la cuarta vuelta ya no se pone más difícil
+const PAGA_VUELTA := 0.15  ## Lo que paga de más cada vuelta
+## Lo difícil de cada uno en la primera vuelta, la segunda, la tercera y las demás
+const PATIOS: Array[int] = [2, 5, 8, 11]  ## De APARCAR
+const NIVEL_AVERIA: Array[int] = [0, 1, 2, 2]  ## De AVERIAS
+const PIQUETES: Array[int] = [1, 2, 3, 3]
+const MOTO_MENOS: Array[float] = [0.0, 3.0, 6.0, 8.0]  ## Segundos menos para llegar
+const TORRE_MENOS: Array[float] = [0.0, 5.0, 10.0, 14.0]
+const TORRE_CORRE: Array[float] = [1.0, 1.06, 1.12, 1.16]  ## Lo rápida que va la caja
+const HOLGURA_CONTRARRELOJ: Array[float] = [1.7, 1.68, 1.66, 1.64]
+const RIVALES: Array = [[0.25, 0.45, 0.65], [0.2, 0.36, 0.52, 0.68], [0.18, 0.31, 0.44, 0.57, 0.7], [0.18, 0.31, 0.44, 0.57, 0.7]]  ## En qué parte del camino está cada camión
+const NEVERAS_PRISA: Array[float] = [1.0, 0.94, 0.88, 0.84]  ## Por lo que se multiplica lo que tarda en llegar otra
+const HIELO_JUNTAS: Array[float] = [1.0, 0.85, 0.72, 0.62]  ## Y la distancia entre placas y montículos
+const CURLING_BARRA: Array[float] = [1.5, 1.3, 1.15, 1.0]  ## Segundos que tarda la barra en llenarse
+const CRUZADOS_VUELTA: Array[float] = [0.2, 0.35, 0.5, 0.6]  ## Palets cruzados en la carga normal
+const MENEO_VUELTA: Array[float] = [1.0, 1.3, 1.5, 1.7]  ## Lo que sufre la carga en la carretera
 # Contrarreloj
-const HOLGURA_CONTRARRELOJ := 1.7
 const ALTO_POLICIA := 0.35  ## En qué parte del camino da el alto
 # Los camiones de la competencia
-const RIVALES: Array[float] = [0.25, 0.45, 0.65]  ## En qué parte del camino está cada uno
 const RIVAL_VELOCIDAD := 195.0
 const RIVAL_LATERAL := 62.0  ## Px/s a los que se cambia de carril para cerrar el paso
 const RIVAL_CIERRA := 4.0  ## Segundos cerrando y, después, segundos despistado
@@ -211,7 +250,6 @@ const CAMINO_CURLING := 20  ## Casillas del último viaje
 const CURLING_EUROS := 1.0  ## Por punto
 const CURLING_ROCE := 0.2  ## Lo que pierde de velocidad por segundo
 const CURLING_FUERZA := 0.68  ## Velocidad con la barra llena, en largos de nave por segundo
-const CURLING_BARRA := 1.5  ## Segundos que tarda la barra en llenarse
 const CURLING_APUNTAR := 0.5  ## Radianes a cada lado
 
 # --- Pedidos: cada vez más difíciles ---
@@ -229,7 +267,6 @@ const JUNTOS_MENEO := 0.2  ## Lo que se mueve más la carga por cada palet de m�
 const JUNTOS_SUELTO := 0.3  ## Y lo que añade cada uno de ellos que vaya sin flejes ni film
 const JUNTOS_VELOCIDAD := 0.9  ## Lo que queda de velocidad por cada palet de más
 ## Muelle lleno: pedidos con camiones que vaciar y camiones que llenar a la vez
-const MUELLE_LLENO_CADA := 3  ## En los pedidos sueltos, después de la parte 1
 const MUELLE_LLENO_PALETS := 4  ## Los que trae cada camión que hay que vaciar
 const MUELLE_LLENO_PALETS_TORO := 6
 const MUELLE_LLENO_SEGUNDO := 3  ## Los que pide, como mucho, el segundo camión que hay que llenar
@@ -294,9 +331,6 @@ const ARRASTRE_MINIMO := 10.0
 const ARRASTRE_INCLINAR := 60.0
 
 # --- Averías: el puzle de los tubos ---
-const PEDIDO_AVERIAS := 4  ## Desde este pedido
-const PROB_AVERIA_TORO := 0.25  ## En cuántos pedidos con toro falla la horquilla
-const PROB_AVERIA_MOTOR := 0.3  ## En cuántos viajes echa humo el motor
 const AVERIA_TORO_SEGUNDOS := [25.0, 60.0]  ## Entre cuáles de la carga hace el ruido raro
 const AVERIA_VIAJE := [0.3, 0.6]  ## Entre qué partes del camino sale el humo
 const AVERIA_AVISO := 4.0  ## Segundos entre el aviso y la avería
@@ -309,11 +343,11 @@ const TUBO_LENTO := 0.5  ## Y en los azules
 const TUBO_SUELTO := 9.0  ## Cuánto más corre al pulsar "Soltar"
 ## `espera`: segundos hasta que sale. `paso`: los que tarda en llenar un tubo normal.
 ## `camino`: tubos que hacen falta. `cambios`: los que hay que hacer como poco, más o menos.
-## `tapadas`, `rapidos` y `lentos`: de 0 a 1. `desde`: el pedido en el que empieza a salir
+## `tapadas`, `rapidos` y `lentos`: de 0 a 1.
 const AVERIAS: Array[Dictionary] = [
-	{"id": "facil", "nombre": "FÁCIL", "desde": 1, "lado": 4, "camino": [5, 8], "cambios": 4, "tapadas": 0.4, "bloques": 0, "rapidos": 0.0, "lentos": 0.12, "espera": 28.0, "paso": 3.4},
-	{"id": "media", "nombre": "MEDIA", "desde": 8, "lado": 5, "camino": [7, 11], "cambios": 5, "tapadas": 0.45, "bloques": 2, "rapidos": 0.0, "lentos": 0.12, "espera": 38.0, "paso": 3.0},
-	{"id": "dificil", "nombre": "DIFÍCIL", "desde": 11, "lado": 6, "camino": [9, 14], "cambios": 6, "tapadas": 0.45, "bloques": 4, "rapidos": 0.22, "lentos": 0.1, "espera": 50.0, "paso": 2.8},
+	{"id": "facil", "nombre": "FÁCIL", "lado": 4, "camino": [5, 8], "cambios": 4, "tapadas": 0.4, "bloques": 0, "rapidos": 0.0, "lentos": 0.12, "espera": 28.0, "paso": 3.4},
+	{"id": "media", "nombre": "MEDIA", "lado": 5, "camino": [7, 11], "cambios": 5, "tapadas": 0.45, "bloques": 2, "rapidos": 0.0, "lentos": 0.12, "espera": 38.0, "paso": 3.0},
+	{"id": "dificil", "nombre": "DIFÍCIL", "lado": 6, "camino": [9, 14], "cambios": 6, "tapadas": 0.45, "bloques": 4, "rapidos": 0.22, "lentos": 0.1, "espera": 50.0, "paso": 2.8},
 ]
 
 # --- Marcha atrás: aparcar en el muelle ---
@@ -384,6 +418,7 @@ const TORRE_ANCHO := 130.0  ## Px que se aparta la caja a cada lado
 const TORRE_APOYO := 0.6  ## Más fuera que esta parte de su ancho, se pierde
 const TORRE_CLAVADA := 3.0  ## Px que se perdonan: queda recta
 const TORRE_MENEO := 0.4  ## Lo que se mueve la carga vacía
+const TORRE_TORO := 0.8  ## Con el toro se mueve menos
 const TORRE_MENEO_CAJA := 0.2  ## Y lo que suma cada caja
 const TORRE_SESGO := 60.0  ## Lo que tira por segundo una torre a punto de caerse
 const TORRE_VENCE := 0.08  ## Por caja y segundo: lo que crece solo el desequilibrio

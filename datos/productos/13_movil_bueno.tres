@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"movil_bueno"
 nombre = "Móvil bueno"
-descripcion = "Enseña quién llama. Es tuyo para siempre."
+descripcion = "En las llamadas de los viajes ves quién es. Es tuyo."
 precio = 300
 foto = ExtResource("2")
 disponible = true

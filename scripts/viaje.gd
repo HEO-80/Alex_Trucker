@@ -17,6 +17,7 @@ var _c_kmh: Contador
 var _dolor := 0.0  # segundos que queda a la vista el aviso del golpe
 var _que_duele := ""
 var _baches: Array[Vector2] = []
+var _medidor := MedidorCamion.new()
 var _pisados := {}  # los que está pisando ahora
 var _cruces: Array[Cruce] = []
 var _desvios := []  # carreteras cortadas: {desde, hasta, piquete, caminos}
@@ -51,6 +52,7 @@ var _inicio := 0.0
 var _averia := ""  ## La que toca en este viaje y no se ha arreglado
 var _s_averia := 0.0  # px de la ruta en los que empieza a echar humo
 var _humea := 0.0  # segundos que lleva echándolo
+var _furgoneta: Sprite2D  # la del mecánico
 var _alto_dado := false  # la policía ya ha salido en la contrarreloj
 var _hielo: Array[Vector2] = []
 var _nieve: Array[Vector2] = []
@@ -134,7 +136,7 @@ func _llenar_carretera() -> void:
 
 ## Placas de hielo y montículos en su carril, y camiones aparcados al borde.
 func _helar(fin: Vector2) -> void:
-	for h in Pedido.hielo_camino(_semilla, recorrido, _ida.get_closest_offset(fin)):
+	for h in Pedido.hielo_camino(pedido, _semilla, recorrido, _ida.get_closest_offset(fin)):
 		var sitio := Vector2.INF
 		for k in 9:  # si ahí no vale, un poco más adelante
 			if _vale_para_hielo(h[1] + k * 170.0):
@@ -245,11 +247,11 @@ func _ready() -> void:
 	_llenar_carretera()
 	tiempo = limite
 	for p in _baches:
-		var b := _imagen("bache", p, 0.5)
-		b.scale = Vector2.ONE * 0.36
-		b.modulate = Color(0.62, 0.62, 0.68)  # del gris del asfalto
-		add_child(b)
-		move_child(b, carretera.get_index() + 1)
+		_pintar_suelo(_que_bache(p)[0], p)
+	if not nevada:
+		_agrietar()
+	_medidor.visible = false
+	add_child(_medidor)
 	# El almacén de destino, al lado de la carretera
 	_edificio = _imagen("tienda_almacen", sitio_edificio(llegada), 0.8)
 	_edificio.scale = Vector2.ONE
@@ -261,8 +263,7 @@ func _ready() -> void:
 	_rotulo.z_index = 5
 	add_child(_rotulo)
 	add_child(luz)
-	# Por su cuenta ya no hay jefe que llame
-	entrega = Entrega.new(self, "" if Partida.propio() else Pedido.cambio(pedido, _semilla), _otra)
+	entrega = Entrega.new(self, Pedido.cambio(pedido, _semilla), _otra)
 	add_child(entrega)
 	_inicio = recorrido
 	_planear_llamadas()
@@ -272,6 +273,26 @@ func _ready() -> void:
 		if estado == Estado.CONDUCIENDO:
 			_pausar()  # se sigue cuando el jugador esté listo
 	_marcar()
+
+
+func _pintar_suelo(imagen: String, p: Vector2) -> Sprite2D:
+	var b := _imagen(imagen, p, 0.5)
+	add_child(b)
+	move_child(b, carretera.get_index() + 1)
+	return b
+
+
+## Grietas por los dos carriles, lejos de los hoyos. No hacen nada.
+func _agrietar() -> void:
+	var d := Pedido._dado(_semilla, 14)
+	var s := recorrido + 300.0
+	while s < _s_accidente:
+		var p := _ida.sample_baked(s) + _izquierda(s) * d.randf_range(-20, 110)
+		if not _baches.any(func(b: Vector2) -> bool: return b.distance_to(p) < 260):
+			var g := _pintar_suelo(Ajustes.GRIETAS[d.randi() % Ajustes.GRIETAS.size()], p)
+			g.flip_h = d.randf() < 0.5
+			g.modulate.a = 0.7
+		s += Ajustes.HUECO_GRIETAS * d.randf_range(0.6, 1.4)
 
 
 func es_horizontal(casilla: Vector2i) -> bool:
@@ -494,23 +515,32 @@ func _mover_carga(vel: float, rumbo: float, delta: float) -> void:
 	var pierde := vel - camion.vel
 	if pierde > 200.0 * delta and vel > 0 and not _hay_golpe:
 		_frenada += pierde
-		var fuerte := minf(pierde, _frenada - Ajustes.FRENADA_SUAVE)
+		var fuerte := minf(pierde, _frenada - Partida.frenada_suave())
 		if fuerte > 0:
 			_sacudir(fuerte / Ajustes.CAMION_VELOCIDAD * Ajustes.DANO_FRENAZO, "¡FRENAZO!")
 	else:
 		_frenada = 0.0
-	var pasado := inverse_lerp(Ajustes.VELOCIDAD_CURVA, Ajustes.CAMION_VELOCIDAD, camion.vel)
-	if pasado > 0:
-		_sacudir(absf(angle_difference(rumbo, camion.rumbo)) * pasado * Ajustes.DANO_CURVA, "¡CURVA MUY RÁPIDA!")
+	# La carga se va hacia fuera de la curva
+	var tira := -angle_difference(rumbo, camion.rumbo) / delta * camion.vel
+	if absf(tira) > Partida.giro_suave():
+		_sacudir((absf(tira) - Partida.giro_suave()) / 100.0 * Ajustes.DANO_CURVA * delta, "¡CURVA MUY RÁPIDA!")
+	_medidor.visible = true
+	_medidor.mover(camion, tira, _frenada, delta)
 	for b in _baches:
 		var encima := camion.position.distance_to(b) < 52
 		if encima and not _pisados.has(b) and absf(camion.vel) > Ajustes.VELOCIDAD_BACHE_CARRETERA:
-			_sacudir(absf(camion.vel) / Ajustes.CAMION_VELOCIDAD * Ajustes.DANO_BACHE, "¡BACHE!")
+			_sacudir(absf(camion.vel) / Ajustes.CAMION_VELOCIDAD * Ajustes.DANO_BACHE * _que_bache(b)[1] * (Ajustes.SUSPENSION_BACHE if Partida.tiene("suspension") else 1.0), _que_bache(b)[2])
+			camion.vel *= _que_bache(b)[3]
 			Sonido.sonar("palet_suelto")
 		if encima:
 			_pisados[b] = true
 		else:
 			_pisados.erase(b)
+
+
+## Hoyo, hoyo con agua o piedras: en el mismo sitio, siempre el mismo.
+func _que_bache(p: Vector2) -> Array:
+	return Ajustes.BACHES[posmod(roundi(p.x) * 7 + roundi(p.y) * 13, Ajustes.BACHES.size())]
 
 
 func _sacudir(fuerza: float, motivo: String) -> void:
@@ -583,6 +613,8 @@ func _avisar(pide: Vector2, sigue: bool, delta: float) -> void:
 	_txt_aviso.add_theme_color_override("font_color", Ui.ROJO if _dolor > 0 else Ui.AMARILLO)
 	var c := _cortada()
 	_queda_mensaje -= delta
+	if _queda_mensaje <= 0 and Guardado.leer("estrena") and _dolor <= 0:
+		avisar(Ajustes.ESTRENOS[Guardado.leer("estrena").pop_front()], 4.0)
 	_aviso.offset_top = telefono.fondo()
 	if _dolor > 0:
 		_aviso.visible = true
@@ -704,11 +736,13 @@ func _objetivo() -> Array[String]:
 	match Pedido.especial(pedido):
 		"contrarreloj":
 			return ["PEDIDO %d: CONTRARRELOJ" % pedido, "OBJETIVO: llega con el tiempo justo.\nLa policía te dará el alto: si paras, no llegas.\nAléjate hasta que no te vea y aguanta %d segundos." % int(Ajustes.SEGUNDOS_FUGA)]
+		"cambio":
+			return ["PEDIDO %d: CARRETERA CORTADA" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nHay un piquete: busca otro camino, como dicen las flechas." + ("" if Partida.propio() else "\nSi te llama el jefe, cógelo: puede cambiar la entrega.")]
 		"rivales":
 			return ["PEDIDO %d: LA COMPETENCIA" % pedido, "OBJETIVO: llega a tiempo.\nLos camiones de la competencia te cierran el paso.\nEspera a que se despisten o amaga por un lado y pasa por el otro."]
 		"helada", "curling":
 			return ["PEDIDO %d: CARRETERA HELADA" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nEl camión derrapa al girar y le cuesta frenar.\nCuidado con las placas de hielo, los montículos de nieve\ny los camiones aparcados."]
-	return ["PEDIDO %d: VIAJE" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nLos frenazos, los baches y las curvas rápidas rompen cajas,\nsobre todo en los palets sueltos. Frena si se cruza alguien.\nSi hay un piquete, busca otro camino. Cada golpe a un coche\ncuesta %s y puede romper cajas. Si es de frente y rápido, ¡game over!" % Ui.euros(Ajustes.MULTA_CHOQUE)]
+	return ["PEDIDO %d: VIAJE" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nLos hoyos, los frenazos y las curvas rápidas rompen cajas:\nque el medidor del camión no llegue al rojo. Frena si se cruza alguien.\nCada golpe a un coche cuesta %s y puede romper cajas.\nSi es de frente y rápido, ¡game over!" % Ui.euros(Ajustes.MULTA_CHOQUE)]
 
 
 func _clave_ayuda() -> String:
@@ -975,6 +1009,7 @@ func _process(delta: float) -> void:
 
 
 func _recoger_mandos() -> void:
+	_medidor.visible = false
 	super()
 	telefono.callar()
 
@@ -1041,7 +1076,9 @@ func _mover_averia(delta: float) -> void:
 	if fmod(_humea, 1.5) < delta:
 		Sonido.sonar("palet_suelto", -6)
 	_humea += delta
-	if _humea > Ajustes.AVERIA_AVISO and not telefono.ocupado() and _tranquilo(true):
+	# Mejor en una recta de lado, que la furgoneta del mecánico solo se ve así
+	var de_lado := absf(cos(camion.rumbo)) > 0.95 or _humea > 14.0
+	if de_lado and _humea > Ajustes.AVERIA_AVISO and not telefono.ocupado() and _tranquilo(true):
 		_averiar()
 
 
@@ -1067,15 +1104,32 @@ func _averiar() -> void:
 	var volver := camion.position
 	var arcen := volver - _izquierda(recorrido) * 46
 	await create_tween().tween_property(camion, "position", arcen, 0.7).set_trans(Tween.TRANS_SINE).finished
-	await Averia.abrir(self, _averia, pedido)
+	await Averia.abrir(self, _averia, pedido, _viene_mecanico)
 	_averia = ""
 	_humea = 0.0
+	if _furgoneta:  # se queda en el arcén hasta que ya no se ve
+		var t := _furgoneta.create_tween()
+		t.tween_interval(7.0)
+		t.tween_callback(_furgoneta.queue_free)
 	await create_tween().tween_property(camion, "position", volver, 0.5).set_trans(Tween.TRANS_SINE).finished
 	var queda := tiempo
 	seguir()
 	tiempo = queda  # el reloj ha estado parado
 	_sin_choque = Ajustes.SEGUNDOS_SIN_CHOQUE  # y nadie le da al salir del arcén
 	_guardar()
+
+
+## La furgoneta del mecánico aparca detrás del camión. La escena está parada: la mueve `a`.
+func _viene_mecanico(a: Node) -> void:
+	var atras := -Vector2.from_angle(roundf(camion.rumbo / (PI / 2)) * PI / 2)
+	var sitio := camion.position + atras * 200
+	_furgoneta = _imagen("furgoneta_mecanico", sitio + atras * 1100, 0.8)
+	_furgoneta.flip_h = atras.x > 0.1
+	_mundo.add_child(_furgoneta)
+	Sonido.sonar("claxon", -6)
+	await a.create_tween().tween_property(_furgoneta, "position", sitio, 1.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).finished
+	Sonido.sonar("frenada", -8)
+	await a.get_tree().create_timer(0.4).timeout
 
 
 # --- Policía -----------------------------------------------------------------

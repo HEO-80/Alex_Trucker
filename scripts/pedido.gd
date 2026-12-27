@@ -31,16 +31,12 @@ static func _dado(semilla: int, para: int) -> RandomNumberGenerator:
 	return d
 
 
-## Lo que tiene de suyo este pedido, o nada. Los de la parte 1 están en Ajustes.ESPECIALES;
-## por su cuenta y en los sueltos, muelle lleno de vez en cuando.
+## El minijuego de este pedido, o nada si es una carga normal.
 static func especial(n: int) -> String:
-	if Partida.propio():
-		return ""
 	if Probar.activa:
 		return Probar.especial()
-	if n > Ajustes.ULTIMO_PEDIDO:
-		return "muelle" if (n - Ajustes.ULTIMO_PEDIDO) % Ajustes.MUELLE_LLENO_CADA == 0 else ""
-	return Ajustes.ESPECIALES.get(n, "")
+	var j := Vueltas.juego(n)
+	return "" if j == "almacen" else j
 
 
 ## Si la carga son neveras.
@@ -51,11 +47,6 @@ static func de_neveras(n: int) -> bool:
 ## Si el viaje es por la carretera helada.
 static func helado(n: int) -> bool:
 	return especial(n) in ["helada", "curling"]
-
-
-## Con el toro: el suyo o, un día, el del jefe.
-static func con_toro(n: int) -> bool:
-	return Partida.tiene("toro") or (n == Ajustes.PEDIDO_TORO_PRESTADO and not Partida.propio())
 
 
 ## El palet con las cajas elegidas para este pedido.
@@ -127,10 +118,7 @@ static func muelle(n: int, cuantos: int) -> Array[int]:
 	if especial(n) != "muelle":
 		return r
 	var trae := Ajustes.MUELLE_LLENO_PALETS if cuantos <= Ajustes.PALETS_TRASPALETA else Ajustes.MUELLE_LLENO_PALETS_TORO
-	var cual := [4, 7, 11].find(n) if n <= Ajustes.ULTIMO_PEDIDO else n % 3
-	if Probar.activa:
-		cual = 0 if n <= 4 else (1 if n <= 7 else 2)
-	match cual:
+	match mini(Vueltas.grado(n), 2):
 		0: r.assign([-trae, cuantos, 0])
 		1: r.assign([-trae, cuantos, -trae])
 		2: r.assign([-trae, cuantos, clampi(Ajustes.SITIOS_ALMACEN + trae - cuantos, 1, Ajustes.MUELLE_LLENO_SEGUNDO)])
@@ -190,7 +178,7 @@ static func camino(n: int, semilla: int) -> Dictionary:
 	var deriva := 0
 	var ramales := {}  # casilla -> lados por los que sale o entra un desvío
 	var desvios := []
-	var cortadas := 0 if nieve else Probar.piquetes(int(n >= Ajustes.PEDIDO_PIQUETES) + int(n >= Ajustes.PEDIDO_DOS_PIQUETES))
+	var cortadas := 0 if nieve else Probar.piquetes(Ajustes.PIQUETES[Vueltas.grado(n)] if especial(n) == "cambio" else 0)
 	var vuelta := 0
 	_tramo(celdas, adelante, 5)
 	while celdas.size() < largo or desvios.size() < cortadas:
@@ -311,8 +299,9 @@ static func cruzados(n: int, semilla: int, cuantos: int) -> Array[bool]:
 	if n < Ajustes.PEDIDO_CRUZADOS or de_neveras(n) or cuantos == 0:
 		return lista
 	var d := _dado(semilla, 13)
+	var cuantos_cruzados: float = Ajustes.CRUZADOS_VUELTA[Vueltas.grado(n) if especial(n) == "" else 0]
 	for i in cuantos:
-		lista[i] = d.randf() < Ajustes.CRUZADOS
+		lista[i] = d.randf() < cuantos_cruzados
 	lista[d.randi() % cuantos] = true
 	return lista
 
@@ -320,11 +309,9 @@ static func cruzados(n: int, semilla: int, cuantos: int) -> Array[bool]:
 static func cambio(n: int, semilla: int) -> String:
 	if Probar.activa:
 		return Probar.cambio()
-	var d := _dado(semilla, 9)
-	var suelto := n > Ajustes.ULTIMO_PEDIDO and d.randf() < Ajustes.PROB_CAMBIO
-	if especial(n) != "cambio" and not suelto:
+	if especial(n) != "cambio" or Partida.propio():  # por su cuenta no hay jefe que llame
 		return ""
-	return ["obras", "espera", "direccion"][d.randi() % 3]
+	return ["obras", "espera", "direccion"][_dado(semilla, 9).randi() % 3]
 
 
 ## Una recta cortada por un piquete y uno o dos caminos para rodearla, uno más corto.
@@ -372,7 +359,7 @@ static func _letra(lados: Array) -> String:
 static func segundos_viaje(n: int, distancia: float) -> float:
 	var holgura := maxf(Ajustes.HOLGURA_VIAJE_MIN, Ajustes.HOLGURA_VIAJE * pow(Ajustes.MAS_RAPIDO, n - 1))
 	if especial(n) == "contrarreloj":
-		holgura = Ajustes.HOLGURA_CONTRARRELOJ
+		holgura = Ajustes.HOLGURA_CONTRARRELOJ[Vueltas.grado(n)]
 	elif helado(n):
 		holgura *= Ajustes.HIELO_HOLGURA
 	return roundf(distancia / Ajustes.CAMION_VELOCIDAD * holgura + 6.0)
@@ -421,7 +408,7 @@ static func trafico(n: int, semilla: int, largo: float, vuelta: bool) -> Array:
 		lista.append([tipo_coche, s])
 		s += hueco * d.randf_range(0.8, 1.25)
 	if especial(n) == "rivales" and not vuelta:
-		var sitios := Ajustes.RIVALES.map(func(f: float) -> float: return f * largo)
+		var sitios: Array = Ajustes.RIVALES[Vueltas.grado(n)].map(func(f: float) -> float: return f * largo)
 		lista = lista.filter(func(c: Array) -> bool: return sitios.all(func(r: float) -> bool: return absf(c[1] - r) > 1100))
 		for r: float in sitios:
 			lista.append(["rival", r])
@@ -429,11 +416,13 @@ static func trafico(n: int, semilla: int, largo: float, vuelta: bool) -> Array:
 
 
 ## Lo que hay en la carretera helada: [qué, px desde el principio].
-static func hielo_camino(semilla: int, desde: float, hasta: float) -> Array:
+static func hielo_camino(n: int, semilla: int, desde: float, hasta: float) -> Array:
 	var d := _dado(semilla, 12)
 	var lista := []
 	var cada := {"placa_hielo": Ajustes.HIELO_PLACAS, "monticulo_nieve": Ajustes.HIELO_NIEVE, "camion_nevado": Ajustes.HIELO_APARCADOS}
 	for que: String in cada:
+		if que != "camion_nevado":
+			cada[que] *= Ajustes.HIELO_JUNTAS[Vueltas.grado(n)]
 		var s: float = desde + 700.0 + cada[que] * d.randf_range(0.2, 0.6)
 		while s < hasta - 500.0:
 			lista.append([que, s])

@@ -7,7 +7,7 @@ const RUTA := "user://pruebas.json"
 const HECHO := "HECHO"
 const A_MEDIAS := "A MEDIAS"
 const SIN_HACER := "SIN HACER"
-## `especial`: el de Ajustes.ESPECIALES. `elige`: lo que se pregunta antes de entrar.
+## `especial`: el de Ajustes.PRIMERA_VUELTA. `elige`: lo que se pregunta antes de entrar.
 ## `camino`: casillas que necesita como poco para que dé tiempo a que pase lo suyo.
 const LISTA: Array[Dictionary] = [
 	{"id": "intro", "nombre": "INTRODUCCIÓN CON EL JEFE", "estado": HECHO, "escena": "intro", "fase": "intro"},
@@ -37,7 +37,7 @@ const LISTA: Array[Dictionary] = [
 		"elige2": ["¿CÓMO DE DIFÍCIL?", [["FÁCIL", 0], ["MEDIA", 1], ["DIFÍCIL", 2]]]},
 	{"id": "despedida", "nombre": "DESPEDIDA Y CONTINUARÁ", "estado": HECHO, "escena": "oficina", "fase": "carga"},
 ]
-const DIFICULTADES := [1, 5, 10, 14]  ## Como en ese pedido
+const DIFICULTADES := [1, 6, 12, 24, 36, 48]  ## Como en ese pedido. Desde el 13 son las otras vueltas
 const DINEROS := [0, 1000, 50000]
 const NEVERAS_HELADA := 8  ## Las que lleva el camión, apiladas
 
@@ -162,7 +162,7 @@ static func _preparar() -> void:
 		pon.call("pedido_rotas", float(_carga().reduce(func(a: int, c: Array) -> int: return a + c[5], 0)))
 	if actual.id == "despedida":
 		pon.call("deuda", 0.0)
-		pon.call("pedido", float(Ajustes.ULTIMO_PEDIDO + 1))
+		pon.call("pedido", float(Vueltas.ultimo() + 1))
 		Partida.montar_almacen("pequeno")
 	Guardado.guardar()
 
