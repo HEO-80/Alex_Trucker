@@ -16,6 +16,7 @@ var nivel: Node  ## Tiene cabe(), palet_en(), donde_soltar(), factor_suelo(), ba
 var vel := Vector2.ZERO
 var dir := Vector2i.RIGHT
 var palet: Palet
+var juntos: Array[Palet] = []  ## Los que lleva debajo de `palet`, de abajo arriba
 var equilibrio := 0.0
 
 var _maquina := Sprite2D.new()
@@ -51,6 +52,7 @@ func mover(entrada: Vector2, inclinar: float, delta: float) -> void:
 	_revisar_ignorados()
 	_girar(entrada)
 	var vmax := tipo.velocidad * (palet.tipo.velocidad if palet else 1.0)
+	vmax *= pow(Ajustes.JUNTOS_VELOCIDAD, juntos.size())
 	if palet and palet.tipo.caja and tipo.nota_el_peso:
 		vmax *= palet.tipo.caja.velocidad_traspaleta
 	var suelo: float = nivel.factor_suelo(_punto_apoyo())
@@ -59,8 +61,7 @@ func mover(entrada: Vector2, inclinar: float, delta: float) -> void:
 		vel = vel.normalized() * vmax * suelo
 	var objetivo := entrada.limit_length() * vmax * suelo
 	var antes := vel
-	var frena := objetivo.length() < vel.length() or objetivo.dot(vel) < 0
-	vel = vel.move_toward(objetivo, (tipo.frenada if frena else tipo.aceleracion) * delta)
+	vel = _acercar(objetivo, delta)
 	_empujar(vel - antes)
 
 	var paso: Vector2 = vel * delta
@@ -72,9 +73,15 @@ func mover(entrada: Vector2, inclinar: float, delta: float) -> void:
 	if palet:
 		equilibrio = move_toward(equilibrio, 0.0, Ajustes.RECUPERACION * delta)
 		equilibrio += inclinar * Ajustes.INCLINAR * delta
-		if absf(equilibrio) >= 100.0:
+		if absf(equilibrio) >= 100.0 and not nivel.aguanta(equilibrio):
 			_volcar()
 	_animar(delta)
+
+
+## La velocidad que toca, con la inercia de la máquina.
+func _acercar(objetivo: Vector2, delta: float) -> Vector2:
+	var frena := objetivo.length() < vel.length() or objetivo.dot(vel) < 0
+	return vel.move_toward(objetivo, (tipo.frenada if frena else tipo.aceleracion) * delta)
 
 
 func punto_horquilla(d := dir) -> Vector2:
@@ -94,8 +101,15 @@ func _empujar(cambio: Vector2) -> void:
 ## Todo lo que mueve la carga pasa por aquí: tipo de palet y habilidad de Alex.
 func _desequilibrar(cantidad: float) -> void:
 	if palet:
-		var habilidad: float = Guardado.leer("habilidad")
-		equilibrio += cantidad * palet.tipo.inestabilidad * habilidad
+		equilibrio += cantidad * palet.tipo.inestabilidad * _meneo_juntos() * Partida.calma() * Partida.meneo()
+
+
+## Varios palets se mueven más, y más aún los que van sin flejes ni film.
+func _meneo_juntos() -> float:
+	if juntos.is_empty():
+		return 1.0
+	var sueltos := todos().filter(func(p: Palet) -> bool: return not p.precintado).size()
+	return 1.0 + juntos.size() * Ajustes.JUNTOS_MENEO + sueltos * Ajustes.JUNTOS_SUELTO
 
 
 func _girar(entrada: Vector2) -> void:
@@ -111,7 +125,7 @@ func _girar(entrada: Vector2) -> void:
 	# Dentro del camión, atrás es marcha atrás
 	if nueva == -dir and nivel.en_camion(self):
 		return
-	if _ignorados.any(func(p: Palet) -> bool: return p != palet):
+	if _ignorados.any(func(p: Palet) -> bool: return not lleva(p)):
 		return
 	var sitio := _sitio_para_girar(nueva)
 	if sitio == Vector2.INF:
@@ -154,17 +168,29 @@ func _huellas(pos: Vector2, d: Vector2i) -> Array[Rect2]:
 	return [Rect2(centro - CUERPO / 2, CUERPO), Rect2(pos + tipo.punto_alex(d) - PIES / 2, PIES)]
 
 
+## Lo que lleva, de abajo arriba.
+func todos() -> Array[Palet]:
+	var lista := juntos.duplicate()
+	if palet:
+		lista.append(palet)
+	return lista
+
+
+func lleva(p: Palet) -> bool:
+	return p != null and (p == palet or p in juntos)
+
+
 ## Un palet recién soltado puede tocar la máquina al encajar en su casilla.
 ## No la bloquea mientras se separa, pero no deja acercarse más.
 func _revisar_ignorados() -> void:
 	_ignorados = _ignorados.filter(func(p: Palet) -> bool:
-		return p == palet or (is_instance_valid(p) and _huellas(position, dir).any(
+		return is_instance_valid(p) and (lleva(p) or _huellas(position, dir).any(
 			func(r: Rect2) -> bool: return r.intersects(p.huella()))))
 
 
 func _se_acerca_a_ignorado(paso: Vector2) -> bool:
 	return _ignorados.any(func(p: Palet) -> bool:
-		return p != palet and paso.dot(p.position - position) > 0)
+		return not lleva(p) and paso.dot(p.position - position) > 0)
 
 
 func _avanzar(paso: Vector2) -> void:
@@ -212,20 +238,47 @@ func usar_horquilla() -> void:
 		equilibrio = 0.0
 		nivel.palet_cogido(palet)
 		return
+	var otro: Palet = nivel.para_juntar()
+	if otro:
+		_juntar(otro)
+		return
 	if not nivel.puede_soltar(palet):
 		return
 	var suelto := palet
-	palet = null
+	palet = juntos.pop_back() if juntos else null
 	suelto.tambalear(0)
 	suelto.levantar(0)
-	equilibrio = 0.0
+	equilibrio = equilibrio * 0.5 if palet else 0.0
 	_desvio_palet = Vector2.ZERO
 	if suelto.tipo.placa:
 		_ignorados.erase(suelto)  # se puede pasar por encima
 	nivel.palet_soltado(suelto)
 
 
+## Pone otro palet con los que ya lleva: los pesados abajo y las torres arriba del todo.
+func _juntar(otro: Palet) -> void:
+	juntos.append(palet)
+	juntos.append(otro)
+	juntos.sort_custom(func(a: Palet, b: Palet) -> bool: return _orden(a) < _orden(b))
+	palet = juntos.pop_back()
+	_ignorados.append(otro)
+	otro.casilla = Vector2i(-1, -1)
+	otro.set_meta("viene", otro.position - punto_horquilla())
+	Sonido.sonar("palet_suelto")
+	nivel.palet_cogido(otro)
+
+
+func _orden(p: Palet) -> int:
+	return 0 if p.tipo.aplasta_cajas else (2 if p.tipo.nada_encima else 1)
+
+
 func _volcar() -> void:
+	# Se cae todo lo que lleva, pero cuenta como una sola caída
+	for p in juntos:
+		_ignorados.erase(p)
+		p.levantar(0)
+		nivel._al_caer_carga(p, p.volcar(signf(equilibrio)))
+	juntos.clear()
 	var caido := palet
 	palet = null
 	_ignorados.erase(caido)
@@ -249,10 +302,20 @@ func _animar(delta: float) -> void:
 	_paso += vel.length() * delta
 	if palet:
 		_desvio_palet = _desvio_palet.move_toward(Vector2.ZERO, 620.0 * delta)
-		palet.position = punto_horquilla() + _desvio_palet
-		palet.scale = Vector2.ONE * float(nivel.escala_en(palet.position))
-		palet.levantar(_alzado)
-		palet.tambalear(equilibrio)
+		var alto := 0.0
+		for p: Palet in juntos + [palet]:
+			var viene: Vector2 = p.get_meta("viene", Vector2.ZERO).move_toward(Vector2.ZERO, 420.0 * delta)
+			p.set_meta("viene", viene)
+			# El de arriba, un pelo más abajo para que se dibuje después
+			p.position = punto_horquilla() + _desvio_palet + viene + Vector2(0, 0.2 if alto else 0.0) * (1 + juntos.find(p) if p != palet else juntos.size())
+			p.scale = Vector2.ONE * float(nivel.escala_en(p.position))
+			p.levantar(_alzado + alto)
+			p.tambalear(equilibrio)
+			# Cuanto más arriba, más se va hacia el lado
+			p._carga.position.x = equilibrio * 0.0016 * alto
+			p._base.position.x = p._carga.position.x
+			if p != palet:
+				alto += p.alto_para_apilar()
 	_dibujar()
 
 
@@ -296,4 +359,5 @@ func _dibujar() -> void:
 
 
 func parte_mas_alta() -> float:
-	return palet.position.y - palet.alto_carga() * palet.scale.y - _alzado
+	var alto := juntos.reduce(func(a: float, p: Palet) -> float: return a + p.alto_para_apilar(), 0.0) as float
+	return palet.position.y - palet.alto_carga() * palet.scale.y - _alzado - alto

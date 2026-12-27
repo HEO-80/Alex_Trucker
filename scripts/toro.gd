@@ -10,6 +10,7 @@ const HORQUILLA_ARRIBA := 40.0  # con palet, las puntas quedan debajo de él
 const APARTARSE := 48  ## Px que se puede mover para poder girar
 
 var _horquilla := Sprite2D.new()
+var _polvo := 0.0  # px recorridos derrapando desde la última nube
 
 
 func _ready() -> void:
@@ -20,6 +21,37 @@ func _ready() -> void:
 	super()
 	add_child(_horquilla)
 	_alex.visible = false
+
+
+## Al girar lanzado, derrapa: sale antes hacia el lado nuevo y sigue un poco hacia el viejo.
+func _acercar(objetivo: Vector2, delta: float) -> Vector2:
+	var eje := Vector2(dir)
+	var recta := eje * vel.dot(eje)
+	var lateral := vel - recta
+	if lateral.length() < Ajustes.TORO_DERRAPE:
+		return super(objetivo, delta)
+	recta = recta.move_toward(eje * objetivo.dot(eje), tipo.aceleracion * Ajustes.TORO_GIRO * delta)
+	lateral = lateral.move_toward(Vector2.ZERO, Ajustes.TORO_AGARRE * delta)
+	if _polvo == 0.0:
+		Sonido.sonar("frenada", -12)
+	_polvo += lateral.length() * delta
+	if _polvo > 14.0:
+		_polvo = 0.01
+		_echar_polvo()
+	return recta + lateral
+
+
+func _echar_polvo() -> void:
+	var h := Sprite2D.new()
+	h.texture = load("res://assets/sprites/humo.png")
+	h.scale = Vector2.ONE * 0.25
+	h.modulate.a = 0.6
+	h.position = position - Vector2(dir) * 30 + Vector2(0, 6)
+	get_parent().add_child(h)
+	var t := h.create_tween().set_parallel()
+	t.tween_property(h, "scale", Vector2.ONE * 0.6, 0.5)
+	t.tween_property(h, "modulate:a", 0.0, 0.5)
+	t.chain().tween_callback(h.queue_free)
 
 
 func _huellas(pos: Vector2, d: Vector2i) -> Array[Rect2]:
@@ -79,6 +111,8 @@ func _dibujar() -> void:
 		cuerpo = Rect2(0, 0, tex.get_width(), HORQUILLA_ABAJO.position.y)
 		trozo = HORQUILLA_ABAJO
 	_horquilla.visible = dir.y >= 0
+	if absf(vel.dot(Vector2(dir.y, dir.x))) < 5.0:
+		_polvo = 0.0
 	_colocar(_maquina, tex, cuerpo, ancla, refleja, 0.0)
 	_colocar(_horquilla, tex, trozo, ancla, refleja, _alzado)
 

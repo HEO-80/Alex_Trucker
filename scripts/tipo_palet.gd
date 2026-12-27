@@ -54,6 +54,11 @@ func con_caja(otra: TipoCaja) -> TipoPalet:
 	return p
 
 
+## El dibujo de la carga envuelta en film. Los hace herramientas/preparar_imagenes.py.
+func textura_film() -> Texture2D:
+	return load("res://assets/sprites/film_%s_%s.png" % ["torre" if cajas_por_capa == 1 else "cubo", caja.id])
+
+
 ## Si sus cajas se pueden romper por el camino.
 func se_rompe() -> bool:
 	return caja != null and caja.textura_rota != null

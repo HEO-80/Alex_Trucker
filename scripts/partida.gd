@@ -3,6 +3,7 @@ class_name Partida
 ## puntos y el dinero de cada fase y dice qué escena toca. Los datos están en Guardado.
 
 const ESCENAS := {"intro": "intro", "carga": "pantalla_1", "viaje": "viaje", "descarga": "pantalla_1", "oficina": "oficina"}
+const PEDIDOS_RETO := 5  ## Cada cuántos se ofrece la torre
 
 static var a_la_tienda := false  ## Se ha entrado en la tienda entre dos pedidos
 static var producto_senalado := ""  ## El que marca la flecha al abrir la tienda
@@ -15,7 +16,89 @@ static func continuar(arbol: SceneTree) -> void:
 	var escena: String = ESCENAS.get(Guardado.leer("fase"), "intro")
 	if Guardado.leer("fase") == "carga" and Pedido.cajas_compradas().size() > 1:
 		escena = "cajas"
+	if Guardado.leer("fase") == "carga" and _retos() > int(Guardado.leer("torre_ofrecida")):
+		escena = "torre"
+		Torre.desde_menu = false
+		Torre.maquina = ""
 	arbol.change_scene_to_file("res://escenas/%s.tscn" % escena)
+
+
+static func _retos() -> int:
+	@warning_ignore("integer_division")
+	return (int(Guardado.leer("pedido")) - 1) / PEDIDOS_RETO
+
+
+## Este reto ya se ha ofrecido: no vuelve a salir hasta dentro de otros cinco pedidos.
+static func reto_visto() -> void:
+	Guardado.escribir("torre_ofrecida", float(_retos()))
+
+
+## Lo que le cuesta algo a Alex. Lo que no pueda pagar ahora, sale en el cobro.
+static func gastar(euros: float, motivo: String) -> void:
+	var ahora := minf(euros, Guardado.leer("dinero"))
+	Guardado.sumar("dinero", -ahora)
+	if euros > ahora:
+		apuntar(motivo, ahora - euros)
+
+
+## Se suma o se resta en el próximo cobro, con su motivo.
+static func apuntar(motivo: String, euros: float) -> void:
+	Guardado.leer("apuntes").append([motivo, euros])
+	Guardado.guardar()
+
+
+## No le ha cogido el teléfono al jefe ni a la segunda. `parte`: según la excusa.
+## Devuelve los méritos que quita.
+static func planton(parte := 1.0) -> int:
+	return _enfadar("No cogiste el teléfono", Ajustes.PLANTON_EUROS * parte, roundi(Ajustes.PLANTON_MERITOS * parte))
+
+
+## Al jefe le ha saltado el contestador: se enfada menos.
+static func contestador_jefe() -> int:
+	return _enfadar("Al jefe le saltó el contestador", Ajustes.CONTESTADOR_EUROS, Ajustes.CONTESTADOR_MERITOS)
+
+
+static func _enfadar(motivo: String, euros: float, meritos: int) -> int:
+	Guardado.escribir("meritos", maxf(0.0, Guardado.leer("meritos") - meritos), false)
+	apuntar(motivo, -roundf(euros))
+	return meritos
+
+
+## Si hay contestador y está encendido.
+static func contestador() -> bool:
+	return tiene("contestador") and Guardado.leer("contestador_activo")
+
+
+## La multa va a la deuda. Si ya está pagada, se descuenta del cobro.
+static func multa_policia(euros: float) -> void:
+	Guardado.sumar("multas", 1)
+	Guardado.sumar("dinero_multas", euros)
+	if Guardado.leer("deuda") > 0:
+		Guardado.sumar("deuda", euros)
+		Guardado.guardar()
+	else:
+		apuntar("Multa de la policía", -euros)
+
+
+## Cómo está Alex en el pedido que empieza.
+static func _sentir() -> void:
+	var va: float = Guardado.leer("pedido") - 1  # el que acaba de entregar
+	var bien: bool = Guardado.leer("pedido_fiesta") == va or (Guardado.leer("novia_conocida") and Guardado.leer("corazones") >= Ajustes.CORAZONES)
+	var ruptura: float = Guardado.leer("pedido_ruptura")
+	var mal: bool = ruptura > 0 and va < ruptura + Ajustes.PEDIDOS_TRISTE
+	Guardado.escribir("animo", float(int(bien) - int(mal)), false)
+
+
+## Por cuánto se multiplica lo que se mueve la carga según el ánimo.
+static func meneo() -> float:
+	var animo: float = Guardado.leer("animo")
+	return Ajustes.MENEO_CONTENTO if animo > 0 else (Ajustes.MENEO_TRISTE if animo < 0 else 1.0)
+
+
+## La cara para los marcadores, o nada si está normal.
+static func cara_animo() -> String:
+	var animo: float = Guardado.leer("animo")
+	return "cara_contento" if animo > 0 else ("cara_triste" if animo < 0 else "")
 
 
 static func tiene(producto: String) -> bool:
@@ -72,9 +155,12 @@ static func _dar_meritos() -> Array[String]:
 ## habilidad siguen con Alex.
 static func montar_almacen(tamano: String) -> void:
 	Guardado.escribir("almacen", tamano, false)
-	Guardado.escribir("compras", [], false)
+	# Lo suyo se lo lleva: el móvil y el manos libres
+	Guardado.escribir("compras", Guardado.leer("compras").filter(Producto.es_de_alex), false)
 	Guardado.escribir("caja", "carton", false)
 	Guardado.escribir("flejes", 0.0, false)
+	Guardado.escribir("film", 0.0, false)
+	Guardado.escribir("quedan_placas", {}, false)
 	Guardado.escribir("sala_vista", false, false)
 	_a_cero()
 	Guardado.escribir("fase", "oficina")
@@ -104,15 +190,26 @@ static func euros_palet(n: int) -> float:
 	return minf(Ajustes.EUROS_PALET_MAX, Ajustes.EUROS_PALET + Ajustes.EUROS_PALET_PASO * (n - 1))
 
 
+static func dar_placa(id: String) -> void:
+	var quedan: Dictionary = Guardado.leer("quedan_placas")
+	quedan[id] = quedan.get(id, 0) + 1
+	Guardado.escribir("quedan_placas", quedan, false)
+
+
 ## Paga el pedido entregado. Una parte va a la deuda, sin pasarse de lo que se debe.
 ## En "lineas", el recibo: [qué, euros, lo que explica el jefe la primera vez, con signo].
-static func cobrar(palets: int, sobra: float, rotas: int) -> Dictionary:
+## `parte_rotas`: lo que se paga de las cajas rotas, según la excusa.
+static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) -> Dictionary:
 	var segundos := int(sobra)
 	var pago := roundf(palets * euros_palet(int(Guardado.leer("pedido"))))
 	var extra := roundf(pago * (paga_nivel() - 1.0))
 	var rapidez := segundos * Ajustes.EUROS_SEGUNDO
-	var descuento := rotas * Ajustes.EUROS_CAJA_ROTA
-	var total := maxf(0.0, pago + extra + rapidez - descuento)
+	var descuento := roundf(rotas * Ajustes.EUROS_CAJA_ROTA * parte_rotas)
+	var apuntes: Array = Guardado.leer("apuntes")
+	var suelto := 0.0
+	for a: Array in apuntes:
+		suelto += a[1]
+	var total := maxf(0.0, pago + extra + rapidez - descuento + suelto)
 	var debia: float = Guardado.leer("deuda")
 	var a_deuda := minf(roundf(total * Ajustes.PARTE_DEUDA), debia)
 	var antes: float = Guardado.leer("dinero")
@@ -127,6 +224,9 @@ static func cobrar(palets: int, sobra: float, rotas: int) -> Dictionary:
 		["%d %s" % [rotas, "caja rota" if rotas == 1 else "cajas rotas"], -descuento, "Caja rota, caja que pagas. Precinta los palets.", true],
 		["Total del viaje", total, "Esto es lo que has ganado.", false],
 	]
+	for a: Array in apuntes:
+		lineas.insert(lineas.size() - 1, [a[0], a[1], "", true])
+	Guardado.escribir("apuntes", [], false)
 	if extra == 0.0:
 		lineas.remove_at(1)
 	if debia > 0:
@@ -145,13 +245,28 @@ static func _sumar_fase(sobra: float, limite: float, rotas: int) -> void:
 
 
 ## `carga`: [tipo, columna, fila, piso, precintado, rotas] de cada palet. Devuelve los puntos.
+## Nivel de equilibrio de Alex, desde 0. Lleva juntos un palet más que su nivel.
+static func nivel_equilibrio() -> int:
+	return Ajustes.EQUILIBRIO_NIVELES.filter(func(n: float) -> bool: return Guardado.leer("equilibrio") >= n).size()
+
+
+static func juntos() -> int:
+	return 1 + nivel_equilibrio()
+
+
+## Lo que se le mueve la carga a Alex por lo que ya sabe: 1 al empezar, menos después.
+static func calma() -> float:
+	return Guardado.leer("habilidad") * (1.0 - nivel_equilibrio() * Ajustes.EQUILIBRIO_CALMA)
+
+
 static func acabar_carga(carga: Array, apilados: int, rotas: int, sobra: float, limite: float) -> int:
 	_sumar_fase(sobra, limite, rotas)
+	Guardado.sumar("equilibrio", carga.size())
 	Guardado.sumar("pedido_usado", limite - sobra)
 	Guardado.escribir("carga", carga, false)
 	Guardado.escribir("pedido_precintado", carga.all(func(c: Array) -> bool: return c[4]), false)
 	Guardado.escribir("fase", "viaje", false)
-	# El camión va a otro almacén: otro suelo y otras placas
+	# El camión va a otro almacén: otro suelo, sin las placas de aquí
 	Guardado.escribir("suelo_pedido", Guardado.leer("pedido"), false)
 	Guardado.escribir("suelo_semilla", Guardado.leer("semilla"), false)
 	Guardado.escribir("placas", [], false)
@@ -169,7 +284,7 @@ static func acabar_viaje(carga: Array, rotas: int, sobra: float, limite: float) 
 
 
 ## Cierra el pedido y prepara el siguiente. Devuelve el cobro, con "filas" y "estrellas".
-static func acabar_descarga(palets: int, apilados: int, rotas: int, sobra: float, limite: float) -> Dictionary:
+static func acabar_descarga(palets: int, apilados: int, rotas: int, sobra: float, limite: float, parte_rotas := 1.0) -> Dictionary:
 	_sumar_fase(sobra, limite, rotas)
 	anotar(0, rotas)
 	var ritmo: float = (Guardado.leer("pedido_usado") + limite - sobra) / (2.0 * palets)
@@ -189,7 +304,7 @@ static func acabar_descarga(palets: int, apilados: int, rotas: int, sobra: float
 		total += Ajustes.PUNTOS_MEJOR_TIEMPO
 	filas.append(["TOTAL", str(maxi(0, total))])
 	puntuar(total)
-	var c := cobrar(palets, Guardado.leer("viaje_sobra"), int(Guardado.leer("pedido_rotas")))
+	var c := cobrar(palets, Guardado.leer("viaje_sobra"), int(Guardado.leer("pedido_rotas")), parte_rotas)
 	var rapido: bool = Guardado.leer("pedido_sobra") >= Guardado.leer("pedido_limite") * Ajustes.ESTRELLA_RAPIDEZ
 	var estrellas := 1 + int(Guardado.leer("pedido_rotas") == 0.0) + int(rapido)
 
@@ -200,7 +315,15 @@ static func acabar_descarga(palets: int, apilados: int, rotas: int, sobra: float
 	if nivel() > era:
 		filas.append(["¡Se abren los pedidos de nivel %d!" % (nivel() + 1), "+%d %%" % tanto_por_ciento(), "icono_billetes"])
 
+	Guardado.sumar("equilibrio", palets)
+	if nivel_equilibrio() > int(Guardado.leer("equilibrio_visto")):
+		Guardado.escribir("equilibrio_visto", float(nivel_equilibrio()), false)
+		filas.append([("¡Más equilibrio! Llevas %d palets juntos" if tiene("toro") else "¡Más equilibrio! Con el toro, %d palets juntos") % juntos(), "NIVEL %d" % (nivel_equilibrio() + 1), "cajas_enflejadas"])
+	if not propio() and int(Guardado.leer("pedido")) % Ajustes.PEDIDOS_REGALO == 0:
+		dar_placa("placa_madera")
+		filas.append(["El jefe te regala una tabla", "+1", "placa_madera"])
 	Guardado.sumar("pedido", 1)
+	_sentir()
 	Guardado.escribir("semilla", float(randi() % 1000000), false)
 	if tiene("toro"):
 		Guardado.sumar("pedidos_toro", 1)

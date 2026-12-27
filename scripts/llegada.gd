@@ -2,11 +2,13 @@ class_name Llegada
 extends Control
 ## Al llegar se abren las puertas y se ve cómo ha ido cada palet.
 
-const Almacen1 := preload("res://scripts/pantalla_1.gd")
 const ESCALA := 1.45
 const SITIO := Vector2(-250, 40)  ## Centro del camión, desde el centro de la pantalla
+const FOTO_CAMION := Vector2(458, -47)  ## La esquina de su dibujo, en las mismas medidas
 const CENTRO_CAMION := Vector2(640, 138)  ## El mismo punto en las medidas del almacén
 
+## El suelo de este dibujo, con las puertas abiertas
+var _suelo := Cuadricula.new(640, [122.9, 143.5, 166.6, 192.4, 221.4, 254.0], 67, 95)
 var _carga: Array
 var _puntos := 0
 var _boton: Callable
@@ -48,7 +50,7 @@ func _ready() -> void:
 	abierto.texture = load("res://assets/sprites/%s.png" % ("camion_nuevo" if Partida.propio() else "camion"))
 	abierto.centered = false
 	abierto.scale = Palet.MEDIA_ESCALA
-	abierto.position = Vector2(458, -47)
+	abierto.position = FOTO_CAMION
 	caja.add_child(abierto)
 	_poner_palets(caja)
 	await get_tree().create_timer(0.5).timeout
@@ -63,10 +65,11 @@ func _poner_palets(caja: Node2D) -> void:
 	for c: Array in orden:
 		var tipo: TipoPalet = Pedido.tipo(c[0])
 		var casilla := Vector2i(c[1], c[2])
-		var sitio := Almacen1._centro_casilla(casilla, tipo.casillas_camion)
+		var sitio := _suelo.centro(casilla, tipo.casillas_camion)
 		var p := Palet.crear(tipo, sitio, c[4], int(c[5]))
+		p.film = CargaViaje.con_film(c)
 		caja.add_child(p)
-		p.scale = Vector2.ONE * Almacen1.escala_camion(sitio)
+		p.scale = Vector2.ONE * _suelo.escala(sitio.y)
 		p.apoyar(sitio, int(c[3]), altos.get(casilla, 0.0))
 		altos[casilla] = altos.get(casilla, 0.0) + p.alto_para_apilar()
 

@@ -13,14 +13,21 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Introducción, primer trayecto y accidente | Hecho |
 | Parte 1: ciclo de pedidos | Hecho |
 | Parte 1: tienda | Hecho, pero casi nada compensa: falta equilibrarla |
+| Llamadas, cambios de entrega, excusas y policía | Hecho |
+| Novia, amigos y ánimo de Alex | Hecho |
+| Reto de La Torre | Hecho |
+| Versión web | Hecho. Falta probarla en un móvil de verdad |
+| Versión Android | A medias: APK de pruebas sin instalar. Falta la clave de firma |
 | Méritos y barra de meta | Hecho |
 | Dejar al jefe y comprar el almacén pequeño | Hecho. Falta el fondo de la oficina |
-| Puertas del muelle con otros camiones | Pendiente |
+| Puertas del muelle con otros camiones | Hecho |
 | Palets girados que hay que enderezar | Pendiente |
-| Habilidad de Alex | A medias: el dato existe, pero nunca cambia |
+| Habilidad de equilibrio: 2 y 3 palets juntos con el toro | Hecho |
+| Muelle lleno: vaciar y llenar varios camiones | Hecho |
+| Film transparente y retractiladora | Hecho |
 | Parte 2, pequeño | A medias: camión nuevo y sala vacía |
 | Parte 2, mediano, grande y puerto | Pendiente |
-| Policía y camiones de la competencia | Pendiente |
+| Camiones de la competencia | Pendiente |
 | Pantallas de neveras y hielo de `diseno.md` | Pendiente |
 | Montar el palet caja a caja | Pendiente |
 | Online | Pendiente |
@@ -56,14 +63,13 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 **Hecho:**
 
-- **Rampa:** única entrada al camión.
+- **Camiones:** hay tres, fuera, con la trasera pegada a su puerta. El de Alex es el del centro, abierto. Los de los lados son de otros, y a veces hay una persiana bajada.
+- **Rampa:** única entrada al camión. Empieza en la pared y mide lo mismo que las de los lados.
 - **Suelo:** baches y huecos. El suelo es del almacén: sigue igual entre descargar y volver a cargar.
-- **Placas:** 2 de madera y 1 de metal en cada almacén. La madera se rompe si pasa el toro.
+- **Placas:** se empieza con 2 tablas y 1 de metal. **Se gastan al ponerlas:** no se recogen. Se compran más, o el jefe regala una tabla cada 2 pedidos. La madera se rompe si pasa el toro.
+- **Film:** zona a la izquierda, con candado hasta comprar el primer rollo.
+- **Muelle lleno:** desde el pedido 4 y cada tres, trabajando para el jefe, hay más camiones abiertos. Por turnos: uno que vaciar y uno que llenar, dos y uno, uno y dos. En cada rampa pone cuántos palets hay que sacar o meter. Vale cualquier palet y se puede dejar en cualquier sitio del suelo. El del centro es siempre el de Alex y el único que conduce. Paga 12 € por cada palet de los otros. El tiempo es más largo, pero la rapidez sigue contando solo en el viaje.
 - **Explicaciones:** cuatro carteles la primera vez. Se pueden saltar y volver a ver.
-
-**Pendiente, decidido por Héctor:**
-
-- **Las puertas de los lados del camión son de otros camiones, no pasos a otro muelle ni a otra sala.** Ahora parecen pasillos, el rótulo "MUELLE 3" está en la puerta de al lado y el puesto de flejes tapa una. Tienen que verse otros camiones o la persiana bajada, y el rótulo tiene que ir en la puerta del camión que se carga.
 
 ## Los palets
 
@@ -76,9 +82,12 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | Pesado | Estable y lento. No puede ir encima de cajas. Viene ya precintado |
 
 - **Equilibrio:** acelerones, giros y baches mueven la carga. Se corrige inclinando.
-- **Apilar:** con la traspaleta no se puede. Con el toro, dos de alto. La retráctil y las demás máquinas que suben la carga también podrán, en la parte 2.
+- **Apilar:** con la traspaleta normal, nunca. Con el toro, dos de alto. En la parte 2 también podrán la elevadora, la retráctil y, en los pasillos, la trilateral.
+- **Varios palets juntos:** ver Habilidad.
 - **Cajas desordenadas:** los palets salen con las cajas sueltas y mal puestas. Se queda así: es parte del trabajo.
-- **Flejes:** se precinta a mano o con la máquina. Un rollo da para 10 palets y el primero es de regalo. Un palet suelto se puede cargar, y hasta ponerle otro encima, pero por el camino se rompen cajas.
+- **Toro:** algo más rápido que la traspaleta, gira mejor y derrapa.
+- **Flejes:** se deja el palet en su sitio y se precinta solo: 4 segundos, o 0,7 con la máquina. Un rollo da para 10 palets y el primero es de regalo. Un palet suelto se puede cargar, y hasta ponerle otro encima, pero por el camino se rompen cajas.
+- **Film:** segundo sitio para precintar, a la vez que los flejes. A mano tarda 6 segundos; con la retractiladora, 1,5. Un rollo da para 20 palets. En la carretera protege más del doble que los flejes.
 
 **Pendiente, decidido por Héctor:**
 
@@ -107,12 +116,56 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - Un golpe cuesta 50 € y suele romper una caja. De frente y rápido, fuera de tu carril, es accidente grave.
 - Al llegar se abren las puertas y se ve cada palet.
 
-**Fallo conocido:** al salirse al carril contrario, el camión no vuelve solo al suyo y puede acabar en un choque de frente.
+- Al soltar los controles, el camión vuelve solo a su carril.
 
-**Pendiente:**
+**Fallo conocido:** salir al menú a mitad del viaje borra los daños, devuelve el tiempo y evita a la policía.
 
-- Camiones de la competencia que cierran el paso.
-- La policía da el alto. Parar cuesta tanto tiempo que no se llega; escapar permite llegar, pero la multa se suma a la deuda.
+**Pendiente:** camiones de la competencia que cierran el paso.
+
+## Las llamadas
+
+**Hecho.** Desde el pedido 3, una por viaje, o dos en los largos. Quién llama, frases, respuestas y efectos están en `datos/llamadas.json`, para añadir más sin tocar código. Cualquier pedido se puede acabar sin coger ninguna.
+
+- **Móvil viejo:** pone "Llamada entrante", llame quien llame. El bueno enseña nombre y cara.
+- **Hablando con el móvil en la mano** se conduce peor y la policía puede verlo. Con manos libres, no.
+
+| Quién | Qué pasa |
+|---|---|
+| Jefe | Avisa de piquetes, de propinas y de cambios de entrega. Llama dos veces. No cogerlo cuesta 60 € y 2 méritos |
+| Novia | Tres corazones. Contestar bien da uno y no cogerlo o contestar mal lo quita. A cero, corta y no vuelve a llamar |
+| Amigos | Fiestas: 20 € y Alex se anima. Tras tres plantones seguidos dejan de llamar |
+| Vecina | La gotera: 40 € ahora u 80 al cobrar |
+| Vendedores | A veces la oferta es de verdad: 20 % de descuento o flejes a mitad de precio, hasta el siguiente pedido |
+
+**Cambios de entrega**, desde el pedido 4 y uno por pedido como mucho. Si se coge al jefe, el destino nuevo se marca. Si no, se pierde tiempo y dinero:
+
+- **Obras:** la carga se deja en el almacén de al lado.
+- **Volver más tarde:** se espera en un aparcamiento sin gastar tiempo.
+- **Cambio de dirección:** otro destino, con el tiempo justo para llegar.
+
+**Ánimo:** contento, la carga se mueve un poco menos; triste, un poco más. Se ve en su cara.
+
+**Excusas:** cuando le echan la bronca, Alex elige entre tres. La buena deja el castigo a la mitad y la mala lo sube. Repetir la misma dos veces seguidas con la misma persona no cuela.
+
+**Contestador:** si no se coge, apunta el mensaje. El jefe se enfada menos, la novia perdona la primera, las invitaciones se guardan y solo pasan las ofertas buenas. Se apaga en Opciones. Coger la llamada sigue saliendo mejor.
+
+## La policía
+
+**Hecho.** Hay patrullas en el tráfico. Si una ve a Alex hablando con el móvil en la mano, lo persigue. Colgar antes de la sirena lo evita.
+
+- **Parar:** multa y tiempo perdido. La multa va a la deuda o, si está pagada, al cobro.
+- **Escapar:** hay que aguantar unos segundos fuera de su vista. No pasa nada.
+- **Que lo alcancen huyendo:** multa doble y más tiempo.
+- **Embestirla:** 100 € y la carga se mueve.
+
+## El reto de La Torre
+
+**Hecho.** Se ofrece tras cada 5 pedidos y se puede decir que no. Después queda en el menú, para el récord y sin dinero.
+
+1. **Apilar:** se sueltan cajas sobre un palet, tan centradas como se pueda. Sin límite. Desde la tercera, uno se planta cuando quiere.
+2. **Llevarla** de A a B en 60 segundos, sin que se caiga. Con el toro hay además un paso estrecho.
+
+Solo cuentan las cajas que llegan. El premio es su número al cuadrado, en euros: 10 cajas, 100 €; 14, 196 €. Solo se cobra el primer intento. No quita nada. Traspaleta y toro tienen cada uno su récord.
 
 ## El cobro y la deuda
 
@@ -137,6 +190,13 @@ Cada palet paga 50 € en el primer pedido y 3 € más en cada uno, hasta 120 �
 | Producto | Precio | Qué hace |
 |---|---|---|
 | Rollo de fleje | 40 € | 10 palets precintados |
+| Film transparente | 120 € | 20 palets envueltos. Protege más que el fleje |
+| Retractiladora | 700 € | Envuelve sola y más rápido. Gasta film |
+| Tabla | 15 € | Tapa un bache o un hueco. No aguanta el toro |
+| Placa de metal | 40 € | Igual, y aguanta el toro |
+| Móvil bueno | 600 € | Enseña quién llama |
+| Contestador | 750 € | Apunta los mensajes |
+| Manos libres | 900 € | Hablar sin perder control ni policía |
 | Máquina de flejes | 500 € | Precinta sola y más rápido |
 | Cartón reforzado | 600 € | Se rompe la mitad |
 | Herramientas | 700 € | Arregla baches y huecos para siempre |
@@ -157,13 +217,20 @@ Camión y muelle no se venden: el camión lo regala el jefe y cada almacén trae
 
 ## Habilidad
 
-**A medias.** Multiplica lo que se mueve la carga, pero vale siempre 1. La idea es que suba al trabajar bien. Por decidir: cuánto, y si como mucho reduce el balanceo a la mitad.
+**Hecho.** Es el equilibrio de Alex, y se ve en estadísticas.
+
+- Sube 1 por cada palet cargado y por cada palet descargado. Baja 3 con cada caída.
+- **Con 30 puntos** lleva 2 palets juntos; **con 90**, 3. Cada nivel quita un 10 % del balanceo.
+- Solo con máquinas que suben la carga: ahora, el toro. Con la traspaleta normal, siempre de uno en uno, aunque los puntos también suben.
+- Con un palet cogido, se pulsa delante de otro y se suma. Se dejan de uno en uno, empezando por arriba.
+- Varios juntos se mueven más, y bastante más si van sin flejes ni film. Si se caen, caen todos, pero cuenta como una caída.
+- Los pesados van abajo y las torres arriba. Dos torres juntas, no.
 
 ## Dejar al jefe
 
 **Hecho**, con el fondo de la introducción en lugar de la oficina.
 
-- Se pierde lo comprado: cajas, flejes, herramientas y máquinas. Se queda en su almacén.
+- Se pierde lo comprado: cajas, flejes, placas, herramientas y máquinas. Se queda en su almacén. El móvil, el contestador y el manos libres son de Alex y se conservan.
 - Se conservan el dinero que sobra, los méritos y la habilidad. Se avisa antes de confirmar.
 - El jefe se despide con el texto de `diseno.md`, sin la parte de Suiza, y regala el camión nuevo.
 
@@ -174,7 +241,7 @@ Etapas, por orden. Al pasar de una a otra no se pierde nada.
 | Etapa | Qué trae | Estado |
 |---|---|---|
 | Pequeño | Camión propio, guardar palets, estanterías, ayudante, elevadora, toro y baterías | A medias: camión y sala vacía |
-| Mediano | Retráctil, retractiladora, más pisos y varios pedidos a la vez | Pendiente |
+| Mediano | Retráctil, más pisos y varios pedidos a la vez | Pendiente |
 | Grande | Trilateral, lateral y envíos en avión | Pendiente |
 | Puerto | Contenedores y envíos en barco | Pendiente |
 
@@ -212,7 +279,7 @@ Cada almacén es una sala para guardar, vista desde arriba y unida al muelle. El
 | Retráctil | 4 | Batería | Gira en menos sitio |
 | Trilateral | 5 | Batería | Coge a los dos lados sin girar: caben más estanterías |
 
-**Retractiladora:** envuelve el palet en film mientras se sigue trabajando y protege más que los flejes. Un rollo da para 20 palets.
+**Retractiladora:** ya se vende en la parte 1. Al dejar al jefe se pierde, como las demás máquinas.
 
 ## Baterías
 
@@ -224,6 +291,19 @@ Cada almacén es una sala para guardar, vista desde arriba y unida al muelle. El
 ## Ayudante
 
 Precinta los palets que se dejan en los flejes y recoge las cajas del suelo. Cobra un poco en cada viaje.
+
+## Conductores
+
+Para la segunda versión. Mientras ellos conducen, Alex sigue trabajando en el almacén, y al volver traen un informe. Conducir uno mismo siempre gana más: pagar sirve para llevar varios pedidos a la vez.
+
+| Quién | Cómo es |
+|---|---|
+| Conductor barato | Se paga por viaje. Cobra poco, pero puede llegar tarde o romper cajas |
+| Conductora profesional | Cobra bastante más y casi nunca falla |
+| Alquiler de camión con conductor | Para un pedido suelto, si hay más pedidos que camiones |
+| Camión que va solo | Carísimo, del final del juego. No cobra ni se equivoca, pero hay que cargarle la batería |
+
+Imagen: `41_contestador_conductores.png`.
 
 ## Avión y barco
 

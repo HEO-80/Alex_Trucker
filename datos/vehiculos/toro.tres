@@ -9,9 +9,10 @@
 script = ExtResource("1")
 id = &"toro"
 nombre = "Toro"
-velocidad = 235.0
-aceleracion = 380.0
-frenada = 480.0
+velocidad = 255.0
+aceleracion = 470.0
+frenada = 520.0
+apila = true
 nota_el_peso = false
 textura_lado = ExtResource("2")
 textura_arriba = ExtResource("3")

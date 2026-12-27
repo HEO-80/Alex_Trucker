@@ -29,7 +29,7 @@ func _ready() -> void:
 	_meta.offset_top = 108
 	_meta.offset_bottom = 108 + Meta.ALTO
 	for i in 2:
-		var b := Ui.boton(["TRABAJAR MEJOR", "CRECER" if Partida.propio() else "TU ALMACÉN"][i], [390, 300][i])
+		var b := Ui.boton(["TRABAJAR MEJOR", "CRECER" if Partida.propio() else "MÁS COSAS"][i], [390, 300][i])
 		interfaz.add_child(b)
 		b.set_anchors_preset(Control.PRESET_CENTER_TOP)
 		b.offset_left = [-316, 82][i]
@@ -79,12 +79,14 @@ func _pintar() -> void:
 			pie = "COMPRADO"
 			color = Ui.VERDE
 		elif p.consumible:
-			pie = "Te queda para %d" % Guardado.leer("flejes")
-			color = Ui.VERDE if Guardado.leer("flejes") > 0 else Ui.ROJO
+			pie = ("Te queda para %d" if p.es_rollo() else "Te quedan %d") % p.quedan()
+			color = Ui.VERDE if p.quedan() > 0 else Ui.ROJO
 		elif pie == "":
 			pie = "PUEDES COMPRARLO"
 			color = Ui.AMARILLO
-		var precio := "" if p.comprado() or not p.disponible else Ui.euros(p.precio)
+		var precio := "" if p.comprado() or not p.disponible else Ui.euros(p.cuesta())
+		if precio != "" and p.cuesta() < p.precio:
+			precio += "\nantes %s" % Ui.miles(p.precio)
 		fichas[i].poner(p.foto, p.nombre, precio, p.descripcion, pie, color, not p.disponible)
 
 
@@ -118,14 +120,14 @@ func _elegir(p: Producto) -> void:
 	elif p.pide_sin_deuda:
 		abrir(Ui.confirmar(interfaz, "DEJAR AL JEFE", _aviso_despedida(p), _comprar.bind(p)))
 	else:
-		abrir(Ui.confirmar(interfaz, p.nombre.to_upper(), p.descripcion + "\n¿Comprar por %s?" % Ui.euros(p.precio), _comprar.bind(p)))
+		abrir(Ui.confirmar(interfaz, p.nombre.to_upper(), p.descripcion + "\n¿Comprar por %s?" % Ui.euros(p.cuesta()), _comprar.bind(p)))
 
 
 ## Lo que se pierde y lo que se conserva, antes de decir que sí.
 func _aviso_despedida(p: Producto) -> String:
-	return "\n".join(["Compras el %s por %s y trabajas por tu cuenta." % [p.nombre.to_lower(), Ui.euros(p.precio)], "",
+	return "\n".join(["Compras el %s por %s y trabajas por tu cuenta." % [p.nombre.to_lower(), Ui.euros(p.cuesta())], "",
 		"PIERDES todo lo comprado: cajas, flejes,", "herramientas y máquinas. Se quedan con el jefe.", "",
-		"CONSERVAS %s, tus méritos y tu habilidad." % Ui.euros(Guardado.leer("dinero") - p.precio), "",
+		"CONSERVAS %s, tus méritos, tu habilidad y tu móvil." % Ui.euros(Guardado.leer("dinero") - p.cuesta()), "",
 		"No se puede deshacer. ¿Lo compras?"])
 
 

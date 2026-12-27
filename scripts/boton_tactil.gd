@@ -2,6 +2,8 @@ class_name BotonTactil
 extends Panel
 ## Botón que se mantiene pulsado y admite varios dedos a la vez.
 
+signal tocado  ## Al poner el dedo encima, no al deslizarlo
+
 var pulsado := false
 
 var _dedos := {}
@@ -65,6 +67,7 @@ func _input(evento: InputEvent) -> void:
 	if evento is InputEventScreenTouch:
 		if evento.pressed and is_visible_in_tree() and get_global_rect().has_point(evento.position):
 			_dedos[evento.index] = true
+			tocado.emit()
 		elif not evento.pressed:
 			_dedos.erase(evento.index)
 	elif evento is InputEventScreenDrag:

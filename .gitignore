@@ -4,3 +4,12 @@ build/
 # Originales de música y sonidos: el juego lleva los suyos en assets/audio
 music/
 sounds/
+
+# Vídeos: el código está en herramientas/videos
+/videos/
+
+# Claves de firma de Android: nunca se suben
+*.keystore
+*.jks
+*.p12
+export_credentials.cfg

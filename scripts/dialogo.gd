@@ -92,6 +92,13 @@ func _colocar(tipo: String, derecha: bool) -> void:
 	_sigue.position = Vector2(ancho - m.z - 30, alto - m.w - 42)
 
 
+## Una carita al lado del retrato: cómo se lo ha tomado.
+func poner_gesto(imagen: String) -> void:
+	var g := Ui.imagen(imagen, Vector2(76, 76))
+	g.position = Vector2(CARA.x - 54, -14)
+	_retrato.add_child(g)
+
+
 func _enter_tree() -> void:
 	Sonido.en_dialogo(true)
 

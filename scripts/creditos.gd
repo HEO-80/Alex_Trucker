@@ -11,6 +11,8 @@ const TEXTO := [
 	["Héctor Eduardo Oviedo", 38, true],
 	["", 12, false],
 	["Hecho con Godot Engine", 26, false],
+	["Imágenes creadas con IA", 26, false],
+	["Música y sonidos: Pixabay", 26, false],
 ]
 const FUENTE := "Fuente Jersey 20: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey). SIL Open Font License 1.1 (https://openfontlicense.org)."
 

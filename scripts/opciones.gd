@@ -4,6 +4,7 @@ extends PantallaMenu
 
 var _btn_borrar: Button
 var _btn_ver: Button
+var _btn_maquina: Button
 
 
 func _ready() -> void:
@@ -30,6 +31,14 @@ func _ready() -> void:
 	pie.add_child(borrar)
 	_btn_borrar = borrar
 	columna.add_child(pie)
+	if Partida.tiene("contestador"):
+		_btn_maquina = Ui.boton("", 420)
+		_btn_maquina.icon = load("res://assets/sprites/contestador.png")
+		_btn_maquina.add_theme_constant_override("icon_max_width", 56)
+		_btn_maquina.pressed.connect(_cambiar_contestador)
+		_btn_maquina.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		columna.add_child(_btn_maquina)
+		_pintar_contestador()
 	FilaVolumen.enlazar([musica, efectos], volver, ver if not ver.disabled else borrar)
 	borrar.focus_neighbor_top = efectos.barra.get_path()
 	musica.barra.grab_focus()
@@ -38,11 +47,25 @@ func _ready() -> void:
 ## Los carteles del almacén y la explicación del cobro, otra vez.
 func _ver_explicaciones() -> void:
 	Guardado.escribir("explicacion", 0.0, false)
+	Guardado.escribir("jefe_explicado", false, false)
+	Guardado.escribir("policia_explicada", false, false)
 	Guardado.escribir("cobro_explicado", false)
-	abrir(Ui.avisar(interfaz, "EXPLICACIONES", "Saldrán otra vez la próxima vez que cargues el camión."))
+	abrir(Ui.avisar(interfaz, "EXPLICACIONES", "Saldrán otra vez en el próximo pedido."))
+
+
+func _cambiar_contestador() -> void:
+	Guardado.escribir("contestador_activo", not Guardado.leer("contestador_activo"))
+	_pintar_contestador()
+
+
+func _pintar_contestador() -> void:
+	_btn_maquina.text = "CONTESTADOR: " + ("SÍ" if Guardado.leer("contestador_activo") else "NO")
 
 
 func _borrar() -> void:
+	if _btn_maquina:
+		_btn_maquina.queue_free()
+		_btn_maquina = null
 	Guardado.borrar_partida()
 	_btn_borrar.disabled = Guardado.lista().is_empty()
 	_btn_borrar.modulate.a = 0.4 if _btn_borrar.disabled else 1.0

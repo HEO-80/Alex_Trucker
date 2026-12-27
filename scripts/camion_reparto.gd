@@ -17,6 +17,7 @@ const VISTAS := [
 var carretera: Carretera
 var rumbo := 0.0
 var vel := 0.0
+var manejo := 1.0  ## Cuánto obedece al volante. Menos de 1 con el móvil en la mano
 
 var _nuevo := Partida.propio()  # el que le regala el jefe
 var _dibujo := Sprite2D.new()
@@ -53,7 +54,7 @@ func conducir(gas: bool, freno: bool, atras: bool, objetivo: float, delta: float
 	if gas:
 		var giro := clampf(angle_difference(rumbo, objetivo) * 5.0, -1, 1)
 		var tasa := lerpf(Ajustes.CAMION_GIRO, Ajustes.CAMION_GIRO_RAPIDO, rapidez) * clampf(absf(vel) / 80.0, GIRO_PARADO, 1)
-		rumbo = wrapf(rumbo + giro * tasa * delta, -PI, PI)
+		rumbo = wrapf(rumbo + giro * tasa * manejo * delta, -PI, PI)
 
 	# Se puede salir de la carretera, pero no del mapa
 	var zona := carretera.limites()

@@ -26,6 +26,29 @@ var _s_desde: Array[float] = []  # px de la ruta en los que está cada desvío
 var _frenada := 0.0  # px/s perdidos en este frenazo
 var _hay_golpe := false
 var _txt_carga: Label
+var _c_meritos: Contador
+
+# El móvil, la policía y los cambios de entrega
+var telefono: Telefono
+var persecucion: Persecucion
+var entrega: Entrega
+var luz := CanvasModulate.new()  ## Para que se haga de noche o se vea en negro
+var _otra: Array[Vector2i] = []
+var _ruta_base: Array[Vector2i] = []  # sin los rodeos de los piquetes
+var _timbres: Array[float] = []  # px de la ruta en los que suena el teléfono
+var _del_jefe := {}  # la suya que está sin coger
+var _vez := 0  # las veces que ha llamado el jefe con lo mismo
+var _espera_otra := 0.0
+var _propina := {}
+var _buzon := {}  # la llamada que está en el contestador
+var _espera_buzon := 0.0
+var _por_policia := false  # la sirena ha cortado la llamada
+var _marcado := -1  # el piquete del que ha avisado el jefe
+var _mensaje := ""
+var _queda_mensaje := 0.0
+var _edificio: Sprite2D
+var _rotulo: Label
+var _inicio := 0.0
 
 
 func _preparar() -> void:
@@ -37,6 +60,8 @@ func _preparar() -> void:
 	llegada = c.llegada
 	cortes = c.cortes
 	_desvios = c.desvios
+	_otra = c.otra
+	_ruta_base = mapa.ruta_completa()
 	for v in _desvios:
 		_elegido.append(-1)
 	for k in _aviso_dado:
@@ -49,7 +74,7 @@ func _trafico(largo: float, vuelta: bool) -> Array:
 
 ## Las casillas de la ruta, rodeando cada carretera cortada por el camino que se diga.
 func _casillas(elegido: Array) -> Array[Vector2i]:
-	var r := mapa.ruta_completa()
+	var r := _ruta_base.duplicate()
 	for i in _desvios.size():
 		if elegido[i] < 0:
 			continue
@@ -122,19 +147,35 @@ func _ready() -> void:
 		add_child(b)
 		move_child(b, carretera.get_index() + 1)
 	# El almacén de destino, al lado de la carretera
-	var via := Vector2.from_angle(_direccion(_s_accidente))
-	var fuera := Vector2(0, -250) if absf(via.x) > 0.5 else Vector2(330, 60)
-	var sitio := Carretera.centro(llegada) + fuera
-	var almacen := _imagen("tienda_almacen", sitio, 0.8)
-	almacen.scale = Vector2.ONE
-	_mundo.add_child(almacen)
-	var rotulo := Ui.texto("DESTINO", 40, Ui.AMARILLO, 12)
-	rotulo.size = Vector2(300, 50)
-	rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rotulo.position = sitio + Vector2(-150, 60)
-	rotulo.z_index = 5
-	add_child(rotulo)
+	_edificio = _imagen("tienda_almacen", sitio_edificio(llegada), 0.8)
+	_edificio.scale = Vector2.ONE
+	_mundo.add_child(_edificio)
+	_rotulo = Ui.texto("DESTINO", 40, Ui.AMARILLO, 12)
+	_rotulo.size = Vector2(300, 50)
+	_rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rotulo.position = sitio_edificio(llegada) + Vector2(-150, 60)
+	_rotulo.z_index = 5
+	add_child(_rotulo)
+	add_child(luz)
+	# Por su cuenta ya no hay jefe que llame
+	entrega = Entrega.new(self, "" if Partida.propio() else Pedido.cambio(pedido, _semilla), _otra)
+	add_child(entrega)
+	_inicio = recorrido
+	_planear_llamadas()
 	_marcar()
+
+
+func es_horizontal(casilla: Vector2i) -> bool:
+	return mapa.letra(casilla) in ["─", "═"]
+
+
+## Al lado de la carretera, a la altura de esa casilla.
+func sitio_edificio(casilla: Vector2i) -> Vector2:
+	return Carretera.centro(casilla) + (Vector2(0, -250) if es_horizontal(casilla) else Vector2(330, 60))
+
+
+func ver_edificio(si: bool) -> void:
+	_edificio.visible = si
 
 
 func _montar_interfaz() -> void:
@@ -145,7 +186,21 @@ func _montar_interfaz() -> void:
 	_c_rotas = _contador("icono_caja_rota", 150, 190)
 	_c_kmh = _contador("icono_acelerar", 200, 252)
 	_c_dinero.poner(Ui.euros(Guardado.leer("dinero")))
-	_contador("icono_trofeo", 150, 314).poner(str(int(Guardado.leer("meritos"))))
+	_c_meritos = _contador("icono_trofeo", 150, 314)
+	_c_meritos.poner(str(int(Guardado.leer("meritos"))))
+	if Partida.cara_animo() != "":
+		var cara := Ui.imagen(Partida.cara_animo(), Vector2(56, 56))
+		_interfaz.add_child(cara)
+		cara.position = Vector2(162, 315)
+	telefono = Telefono.new()
+	_interfaz.add_child(telefono)
+	telefono.acabada.connect(_al_colgar)
+	telefono.excusada.connect(_al_excusarse)
+	persecucion = Persecucion.new(self)
+	_interfaz.add_child(persecucion)
+	persecucion.empieza.connect(_empieza_persecucion)
+	persecucion.fuga.connect(func() -> void: avisar("¡TE HAS ESCAPADO!", 2.5))
+	persecucion.multa.connect(_multar)
 	# La carga, arriba en el centro, y los avisos debajo
 	carga = CargaViaje.new(Guardado.leer("carga"))
 	var marco := Ui.panel(0.82)
@@ -245,6 +300,8 @@ func _cruzando() -> PackedVector2Array:
 
 func _mover_cruces(delta: float) -> void:
 	for c in _cruces:
+		if persecucion.activa() and c.estado == Cruce.ESPERA:
+			continue  # nadie cruza en medio de una persecución
 		if c.mover(camion, delta):
 			camion.vel *= Ajustes.SUSTO_FRENA
 			_hay_golpe = true  # para que no cuente además como frenazo
@@ -263,6 +320,7 @@ func _physics_process(delta: float) -> void:
 	if rodando and estado == Estado.CONDUCIENDO:
 		_mover_cruces(delta)
 		_mover_carga(vel, rumbo, delta)
+		_mover_movil(delta)
 	if estado != Estado.CONDUCIENDO:
 		return
 	tiempo = maxf(0, tiempo - delta)
@@ -327,16 +385,21 @@ func _golpe(fuerza: float) -> void:
 	if fuerza >= Ajustes.CHOQUE_GRAVE and not en_su_carril():
 		_accidente_grave()
 		return
+	_pagar_golpe("¡GOLPE!", fuerza)
+
+
+## Lo que cuesta un golpe: dinero, cajas y unos segundos sin poder recibir otro.
+func _pagar_golpe(que: String, fuerza: float, euros := Ajustes.MULTA_CHOQUE) -> void:
 	_sin_choque = Ajustes.SEGUNDOS_SIN_CHOQUE
 	var rotas := carga.golpear(fuerza / 100.0 * Ajustes.DANO_GOLPE)
-	var multa := "¡GOLPE!  -%s" % Ui.euros(Ajustes.MULTA_CHOQUE)
+	var multa := "%s  -%s" % [que, Ui.euros(euros)]
 	if rotas:
 		_doler(rotas, multa + " Y")
 	else:
 		_dolor = 2.0
 		_que_duele = multa
 	var antes: float = Guardado.leer("dinero")
-	Partida.multar(Ajustes.MULTA_CHOQUE)
+	Partida.multar(euros)
 	_c_dinero.contar(antes, Guardado.leer("dinero"), Ui.euros, 0.6)
 
 
@@ -345,9 +408,21 @@ func _avisar(pide: Vector2, sigue: bool, delta: float) -> void:
 	_dolor -= delta
 	_txt_aviso.add_theme_color_override("font_color", Ui.ROJO if _dolor > 0 else Ui.AMARILLO)
 	var c := _cortada()
+	_queda_mensaje -= delta
+	_aviso.offset_top = telefono.fondo()
 	if _dolor > 0:
 		_aviso.visible = true
 		_txt_aviso.text = _que_duele
+	elif persecucion.aviso != "":
+		_aviso.visible = true
+		_txt_aviso.text = persecucion.aviso
+	elif _queda_mensaje > 0:
+		_aviso.visible = true
+		_txt_aviso.text = _mensaje
+	elif _marcado >= 0 and absf(recorrido - _s_desde[_marcado] + 400) < 500:
+		_aviso.visible = true
+		var v: Dictionary = _desvios[_marcado]
+		_txt_aviso.text = "EL DESVÍO DEL JEFE: " + _lado_del_angulo(Vector2(v.caminos[_elegido[_marcado]][0] - v.desde).angle()).to_upper()
 	elif c >= 0:
 		_aviso.visible = true
 		if recorrido > _s_desde[c] + 200:
@@ -381,12 +456,28 @@ func _accidente_grave() -> void:
 
 
 func _ha_llegado() -> bool:
-	return recorrido >= _s_accidente
+	if recorrido < _s_accidente or _desvio > CERCA:
+		return false
+	if persecucion.activa():
+		persecucion.al_llegar()
+		return false
+	return true
 
 
 func _final() -> void:
 	estado = Estado.ESCENA
 	_recoger_mandos()
+	camion.vel = 0
+	_c_kmh.poner("0 km/h")
+	if entrega.estado == Entrega.AVISADO or entrega.estado == Entrega.SABE:
+		# Que se vea la puerta entera, por debajo de los marcadores
+		create_tween().tween_property(_camara, "position", camion.position.lerp(sitio_edificio(llegada), 0.55), 0.7).set_trans(Tween.TRANS_SINE)
+	_abrir_buzon(true)
+	if not await entrega.llegar():
+		return
+	await _contestar_invitacion()
+	if not _propina.is_empty() and tiempo >= Ajustes.SEGUNDOS_PROPINA:
+		Partida.apuntar(_propina.get("motivo", ""), Llamadas.euros(_propina))
 	var c := Partida.acabar_viaje(carga.carga, carga.rotas, tiempo, limite)
 	var frena := create_tween()
 	frena.tween_property(camion, "position", _ida.sample_baked(recorrido + camion.vel * 0.5), 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -395,6 +486,19 @@ func _final() -> void:
 	await get_tree().create_timer(1.3).timeout
 	_cuadro = Llegada.new(carga.carga, c, func() -> void: Partida.continuar(get_tree()))
 	_interfaz.add_child(_cuadro)
+
+
+## La que dejó un amigo en el contestador: se contesta con el camión parado.
+func _contestar_invitacion() -> void:
+	var l := Llamadas.una(Guardado.leer("invitacion"))
+	Guardado.escribir("invitacion", "")
+	if l.is_empty():
+		return
+	var p := Llamadas.persona(l.quien)
+	var i := await Eleccion.pedir(_interfaz, {"nombre": p.nombre, "cara": p.cara, "texto": l.texto},
+		l.respuestas.map(func(r: Dictionary) -> String: return r.texto))
+	Llamadas.contestada(l, i)
+	_c_dinero.poner(Ui.euros(Guardado.leer("dinero")))
 
 
 func _perder() -> void:
@@ -416,3 +520,341 @@ func _objetivo() -> Array[String]:
 
 func _clave_ayuda() -> String:
 	return "viaje%d" % pedido
+
+
+# --- El móvil ----------------------------------------------------------------
+
+## Cuándo suena. Los sitios se eligen igual para todos, para no delatar a quien llama.
+func _planear_llamadas() -> void:
+	if pedido < Ajustes.PEDIDO_LLAMADAS:
+		return
+	var largo := _s_accidente - recorrido
+	_timbres.append(recorrido + (900.0 if Guardado.leer("novia_prisa") else randf_range(900.0, maxf(1000.0, largo * 0.3))))
+	if largo / Carretera.CASILLA >= Ajustes.LLAMADAS_DOS:
+		_timbres.append(recorrido + largo * randf_range(0.6, 0.72))
+
+
+## Recta, sin piquete cerca, sin nadie cruzando y sin policía detrás.
+func _tranquilo(otra_vez: bool) -> bool:
+	if persecucion.activa() or _desvio > CERCA:
+		return false
+	# A la segunda, el jefe no espera a una recta larga: basta con que no haya curva
+	if otra_vez and absf(angle_difference(_direccion(recorrido), _direccion(recorrido + 260))) > 0.3:
+		return false
+	for d: float in [] if otra_vez else [0.0, 225.0, 450.0]:
+		if mapa.letra(Carretera.casilla_en(_ida.sample_baked(recorrido + d))) not in ["─", "│", "═", "║"]:
+			return false
+	for i in _desvios.size():
+		if _elegido[i] < 0 and absf(_s_desde[i] - recorrido) < 1200:
+			return false
+	return not _cruces.any(func(c: Cruce) -> bool: return c.estorba() and c.position.distance_to(camion.position) < 700)
+
+
+func cerca_del_final() -> bool:
+	return _s_accidente - recorrido < 1800
+
+
+## El primer piquete sin rodear que está a buena distancia, o -1.
+func _piquete_que_viene() -> int:
+	for i in _desvios.size():
+		var falta := _s_desde[i] - recorrido
+		if _elegido[i] < 0 and falta > 2600 and falta < 9000:
+			return i
+	return -1
+
+
+func _mover_movil(delta: float) -> void:
+	if entrega.tipo != "" and not Guardado.leer("jefe_explicado") and recorrido > _inicio + 150:
+		Guardado.escribir("jefe_explicado", true)
+		_cartel("EL MÓVIL", "Si te llama el jefe, cógelo.\nPuede cambiar la entrega.")
+		return
+	var tranquilo := _tranquilo(not _del_jefe.is_empty())
+	telefono.tic(tranquilo, delta)
+	var en_la_mano := telefono.hablando() and not Partida.tiene("manos_libres")
+	camion.manejo = Ajustes.GIRO_HABLANDO if en_la_mano else 1.0
+	persecucion.tic(en_la_mano, delta)
+	if _marcado >= 0 and camion.position.distance_to(Carretera.centro(_desvios[_marcado].piquete)) < 500:
+		_elegido[_marcado] = -1  # se ha metido hacia el piquete: hay que volver a elegir
+		_marcado = -1
+	_espera_otra -= delta
+	_espera_buzon -= delta
+	if not _buzon.is_empty() and _espera_buzon <= 0 and not telefono.ocupado() and not persecucion.activa():
+		_abrir_buzon()
+		return
+	if telefono.ocupado() or not tranquilo:
+		return
+	if not _del_jefe.is_empty():
+		if _espera_otra <= 0:
+			_llamar_otra_vez()
+	elif not _timbres.is_empty() and recorrido > _timbres[0]:
+		_timbres.pop_front()
+		_llamar()
+
+
+func _llamar() -> void:
+	var l := {}
+	if entrega.estado == Entrega.DORMIDO and entrega.tipo != "":
+		# Tiene que dar tiempo a que llame dos veces
+		if recorrido < entrega.limite_aviso() - 5200 and entrega.se_puede():
+			l = Llamadas.del_cambio(entrega.tipo)
+	if l.is_empty():
+		if cerca_del_final():
+			return
+		l = Llamadas.elegir(_piquete_que_viene() >= 0)
+	if l.is_empty():
+		return
+	if l.has("cambio"):
+		entrega.despertar()
+	_vez = 1
+	Llamadas.ha_sonado(l)
+	telefono.sonar(l)
+
+
+func _llamar_otra_vez() -> void:
+	var l := _del_jefe
+	_del_jefe = {}
+	var tarde: bool = recorrido > entrega.limite_aviso() - 1200 if l.has("cambio") else (
+		_piquete_que_viene() < 0 if l.get("efecto", "") == "desvio" else cerca_del_final())
+	if tarde:
+		# Ya no daría tiempo a hacerle caso: no se le castiga
+		if l.has("cambio"):
+			entrega.anular()
+		return
+	_vez = 2
+	telefono.sonar(l)
+
+
+## Lo que ha grabado el contestador. `callado`: al llegar, sin enseñarlo.
+func _abrir_buzon(callado := false) -> void:
+	var l := _buzon
+	_buzon = {}
+	if l.is_empty():
+		return
+	if l.quien == "jefe":
+		Partida.contestador_jefe()
+		_c_meritos.poner(str(int(Guardado.leer("meritos"))))
+		if not callado:
+			_hacer_caso(l)
+	var dice := Llamadas.al_contestador(l)
+	if callado or dice == "":
+		return
+	if l.has("nota"):
+		telefono.anotar(l.nota)
+	telefono.mensaje(l.quien, dice, "CONTESTADOR")
+
+
+## La novia o el jefe, después de no cogerles el teléfono.
+func _al_excusarse(id: String, juicio: Dictionary) -> void:
+	if id == "novia_telefono":
+		var corta := Llamadas.excusa_novia(juicio.como)
+		if corta != "":
+			telefono.mensaje("novia", corta)
+		elif juicio.como != "buena":
+			avisar("TU NOVIA SE ENFADA: UN CORAZÓN MENOS", 3.0)
+		telefono.pintar_novia()
+	else:
+		var meritos := Partida.planton(juicio.parte)
+		_c_meritos.poner(str(int(Guardado.leer("meritos"))))
+		avisar("ERA EL JEFE: -%d %s" % [meritos, "MÉRITO" if meritos == 1 else "MÉRITOS"], 3.0)
+
+
+func _al_colgar(l: Dictionary, fin: String, respuesta: int) -> void:
+	var oida := fin == "oida"
+	if fin == "no" and Partida.contestador():
+		_buzon = l
+		_espera_buzon = Ajustes.SEGUNDOS_CONTESTADOR
+		return
+	if _por_policia and l.quien == "jefe":
+		_vez = 1  # la había cogido: volverá a llamar
+	if oida and l.has("nota"):
+		telefono.anotar(l.nota)
+	match l.quien:
+		"jefe":
+			if oida:
+				_hacer_caso(l)
+			elif _vez < 2:
+				_del_jefe = l
+				_espera_otra = Ajustes.SEGUNDOS_OTRA_LLAMADA
+			elif not l.has("cambio"):
+				# Si había cambio de entrega, se entera al llegar
+				telefono.excusar("jefe_telefono")
+			return
+		"novia":
+			if fin == "no":
+				telefono.excusar("novia_telefono", Llamadas.persona("novia").no_cogida)
+				return
+			var antes: float = Guardado.leer("corazones")
+			var dice := Llamadas.contestada(l, respuesta) if respuesta >= 0 else Llamadas.mover_corazones(-1)
+			if dice != "":
+				telefono.mensaje("novia", dice)
+			elif Guardado.leer("corazones") < antes:
+				avisar("TU NOVIA SE ENFADA: UN CORAZÓN MENOS", 3.0)
+			return
+	if respuesta >= 0:
+		Llamadas.contestada(l, respuesta)
+	elif oida:
+		Llamadas.aplicar(l)
+	elif fin == "no":
+		Llamadas.ignorada(l)
+	_c_dinero.poner(Ui.euros(Guardado.leer("dinero")))
+
+
+func _hacer_caso(l: Dictionary) -> void:
+	if l.has("cambio"):
+		entrega.saber()
+	elif l.get("efecto", "") == "propina":
+		_propina = l
+	elif l.get("efecto", "") == "desvio":
+		var i := _piquete_que_viene()
+		if i >= 0:
+			_cambiar_camino(i, 0)
+			_marcado = i
+	else:
+		Llamadas.aplicar(l)
+
+
+## Un rótulo arriba durante unos segundos, también en las escenas.
+func avisar(contenido: String, segundos: float) -> void:
+	_mensaje = contenido
+	_queda_mensaje = segundos
+	_txt_aviso.add_theme_color_override("font_color", Ui.AMARILLO)
+	_txt_aviso.text = contenido
+	_aviso.visible = true
+
+
+func anotar_nota(contenido: String) -> void:
+	telefono.anotar(contenido)
+
+
+## Una explicación con el juego parado.
+func _cartel(titulo: String, contenido: String) -> void:
+	estado = Estado.PAUSA
+	for b: BotonTactil in _botones.values():
+		b.soltar()
+	_cuadro = Ui.cuadro(_interfaz, titulo, [], [["CONTINUAR", _pausar]], -1, false)
+	Ui.poner_mensaje(_cuadro, contenido)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	telefono.visible = estado == Estado.CONDUCIENDO
+	if not telefono.visible:
+		telefono.mudo()
+	else:
+		# Con el texto arriba, la vista sube un poco para que no tape el camión
+		_camara.offset.y = lerpf(_camara.offset.y, -84.0 if telefono.fondo() > 90 else 0.0, minf(1, 4 * delta))
+
+
+func _recoger_mandos() -> void:
+	super()
+	telefono.callar()
+
+
+# --- Destino y tiempo --------------------------------------------------------
+
+func segundos_justos(distancia: float) -> float:
+	return distancia / Ajustes.CAMION_VELOCIDAD * Ajustes.HOLGURA_CAMBIO + 6.0
+
+
+## Cambia la ruta y el destino. Si queda más lejos, da el tiempo que haga falta.
+func poner_destino(ruta: Array[Vector2i], casilla: Vector2i, rotulo: String) -> void:
+	var faltaba := _s_accidente - recorrido
+	_ruta_base = ruta.duplicate()
+	llegada = casilla
+	if _desvios.any(func(v: Dictionary) -> bool: return v.desde not in ruta):
+		_desvios.clear()
+		_elegido.clear()
+		_marcado = -1
+	_ida = carretera.trazar(_casillas(_elegido))
+	_adelanta = false
+	recorrido = _ida.get_closest_offset(camion.position)
+	_s_accidente = _ida.get_closest_offset(Carretera.centro(llegada))
+	_s_desde.clear()
+	for v in _desvios:
+		_s_desde.append(_ida.get_closest_offset(Carretera.centro(v.desde)))
+	tiempo += maxf(0.0, _s_accidente - recorrido - faltaba) / Ajustes.CAMION_VELOCIDAD * Ajustes.HOLGURA_CAMBIO
+	tiempo = maxf(tiempo, segundos_justos(_s_accidente - recorrido))
+	_rotulo.text = rotulo
+	_rotulo.position = sitio_edificio(casilla) + Vector2(-150, 60)
+
+
+## De vuelta a la carretera después de una escena, con tiempo para poder llegar.
+func seguir() -> void:
+	tiempo = maxf(tiempo, segundos_justos(_s_accidente - recorrido))
+	camion.vel = 0
+	for b: BotonTactil in _botones.values():
+		b.visible = true
+	_btn_pausa.visible = true
+	_aviso.visible = false
+	_queda_mensaje = 0
+	estado = Estado.CONDUCIENDO
+
+
+# --- Policía -----------------------------------------------------------------
+
+func _empieza_persecucion() -> void:
+	_por_policia = true
+	telefono.cortar()
+	_por_policia = false
+	if Guardado.leer("policia_explicada"):
+		return
+	Guardado.escribir("policia_explicada", true)
+	_cartel("¡POLICÍA!", "\n".join(["Te ha visto con el móvil en la mano.", "",
+		"PARAR: frena del todo antes de %d segundos." % int(Ajustes.SEGUNDOS_DECIDIR),
+		"Multa de %s y pierdes %d segundos." % [Ui.euros(Ajustes.MULTA_MOVIL), int(Ajustes.MULTA_SEGUNDOS)], "",
+		"ESCAPAR: aléjate hasta que no te vea y aguanta.",
+		"Si te alcanza huyendo, el doble de todo.", "",
+		"Si cuelgas antes de que se acerque, no pasa nada."]))
+
+
+## Alex le da un golpe a la patrulla.
+func embestida(fuerza: float) -> void:
+	_hay_golpe = true
+	_pagar_golpe("¡EMBESTIDA!", fuerza, Ajustes.EMBESTIDA_EUROS)
+
+
+## Al arcén, con la patrulla detrás.
+func _multar(doble: bool) -> void:
+	estado = Estado.ESCENA
+	_recoger_mandos()
+	camion.vel = 0
+	Sonido.sonar("frenada", -4)
+	var frente := Vector2.from_angle(camion.rumbo)
+	var volver := camion.position
+	var t := create_tween().set_parallel()
+	t.tween_property(camion, "position", camion.position - _izquierda(recorrido) * 46, 0.8).set_trans(Tween.TRANS_SINE)
+	var coche := persecucion.ultima
+	coche.rumbo = camion.rumbo
+	coche.dibujar()
+	coche._dibujo.modulate = Color.WHITE
+	t.tween_property(coche, "position", camion.position - _izquierda(recorrido) * 46 - frente * 175, 0.8).set_trans(Tween.TRANS_SINE)
+	await t.finished
+	var veces := 2 if doble else 1
+	var juicio := await Eleccion.excusa(_interfaz, "policia_movil")
+	var multa := roundf(Ajustes.MULTA_MOVIL * juicio.parte)
+	var parado := roundf(Ajustes.MULTA_SEGUNDOS * juicio.parte)
+	var debia: bool = Guardado.leer("deuda") > 0
+	Partida.multa_policia(multa * veces)
+	var filas := [["Hablar con el móvil en la mano", "-" + Ui.euros(multa)]]
+	if doble:
+		filas.append(["Huir de la policía", "-" + Ui.euros(multa)])
+	filas.append(["Tiempo parado", "-%d s" % int(parado * veces)])
+	filas.append(["Se suma a la deuda" if debia else "Se descuenta del cobro", Ui.euros(multa * veces)])
+	_cuadro = Ui.cuadro(_interfaz, "MULTA", filas, [["CONTINUAR", _despues_de_multa.bind(parado * veces, volver)]], -1, false)
+	var fotos := HBoxContainer.new()
+	fotos.alignment = BoxContainer.ALIGNMENT_CENTER
+	fotos.add_theme_constant_override("separation", 30)
+	fotos.add_child(Ui.imagen("cara_policia", Vector2(170, 170)))
+	fotos.add_child(Ui.imagen("multa", Vector2(130, 160)))
+	var columna: Control = _cuadro.get_meta("columna")
+	columna.add_child(fotos)
+	columna.move_child(fotos, 1)
+
+
+func _despues_de_multa(parado: float, volver: Vector2) -> void:
+	_cuadro.queue_free()
+	tiempo = maxf(0.0, tiempo - parado)
+	var t := create_tween()
+	t.tween_property(camion, "position", volver, 0.5).set_trans(Tween.TRANS_SINE)
+	await t.finished
+	seguir()

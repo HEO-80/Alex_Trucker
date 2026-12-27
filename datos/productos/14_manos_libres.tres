@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Producto" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/producto.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/manos_libres.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"manos_libres"
+nombre = "Manos libres"
+descripcion = "Hablas sin perder el control y sin que te multen."
+precio = 900
+foto = ExtResource("2")
+disponible = true
+de_serie = false
+pagina = 1
+de_alex = true

@@ -199,7 +199,7 @@ Game sprite sheet, detailed 16-bit pixel art, dark outlines, soft cel shading, s
 No blood, no injuries, no text, no shadows on the background, solid flat pure magenta background (#FF00FF).
 ```
 
-### 39_oficina_jefe.png (horizontal, 16:9). Falta
+### 43_oficina_jefe.png (horizontal, 16:9). Falta
 
 Fondo de la despedida del jefe. Sin personajes: el juego pone encima al jefe, a Alex y el camión.
 

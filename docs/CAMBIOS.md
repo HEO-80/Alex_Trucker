@@ -1,6 +1,27 @@
 # Cambios
 
-Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. Lo del 27-12-2026 ha entrado en un solo commit, sin pasos intermedios.
+Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. Lo que pone "falta que Héctor lo pruebe" está hecho, pero solo lo ha probado un bot.
+
+## 27-12-2026, falta que Héctor lo pruebe
+
+- Llamadas de teléfono: jefe, novia, amigos, vecina y vendedores
+- Cambios de entrega: obras, volver más tarde y otra dirección
+- Policía: patrullas, persecución, multas y fugas
+- Móvil bueno, manos libres y contestador en la tienda
+- Excusas cuando le echan la bronca a Alex
+- Ánimo de Alex
+- Muelles: tres camiones fuera, rampas iguales y marcadores más pequeños
+- El palet se precinta solo al dejarlo en los flejes
+- Las placas se cogen desde todo el estante, se gastan al ponerlas y se compran más
+- El toro corre más, gira mejor y derrapa
+- Reto de La Torre
+- El camión vuelve solo a su carril
+- Versión web con pantalla de carga y aviso de girar el móvil. APK de pruebas para Android
+- F9 oculta los marcadores en la versión de pruebas
+- Muelle lleno: varios camiones que vaciar y llenar en el mismo pedido
+- Equilibrio de Alex: con el toro, 2 y 3 palets juntos
+- Film transparente y retractiladora, a la izquierda del muelle
+- Primer vídeo para TikTok, hecho con `herramientas/videos/`
 
 ## 27-12-2026
 

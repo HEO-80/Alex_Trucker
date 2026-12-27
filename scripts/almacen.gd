@@ -6,9 +6,18 @@ extends Node2D
 enum Estado { JUGANDO, PAUSA, FIN }
 
 # Límites del suelo por el que se puede andar
-const SUELO := Rect2(62, 232, 1156, 458)
-# Hueco que ocupa el camión con las puertas abiertas
-const CAMION := Rect2(458, -60, 364, 362)
+const SUELO := Rect2(62, 232, 1156, 440)
+const PARED := 175.0  ## Donde acaba la nave: los camiones están detrás, en la calle
+# Por dónde se entra al camión, desde su fondo hasta el suelo de la nave
+const CAMION := Rect2(540, -60, 200, 292)
+const VISTA := Vector2(640, 312)  ## Centro de la cámara: sube para que se vea el camión
+const PUERTAS: Array[float] = [319.5, 640.0, 971.0]
+const TRASERA := Vector2(-131.6, -79)  ## Esquina de la trasera de un camión, desde el centro de su puerta
+const RAMPA_TAM := Vector2(200, 104)
+const PERSIANA := Rect2(-83.5, 47, 167, 128)
+## Los bolardos del fondo, que van delante de los camiones
+const BOLARDOS: Array[Rect2] = [Rect2(298, 203, 26, 80), Rect2(569, 203, 26, 80), Rect2(747, 203, 26, 80),
+	Rect2(1031, 203, 26, 80), Rect2(1212, 203, 26, 80), Rect2(1481, 203, 26, 80)]
 const RADIO_SUELO := Vector2(46, 24)
 
 var estado := Estado.JUGANDO
@@ -26,6 +35,7 @@ var huecos: Array[Vector2] = []
 var objetos: Array = []  ## [imagen, centro del suelo, huella que bloquea el paso]
 
 var _solidos: Array[Rect2] = []
+var _abiertas: Array[int] = [1]  ## Las puertas con un camión en el que se puede entrar
 var _toques := {}  # dedo -> "mover" | "inclinar" | "horquilla"
 var _inicio_mover := Vector2.ZERO
 var _inicio_inclinar := 0.0
@@ -109,6 +119,11 @@ func ayuda(_t: Traspaleta, _entrada: Vector2) -> float:
 	return 0.0
 
 
+## Al perder del todo el equilibrio: si dice que sí, la carga no se cae entera.
+func aguanta(_equilibrio: float) -> bool:
+	return false
+
+
 func puede_soltar(_p: Palet) -> bool:
 	return true
 
@@ -121,8 +136,13 @@ func _marcar_casilla() -> void:
 	pass
 
 
-func _poner_rampa() -> void:
+func _poner_puestos() -> void:
 	pass
+
+
+## Las puertas de los lados que hoy tienen la persiana bajada: 0 izquierda, 2 derecha.
+func _persianas() -> Array[int]:
+	return []
 
 
 func _ganar() -> void:
@@ -170,7 +190,7 @@ func _montar_almacen() -> void:
 	var fondo := Polygon2D.new()
 	fondo.texture = load("res://assets/fondos/muelle.png")
 	var escala := 1280.0 / fondo.texture.get_width()
-	var esquinas := PackedVector2Array([Vector2(-600, -500), Vector2(1880, -500), Vector2(1880, 1220), Vector2(-600, 1220)])
+	var esquinas := PackedVector2Array([Vector2(-1600, -1800), Vector2(2880, -1800), Vector2(2880, 1220), Vector2(-1600, 1220)])
 	fondo.polygon = esquinas
 	var uv := PackedVector2Array()
 	for p in esquinas:
@@ -178,15 +198,11 @@ func _montar_almacen() -> void:
 	fondo.uv = uv
 	add_child(fondo)
 
-	_texto_suelo("TU MUELLE" if en_casa() else "MUELLE 3", Vector2(320, 110))
-	_texto_suelo("ZONA DE CARGA", Vector2(972, 296))
+	_texto_suelo("TU MUELLE" if en_casa() else "MUELLE 3", Vector2(640, PARED + RAMPA_TAM.y + 16))
 	_pintar_suelo()
 
-	var tex_camion: Texture2D = load("res://assets/sprites/%s.png" % ("camion_nuevo" if Partida.propio() else "camion"))
-	var camion := _sprite(tex_camion, Vector2(458, -47))
-	camion.centered = false
-	add_child(camion)
-	_poner_rampa()
+	_poner_puertas(fondo.texture)
+	_poner_puestos()
 	for i in baches:
 		_poner_agujero("bache", i)
 	for i in huecos:
@@ -199,15 +215,6 @@ func _montar_almacen() -> void:
 	_mundo = Node2D.new()
 	_mundo.y_sort_enabled = true
 	add_child(_mundo)
-
-	# El marco de arriba del camión tapa lo que hay dentro
-	var marco := AtlasTexture.new()
-	marco.atlas = tex_camion
-	marco.region = Rect2(0, 0, tex_camion.get_width(), 263)
-	var techo := _sprite(marco, Vector2(458, -47))
-	techo.centered = false
-	techo.z_index = 10
-	add_child(techo)
 
 	for o in objetos:
 		_poner_objeto(o[0], o[1], o[2])
@@ -229,8 +236,48 @@ func _montar_almacen() -> void:
 	_flecha.z_index = 20
 	add_child(_flecha)
 
-	_camara.position = Vector2(640, 360)
+	_camara.position = VISTA
 	add_child(_camara)
+
+
+## En cada puerta, la trasera de un camión que está fuera y su rampa. El nuestro, en el centro.
+func _poner_puertas(tex_fondo: Texture2D) -> void:
+	var cerradas := _persianas()
+	for i in PUERTAS.size():
+		var x := PUERTAS[i]
+		if i in _abiertas:
+			_esquina("trasera_abierta", Vector2(x, 0) + TRASERA)
+		elif i in cerradas:
+			var persiana := _esquina("persiana", Vector2(x, 0) + PERSIANA.position)
+			persiana.scale = PERSIANA.size / persiana.texture.get_size()
+		else:
+			_esquina(["trasera_verde", "", "trasera_naranja"][i], Vector2(x, 0) + TRASERA)
+		var rampa := _esquina("rampa_corta", Vector2(x - RAMPA_TAM.x / 2, PARED))
+		rampa.scale = RAMPA_TAM / rampa.texture.get_size()
+	for r in BOLARDOS:
+		var trozo := AtlasTexture.new()
+		trozo.atlas = tex_fondo
+		trozo.region = r
+		var s := _sprite(trozo, r.position * 1280.0 / tex_fondo.get_width() - Vector2(0, 6))
+		s.scale = Vector2.ONE * 1280.0 / tex_fondo.get_width()
+		s.centered = false
+		add_child(s)
+	# El marco de arriba de cada camión abierto tapa lo que hay dentro
+	var marco := AtlasTexture.new()
+	marco.atlas = load("res://assets/sprites/trasera_abierta.png")
+	marco.region = Rect2(0, 0, marco.atlas.get_width(), 78)
+	for i in _abiertas:
+		var techo := _sprite(marco, Vector2(PUERTAS[i], 0) + TRASERA)
+		techo.centered = false
+		techo.z_index = 10
+		add_child(techo)
+
+
+func _esquina(imagen: String, sitio: Vector2) -> Sprite2D:
+	var s := _sprite(load("res://assets/sprites/%s.png" % imagen), sitio)
+	s.centered = false
+	add_child(s)
+	return s
 
 
 func _poner_agujero(imagen: String, sitio: Vector2) -> void:
@@ -239,9 +286,10 @@ func _poner_agujero(imagen: String, sitio: Vector2) -> void:
 	_agujeros[sitio] = s
 
 
-func _poner_objeto(imagen: String, pos: Vector2, huella: Vector2) -> Sprite2D:
+func _poner_objeto(imagen: String, pos: Vector2, huella: Vector2, tam := 1.0) -> Sprite2D:
 	var s := _sprite(load("res://assets/sprites/%s.png" % imagen), pos)
-	s.offset.y = -s.texture.get_height() / 2.0 + huella.y  # apoyado en el suelo
+	s.offset.y = -s.texture.get_height() / 2.0 + huella.y / tam  # apoyado en el suelo
+	s.scale *= tam
 	_mundo.add_child(s)
 	_solidos.append(Rect2(pos - huella / 2, huella))
 	return s
@@ -267,8 +315,9 @@ func _texto_suelo(contenido: String, centro: Vector2) -> void:
 	add_child(t)
 
 
-func _poner_palet(tipo: TipoPalet, pos: Vector2, precintado := false, rotas := 0) -> void:
+func _poner_palet(tipo: TipoPalet, pos: Vector2, precintado := false, rotas := 0, film := false) -> void:
 	var p := Palet.crear(tipo, pos, precintado, rotas)
+	p.film = film
 	palets.append(p)
 	_mundo.add_child(p)
 
@@ -276,7 +325,11 @@ func _poner_palet(tipo: TipoPalet, pos: Vector2, precintado := false, rotas := 0
 # --- Lo que la máquina pregunta al nivel --------------------------------------
 
 func cabe(r: Rect2, ignorar: Array[Palet]) -> bool:
-	if r.intersects(CAMION):
+	var dentro := false
+	for i in _abiertas:
+		if r.intersects(Rect2(CAMION.position + Vector2(PUERTAS[i] - PUERTAS[1], 0), CAMION.size)):
+			dentro = true
+	if dentro:
 		if not _cabe_en_camion(r):
 			return false
 	elif not SUELO.encloses(r):
@@ -288,6 +341,11 @@ func cabe(r: Rect2, ignorar: Array[Palet]) -> bool:
 		if p not in ignorar and p.huella().grow(-3).intersects(r):
 			return false
 	return true
+
+
+## Los palets que hay que dejar en su sitio para acabar.
+func por_cargar() -> int:
+	return tipos.size()
 
 
 func factor_suelo(p: Vector2) -> float:
@@ -322,6 +380,11 @@ func palet_en(punto: Vector2) -> Palet:
 	return mejor
 
 
+## El palet que se puede coger además de los que ya se llevan. Aquí, ninguno.
+func para_juntar() -> Palet:
+	return null
+
+
 func palet_cogido(_p: Palet) -> void:
 	_actualizar_marcadores()
 
@@ -343,7 +406,7 @@ func _physics_process(delta: float) -> void:
 	traspaleta.mover(entrada.limit_length(), clampf(inclinar, -1, 1), delta)
 	_marcar_casilla()
 	if traspaleta.palet and not traspaleta.palet.tipo.placa:
-		_medidor.mostrar(traspaleta.equilibrio, Vector2(traspaleta.palet.position.x, maxf(traspaleta.parte_mas_alta() - 22, 110)))
+		_medidor.mostrar(traspaleta.equilibrio, Vector2(traspaleta.palet.position.x, maxf(traspaleta.parte_mas_alta() - 22, -20)))
 	else:
 		_medidor.visible = false
 	if not _tiempo_parado():
@@ -380,19 +443,19 @@ func _al_caer_carga(p: Palet, rotas: int) -> void:
 	palets.erase(p)
 	# Uno precintado se levanta otra vez con lo que se le haya roto; uno suelto es otro nuevo
 	if p.precintado:
-		_reponer.call_deferred(p.tipo, p.origen, true, p.rotas)
+		_reponer.call_deferred(p.tipo, p.origen, true, p.rotas, p.film)
 	else:
-		_reponer.call_deferred(p.tipo, p.origen, false, 0)
+		_reponer.call_deferred(p.tipo, p.origen, false, 0, false)
 
 
 ## Sale otro palet igual en su sitio o en uno de reserva, cuando esté despejado.
-func _reponer(tipo: TipoPalet, pos: Vector2, precintado: bool, rotas: int) -> void:
+func _reponer(tipo: TipoPalet, pos: Vector2, precintado: bool, rotas: int, film: bool) -> void:
 	await get_tree().create_timer(1.0).timeout
 	while true:
 		for sitio in sitios_para_reponer(pos):
 			var zona := Rect2(sitio - Palet.HUELLA / 2, Palet.HUELLA).grow(6)
 			if cabe(zona, []) and not traspaleta.pisa(zona):
-				_poner_palet(tipo, sitio, precintado, rotas)
+				_poner_palet(tipo, sitio, precintado, rotas, film)
 				return
 		await get_tree().create_timer(0.3).timeout
 
@@ -536,14 +599,17 @@ func _montar_interfaz() -> void:
 	_titulo.add_child(_pista)
 	_anclar(_titulo, 0.5, 1.0, Vector2(0, 6))
 
-	_c_tiempo = _contador("icono_tiempo", 176, 0.0, Vector2(4, 4))
-	_c_puntos = _contador("estrella", 176, 0.0, Vector2(4, 66))
-	_c_dinero = _contador("icono_moneda", 200, 0.0, Vector2(4, 128))
-	_contador("icono_trofeo", 150, 0.0, Vector2(4, 190)).poner(str(int(Guardado.leer("meritos"))))
-	_c_palets = _contador("tienda_carton", 170, 0.5, Vector2(-160, 4))
-	_c_rotas = _contador("icono_caja_rota", 140, 0.5, Vector2(0, 4))
-	_c_caidas = _contador("palet_roto", 160, 0.5, Vector2(155, 4))
-	_txt_estado = _marcador("ESTADO CARGA:", 1.0, Vector2(6, -6))
+	# Pequeños y a los lados: el centro es del camión
+	_c_tiempo = _contador("icono_tiempo", 134, 0.0, Vector2(4, 4))
+	_c_dinero = _contador("icono_moneda", 134, 0.0, Vector2(4, 48))
+	_c_puntos = _contador("estrella", 134, 0.0, Vector2(4, 92))
+	_contador("icono_trofeo", 92, 0.0, Vector2(4, 136)).poner(str(int(Guardado.leer("meritos"))))
+	if Partida.cara_animo() != "":
+		_anclar(Ui.imagen(Partida.cara_animo(), Vector2(40, 40)), 0.0, 0.0, Vector2(98, 137))
+	_c_palets = _contador("icono_palet", 112, 1.0, Vector2(-4, 106))
+	_c_rotas = _contador("icono_caja_rota", 112, 1.0, Vector2(-4, 150))
+	_c_caidas = _contador("icono_palet_caido", 112, 1.0, Vector2(-4, 194))
+	_txt_estado = _marcador("CARGA:", 0.0, Vector2(4, 180))
 
 	# En el móvil, la cruz de flechas a la izquierda y los otros dos, uno sobre otro a la derecha
 	if Ui.tactil:
@@ -568,7 +634,7 @@ func _montar_interfaz() -> void:
 	_btn_pausa = Ui.boton_icono("icono_pausa")
 	_btn_pausa.focus_mode = Control.FOCUS_NONE
 	_btn_pausa.pressed.connect(_pausar)
-	_anclar(_btn_pausa, 1.0, 0.0, Vector2(-8, 56))
+	_anclar(_btn_pausa, 1.0, 0.0, Vector2(-8, 6))
 
 
 func _anclar(c: Control, x: float, y: float, desvio: Vector2) -> void:
@@ -586,7 +652,7 @@ func _anclar(c: Control, x: float, y: float, desvio: Vector2) -> void:
 
 
 func _contador(icono: String, ancho: float, x: float, desvio: Vector2) -> Contador:
-	var c := Contador.new(icono, ancho)
+	var c := Contador.new(icono, ancho, 42)
 	_anclar(c, x, 0.0, desvio)
 	return c
 
@@ -595,8 +661,8 @@ func _marcador(titulo: String, x: float, desvio: Vector2) -> Label:
 	var p := Ui.panel()
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 10)
-	fila.add_child(Ui.texto(titulo, 28))
-	var valor := Ui.texto("", 28, Ui.AMARILLO)
+	fila.add_child(Ui.texto(titulo, 20))
+	var valor := Ui.texto("", 20, Ui.AMARILLO)
 	fila.add_child(valor)
 	p.add_child(fila)
 	_anclar(p, x, 0.0, desvio)
@@ -643,7 +709,7 @@ func _actualizar_marcadores() -> void:
 	_c_tiempo.color(Ui.ROJO if tiempo < Ajustes.AVISO_TIEMPO else Color.WHITE)
 	_c_puntos.poner(str(puntos()))
 	_c_dinero.poner(Ui.euros(Guardado.leer("dinero")))
-	_c_palets.poner("%d/%d" % [palets_cargados(), tipos.size()])
+	_c_palets.poner("%d/%d" % [palets_cargados(), por_cargar()])
 	_c_rotas.poner(str(cajas_rotas))
 	var caidas := int(Guardado.leer("pedido_caidas"))
 	_c_caidas.poner("%d/%d" % [caidas, Ajustes.MAX_CAIDAS])

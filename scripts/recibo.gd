@@ -31,13 +31,13 @@ func _escribir(padre: Control, cuadro: Control, c: Dictionary, explica: bool, bo
 	for i in c.lineas.size():
 		var l: Array = c.lineas[i]
 		var importante: bool = not l[3]
-		var fila := Ui.fila("", l[0], _cifra(l[1], l[3]), 26)
+		var fila := Ui.fila("", l[0], _cifra(l[1], l[3]), 26 if c.lineas.size() < 10 else 21)
 		var cifra: Label = fila.get_child(-1)
 		cifra.add_theme_color_override("font_color", Ui.ROJO if l[1] < 0 else (Ui.AMARILLO if importante else Ui.VERDE))
 		columna.add_child(fila)
 		columna.move_child(fila, meta.get_index())
 		Sonido.sonar("palet_suelto" if l[1] < 0 else "puntos", -6)
-		if explica:
+		if explica and l[2] != "":
 			var d := Dialogo.new([{"nombre": "JEFE", "cara": "jefe_cara_serio" if l[1] < 0 else "jefe_cara_sonriente", "texto": l[2]}])
 			padre.add_child(d)
 			await d.terminado

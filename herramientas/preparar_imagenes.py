@@ -63,6 +63,25 @@ def quitar_magenta(im):
     return np.dstack([a, alfa * 255])
 
 
+def quitar_liso(im, parecido=45, hueco=700, con_sombra=False):
+    """Fondo de un color cualquiera a transparente: el de la esquina. Solo lo que está unido
+    al borde y los huecos cerrados grandes de ese mismo color, para no agujerear dibujos."""
+    a = np.asarray(im.convert("RGB")).astype(np.float32)
+    fondo = np.median(a[:40, :40].reshape(-1, 3), axis=0)
+    lejos = np.abs(a - fondo).max(-1)
+    zonas, n = nd.label(lejos < parecido)
+    areas = nd.sum_labels(np.ones_like(zonas), zonas, np.arange(1, n + 1))
+    dentro = np.isin(zonas, np.flatnonzero(areas > hueco) + 1)
+    # La sombra del suelo es el mismo color, más oscuro: también se va
+    luz = a.sum(-1) / fondo.sum() if con_sombra else np.ones(a.shape[:2])
+    tono = np.abs(a - fondo * luz[..., None]).max(-1)
+    sombra = (luz > 0.35) & (luz < 1) & (tono < 26)
+    zonas, n = nd.label(dentro | sombra)
+    quita = np.isin(zonas, np.unique(zonas[dentro])) & (zonas > 0)
+    alfa = np.where(nd.binary_dilation(quita, iterations=2), 0.0, 255.0)
+    return np.dstack([a, nd.gaussian_filter(alfa, 0.8) * (alfa > 0)])
+
+
 def quitar_cuadricula(im):
     """Fondo claro cuadriculado de las fichas a transparente."""
     a = np.asarray(im.convert("RGB")).astype(np.float32)
@@ -239,6 +258,76 @@ def cajas():
             for x in ((-w / 2, w / 2) if columnas > 1 else (-w / 4, w / 4)):
                 poner(m, fleje.resize((7, arriba - 4), Image.LANCZOS), 130 + x, fondo - 1)
             guardar(recortar(m), f"{salida}_{nombre}")
+
+
+def film():
+    """Film (32): el rollo suelto, la retractiladora y las cargas envueltas. En las cajas que no
+    son de cartón se pone encima solo el film, sacado de las de cartón de la hoja."""
+    print("Film y retractiladora (32)")
+    archivo = "32_baterias_retractiladora.png.jpeg"
+    rejilla(archivo, 4, [1, 1, 1, 1, 0.27, 0.165, 0.226, 1],
+            [None] * 4 + ["retractiladora", "film_cubo_carton", "film_torre_carton", None], quitar_magenta)
+    # La columna, a la izquierda: así se llega al plato desde el almacén
+    im = Image.open(SPRITES / "retractiladora.png").transpose(Image.FLIP_LEFT_RIGHT)
+    guardar(im, "retractiladora")
+    hoja = quitar_magenta(abrir(archivo))
+    e = hoja.shape[1] / 1400
+    x0, y0, x1, y1 = (round(v * e) for v in (198, 542, 239, 640))
+    guardar(recortar(reducir(limpiar(hoja[y0:y1, x0:x1], solo_mayor=True), 0.7)), "rollo_film")
+    for forma, viejo in (("cubo", "cubo"), ("torre", "torre")):
+        a = np.asarray(Image.open(SPRITES / f"film_{forma}_carton.png")).astype(np.float32)
+        velo = np.clip((a[..., 2] - 105) / 110, 0, 0.85) * a[..., 3]
+        velo = Image.fromarray(np.dstack([np.full(velo.shape + (3,), 235), velo]).astype(np.uint8))
+        for nombre, caja in (("reforzada", "carton_reforzado"), ("plastico", "plastico"), ("metalica", "metalica")):
+            im = Image.open(SPRITES / f"{viejo}_{nombre}.png").convert("RGBA")
+            im.alpha_composite(velo.resize(im.size, Image.LANCZOS))
+            guardar(im, f"film_{forma}_{caja}")
+
+
+def llamadas():
+    """El móvil y quien llama (38), los cambios de entrega (39) y los dos móviles (40)."""
+    print("Llamadas, entregas y ánimo (38, 39 y 40)")
+    rejilla("38_movil_llamadas.png.jpg", 4, [0.3, 0.25, 0.25, 0.3] + [0.4] * 8, [
+        "", "icono_coger", "icono_colgar", "manos_libres",
+        "cara_amigo", "cara_vecina", "cara_novia", "cara_comercial",
+        "cara_desconocido", "cara_policia", "multa", "cara_alex_movil"], quitar_liso)
+    rejilla("39_obras_destinos.png,.jpg", 4, [0.36, 0.42, 0.42, 0.36, 0.5, 0.5, 0.5, 0.4], [
+        "obras_valla", "obras_excavadora", "obras_obreros", "obras_escombros",
+        "puerta_cerrada", "puerta_abierta", "aparcamiento", ""], lambda im: quitar_liso(im, 70, 40, True))
+    rejilla("40_moviles_animo.png,.jpg", 4, [0.3, 0.3] + [0.14] * 6, [
+        "movil_viejo", "movil_bueno", "corazon", "corazon_roto",
+        "corazon_vacio", "fiesta", "cara_contento", "cara_triste"], lambda im: quitar_liso(im, 28, 15000))
+    # El brillo de la frente es del color del fondo: se tapa el agujero con lo de alrededor
+    im = np.asarray(Image.open(SPRITES / "cara_triste.png").convert("RGBA")).copy()
+    agujero = nd.binary_fill_holes(im[..., 3] > 200) & (im[..., 3] <= 200)
+    im[agujero] = (62, 190, 255, 255)
+    guardar(Image.fromarray(im), "cara_triste")
+    print("Contestador (41)")
+    rejilla("41_contestador_conductores.png.jpg", 3, 0.24, ["contestador"] + [""] * 5, lambda im: quitar_liso(im, 45, 60))
+
+
+def muelle_camiones():
+    """Los camiones aparcados fuera, la rampa corta y la persiana (42 y 39). La trasera se
+    acorta por donde es lisa, para que se vea entera la parte de abajo."""
+    print("Camiones del muelle (42)")
+    h = quitar_liso(abrir("42_camiones_muelle.png.jpg"), 45, 60)
+    for nombre, x in (("trasera_verde", 76), ("trasera_naranja", 758), ("trasera_abierta", 1442)):
+        a = h[350:950, x:x + 470]
+        a = np.concatenate([a[:140], a[230:]])
+        guardar(reducir(a, 0.56 * DOBLE), nombre)
+    r = h[498:1000, 2158:2598]
+    guardar(reducir(np.concatenate([r[:216], r[-14:]]), 200 / 440 * DOBLE), "rampa_corta")
+    guardar(Image.open(SPRITES / "puerta_cerrada.png").crop((74, 140, 428, 412)).resize((334, 256), Image.LANCZOS), "persiana")
+    # Los iconos de palets cargados y palets caídos
+    p, c = (Image.open(SPRITES / f"{n}.png").convert("RGBA") for n in ("palet", "cajas_enflejadas"))
+    im = Image.new("RGBA", (170, 210))
+    im.alpha_composite(p, (5, 115))
+    im.alpha_composite(c, (4, 0))
+    guardar(recortar(im), "icono_palet")
+    im = Image.new("RGBA", (250, 210))
+    im.alpha_composite(p.rotate(58, Image.BICUBIC, True), (0, 20))
+    im.alpha_composite(Image.open(SPRITES / "cajas_desordenadas.png").convert("RGBA"), (75, 62))
+    guardar(recortar(im), "icono_palet_caido")
 
 
 def ensanchar(im, ancho, desde, hasta):
@@ -513,6 +602,9 @@ if __name__ == "__main__":
     objetos()
     flejes()
     cajas()
+    film()
+    llamadas()
+    muelle_camiones()
     almacen_pequeno()
     vehiculos()
     interfaz()

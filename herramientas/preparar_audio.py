@@ -32,10 +32,32 @@ SONIDOS = {
     "puntos": ("koiroylers-get-coin-351945.mp3", 0, 1.6),
 }
 BUCLES = {
+    "sirena": ("11325622-police-siren-sound-effect-240674.mp3", 0.0, 6.0),
     "motor_camion": ("spinopel-vintage-truck-driving-626427.mp3", 0.2, 3.7),
     "motor_toro": ("freesound_community-forklift-62407.mp3", 14.5, 20.0),
     "marcha_atras": ("pwlpl-truck-reversing-beep-sound-effect-359231.mp3", 0.0, None),
 }
+
+
+def timbre():
+    """El timbre del móvil: se hace aquí, porque no hay ningún archivo en sounds/."""
+    t = np.arange(int(HZ * 1.5)) / HZ
+    x = np.zeros_like(t, np.float32)
+    for i in range(8):
+        for f in ((1318, 1568) if i % 2 else (1046, 1318)):
+            m = (t >= i * 0.1) & (t < i * 0.1 + 0.09)
+            x[m] += 0.12 * np.sign(np.sin(2 * np.pi * f * t[m])) * np.exp(-(t[m] - i * 0.1) * 12)
+    return x
+
+
+def record():
+    """La fanfarria del récord en el reto de la torre. También hecha aquí."""
+    t = np.arange(int(HZ * 1.5)) / HZ
+    x = np.zeros_like(t, np.float32)
+    for i, (f, a, dur) in enumerate(((523, 0, .13), (659, .12, .13), (784, .24, .13), (1046, .36, 1.1), (784, .36, 1.1), (659, .36, 1.1))):
+        m = (t >= a) & (t < a + dur)
+        x[m] += 0.1 * np.sign(np.sin(2 * np.pi * f * t[m])) * np.exp(-(t[m] - a) * 3)
+    return x
 
 
 def leer(archivo, desde, hasta):
@@ -63,7 +85,8 @@ def escribir(x, nombre, ext):
 
 def main():
     for nombre, archivo in MUSICA.items():
-        (SALIDA / f"{nombre}.mp3").write_bytes((RAIZ / "music" / archivo).read_bytes())
+        # A 112 kb/s: los originales van a 256 y son lo que más pesa en la web
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(RAIZ / "music" / archivo), "-map", "0:a", "-map_metadata", "-1", "-b:a", "112k", str(SALIDA / f"{nombre}.mp3")], check=True)
         print(f"  {nombre}.mp3")
     for nombre, (archivo, a, b) in SONIDOS.items():
         x = igualar(leer(archivo, a, b))
@@ -78,6 +101,9 @@ def main():
             x[:n] = x[:n] * np.sin(t) + x[-n:] * np.cos(t)
             x = x[:-n]
         escribir(x, nombre, "ogg")  # ogg: sin el hueco que mete el mp3
+
+    escribir(igualar(timbre()), "timbre", "ogg")
+    escribir(igualar(record()), "record", "ogg")
 
 
 if __name__ == "__main__":

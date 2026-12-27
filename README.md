@@ -20,7 +20,9 @@ La primera parte entera, en la que Alex trabaja para el jefe, y la entrada a su 
 2. **Viajar.** Cada pedido tiene su camino. Los frenazos, los baches y las curvas rápidas rompen cajas. Se cruzan personas y animales, y los piquetes cortan la carretera.
 3. **Descargar y cobrar.** La mitad de lo que ganas paga la deuda. El resto es tuyo.
 4. **Mejorar.** En la tienda hay cajas más duras, flejes, una máquina, herramientas y el toro.
-5. **Dejar al jefe.** Con la deuda pagada y 3.000 €, compras tu almacén y te llevas un camión nuevo.
+5. **Contestar al teléfono.** El jefe puede cambiar la entrega. Pero si la policía te ve con el móvil en la mano, te persigue.
+6. **Jugar al reto.** Cada 5 pedidos: ¿cuántas cajas puedes llevar en una torre? En él, Espacio o un toque suelta la caja e Intro o "¡ME PLANTO!" termina.
+7. **Dejar al jefe.** Con la deuda pagada y 3.000 €, compras tu almacén y te llevas un camión nuevo.
 
 Si la carga se te cae tres veces o tienes un accidente grave, repites el pedido, pero conservas lo ganado.
 
@@ -30,7 +32,8 @@ Si la carga se te cae tres veces o tienes un accidente grave, repites el pedido,
 |---|---|---|
 | Moverse | Cruz de flechas o arrastrar el dedo | Flechas o WASD |
 | Coger y soltar un palet | Botón Subir/Bajar | Espacio |
-| Precintar o arreglar el suelo | Mantener el mismo botón | Mantener Espacio |
+| Precintar un palet | Dejarlo en los flejes | Dejarlo en los flejes |
+| Arreglar el suelo | Mantener el mismo botón | Mantener Espacio |
 | Enderezar la carga | Mantener Inclinar y deslizar a los lados | Q / E |
 
 | En la carretera | Móvil | PC |
@@ -39,6 +42,8 @@ Si la carga se te cae tres veces o tienes un accidente grave, repites el pedido,
 | Adelantar | Dos flechas a la vez | Dos flechas a la vez |
 | Frenar | Botón FRENAR | Espacio |
 | Marcha atrás | Flecha contraria | Flecha contraria |
+| Coger y colgar el teléfono | Botón verde y botón rojo | E y Q |
+| Elegir respuesta | Tocarla | 1, 2 y 3 |
 
 La pausa está arriba a la derecha o en Esc. Desde ella se vuelven a ver los controles.
 
@@ -77,7 +82,12 @@ Comprime el contenido de `build/web`, con `index.html` en la raíz del zip, y s�
 | Dejar al jefe y comprar el almacén pequeño | Hecho |
 | Trabajar en tu almacén: guardar palets, estanterías, ayudante y máquinas | A medias: solo la sala vacía y el camión nuevo |
 | Almacén mediano, almacén grande y avión, puerto y barco | Pendiente |
-| Policía y camiones de la competencia | Pendiente |
+| Llamadas y policía | Hecho |
+| Varios camiones a la vez en el muelle | Hecho |
+| Habilidad: llevar 2 y 3 palets con el toro | Hecho |
+| Film y retractiladora | Hecho |
+| Reto de La Torre | Hecho |
+| Camiones de la competencia | Pendiente |
 | Pantallas de neveras y hielo | Pendiente |
 
 Más detalle:

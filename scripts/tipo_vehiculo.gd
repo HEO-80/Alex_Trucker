@@ -9,6 +9,7 @@ extends Resource
 @export var velocidad := 215.0  ## px/s
 @export var aceleracion := 420.0
 @export var frenada := 520.0
+@export var apila := false  ## Sube la carga: puede llevar varios palets juntos
 @export var nota_el_peso := true  ## Las cajas que pesan lo frenan
 @export_group("Imágenes")
 @export var textura_lado: Texture2D

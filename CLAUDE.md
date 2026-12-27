@@ -19,8 +19,9 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 
 - La parte 1 (empleado) se juega entera. De la parte 2 solo están el camión nuevo y la sala pequeña vacía.
 - No construyas nada más de la parte 2, ni online, hasta que Héctor lo pida.
-- Decidido y sin hacer: las puertas junto al camión son de otros camiones, no pasos; y habrá palets girados que enderezar. Está en `docs/progresion.md`.
-- Problemas conocidos: el camión no vuelve solo a su carril, casi ninguna compra de la tienda compensa, la habilidad no cambia nunca y salir al menú a mitad del viaje borra los daños.
+- Llamadas, policía, excusas, muelles nuevos, muelle lleno, film, varios palets juntos, La Torre y las versiones web y Android están hechos y esperan a que Héctor los pruebe.
+- Decidido y sin hacer: habrá palets girados que enderezar. Está en `docs/progresion.md`.
+- Problemas conocidos: casi ninguna compra de la tienda compensa y salir al menú a mitad del viaje borra los daños y evita a la policía.
 
 ## Decisiones vigentes
 
@@ -39,11 +40,17 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Un solo cobro por pedido, al descargar. La rapidez cuenta solo en el viaje.
 - La mitad del cobro va a la deuda, en cada viaje.
 - Se carga donde se descargó. Con almacén propio, siempre en el suyo.
+- Las puertas junto al camión son de otros camiones, que están fuera. No son pasos.
+- El palet se precinta solo al dejarlo en los flejes.
+- Las placas se gastan al ponerlas. Se compran más o las regala el jefe.
+- Cualquier pedido se puede acabar sin coger el teléfono.
 - El suelo es del almacén, no del pedido. Lo arreglado con cemento es para siempre.
-- Con la traspaleta no se apila. Con el toro, dos palets de alto.
+- Con la traspaleta normal no se apila ni se llevan varios palets. Con el toro, dos de alto y hasta 3 juntos según el equilibrio de Alex. Más adelante, también elevadora, retráctil y trilateral.
+- El film no se puede usar hasta comprarlo.
+- Muelle lleno: vale cualquier palet y el camión del centro es el de Alex.
 - Con traspaleta se tiene que poder acabar cualquier pedido.
 - La parte 1 dura de 15 a 20 pedidos.
-- Al dejar al jefe se pierde lo comprado. Se conservan dinero, méritos y habilidad.
+- Al dejar al jefe se pierde lo comprado. Se conservan dinero, méritos, habilidad, móvil, contestador y manos libres.
 
 ## Créditos
 
@@ -59,6 +66,8 @@ Creador del juego, coautor del diseño y desarrollo
 Héctor Eduardo Oviedo
 
 Hecho con Godot Engine
+Imágenes creadas con IA
+Música y sonidos: Pixabay
 ```
 
 ## Estructura
@@ -71,7 +80,7 @@ Hecho con Godot Engine
 | `arte_original/` | Imágenes tal como llegan. No se modifican |
 | `herramientas/` | Scripts de Python que preparan imágenes, carretera y audio |
 | `docs/` | Diseño, cambios, imágenes y textos para Leonardo |
-| `music/`, `sounds/`, `build/` | No se suben al repositorio |
+| `music/`, `sounds/`, `build/`, `videos/` | No se suben al repositorio |
 
 Scripts que hay que conocer:
 
@@ -81,6 +90,11 @@ Scripts que hay que conocer:
 - `pedido.gd`: inventa cada pedido con su número y una semilla. Si cambia, cambian los pedidos a medias de las partidas guardadas.
 - `almacen.gd` y `pantalla_1.gd`, que hereda de él: cargar, descargar y la sala propia.
 - `trayecto.gd` y `viaje.gd`, que hereda de él: la carretera.
+- `llamadas.gd` lee `datos/llamadas.json`: frases, respuestas y excusas. `telefono.gd` es el móvil en pantalla, `eleccion.gd` las respuestas y `entrega.gd` los cambios de destino.
+- `patrulla.gd` y `persecucion.gd`: la policía.
+- `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
+- `torre.gd`, que hereda de `almacen.gd`, `palet_torre.gd` y `foto_torre.gd`: el reto. La torre se calcula, sin física.
+- `pantalla.gd`: F9 oculta los marcadores, solo en pruebas. Para el juego con el móvil en vertical.
 - `carga_viaje.gd`: el daño de la carga en la carretera.
 - `sonido.gd`: todo el audio pasa por aquí.
 
@@ -96,7 +110,15 @@ Un producto se puede comprar con `disponible = true`, que se pone cuando ya hace
 - Exportar: `godot --headless --path . --export-release Web build/web/index.html`. El zip lleva `index.html` en la raíz.
 - Sin hilos, para itch.io y móviles.
 - Los canales de sonido van en `default_bus_layout.tres`: creados desde código, la web se queda muda.
+- La página es `herramientas/web/plantilla.html`: pantalla de carga y "Gira el móvil".
 - `experimental_virtual_keyboard` tiene que seguir activado: sin él no sale el teclado del móvil.
+
+**Android**
+- Pruebas: `godot --headless --path . --export-debug Android build/android/alex_trucker_pruebas.apk`.
+- La clave de firma va fuera del repositorio y sus contraseñas, en variables de entorno. No se suben nunca.
+
+**Vídeos**
+- `python herramientas/videos/videos.py 1 ruta/a/godot.exe` graba y monta en `videos/`, que no se sube.
 
 ## Imágenes
 

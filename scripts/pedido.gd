@@ -86,6 +86,22 @@ static func palets(n: int, semilla: int, toro: bool) -> Array[TipoPalet]:
 	return lista
 
 
+## Lo que hay que hacer en cada puerta de un muelle lleno: negativo, los palets que trae
+## y hay que sacar; positivo, los que pide. Vacío si es un pedido normal. En el centro está
+## siempre el camión que lleva Alex.
+static func muelle(n: int, cuantos: int) -> Array[int]:
+	var r: Array[int] = []
+	if n < Ajustes.MUELLE_LLENO_DESDE or (n - Ajustes.MUELLE_LLENO_DESDE) % Ajustes.MUELLE_LLENO_CADA:
+		return r
+	var trae := Ajustes.MUELLE_LLENO_PALETS if cuantos <= Ajustes.PALETS_TRASPALETA else Ajustes.MUELLE_LLENO_PALETS_TORO
+	@warning_ignore("integer_division")
+	match (n - Ajustes.MUELLE_LLENO_DESDE) / Ajustes.MUELLE_LLENO_CADA % 3:
+		0: r.assign([-trae, cuantos, 0])
+		1: r.assign([-trae, cuantos, -trae])
+		2: r.assign([-trae, cuantos, clampi(Ajustes.SITIOS_ALMACEN + trae - cuantos, 1, Ajustes.MUELLE_LLENO_SEGUNDO)])
+	return r
+
+
 static func _barajar(lista: Array, d: RandomNumberGenerator) -> void:
 	for i in range(lista.size() - 1, 0, -1):
 		var j := d.randi_range(0, i)
@@ -164,6 +180,17 @@ static func camino(n: int, semilla: int) -> Dictionary:
 				rotondas.append(celdas[-1])
 				cruces[celdas[-1]] = [lado, -lado]
 				_tramo(celdas, adelante, 3)
+	# La dirección nueva sale por un cruce, ya cerca del final
+	var otra: Array[Vector2i] = []
+	if cambio(n, semilla) == "direccion":
+		_tramo(celdas, adelante, 2)
+		var cruce := celdas[-1]
+		var hacia := lado * (1 if d.randf() < 0.5 else -1)
+		otra.append(cruce)
+		_tramo(otra, hacia, 5)
+		otra.pop_front()
+		ramales[cruce] = [hacia]
+		_tramo(celdas, adelante, 2)
 	_tramo(celdas, adelante, 3)
 
 	# Letras del mapa
@@ -184,6 +211,9 @@ static func camino(n: int, semilla: int) -> Dictionary:
 			var todo: Array = [v.desde] + camino_otro + [v.hasta]
 			for i in range(1, todo.size() - 1):
 				letras[todo[i]] = _letra([todo[i - 1] - todo[i], todo[i + 1] - todo[i]])
+	for i in otra.size():
+		var hacia := otra[1] - otra[0]
+		letras[otra[i]] = _letra([-hacia, hacia])
 	for r in rotondas:
 		for y in range(-1, 2):
 			for x in range(-1, 2):
@@ -200,6 +230,14 @@ static func camino(n: int, semilla: int) -> Dictionary:
 			while zona.has_point(q):
 				letras[q] = _letra([s, -s])
 				q += s
+
+	if otra:
+		# Sigue hasta el borde del mapa, como las demás
+		var hacia := otra[1] - otra[0]
+		var q := otra[-1] + hacia
+		while zona.has_point(q):
+			letras[q] = _letra([hacia, -hacia])
+			q += hacia
 
 	var r := Recorrido.new()
 	for y in zona.size.y:
@@ -219,7 +257,22 @@ static func camino(n: int, semilla: int) -> Dictionary:
 		for camino_otro: Array in v.caminos:
 			for i in camino_otro.size():
 				camino_otro[i] -= zona.position
-	return {"recorrido": r, "salida": r.ruta[1], "llegada": r.ruta[-3], "cortes": cortes, "desvios": desvios}
+	# La ruta entera hasta la dirección nueva. El cruce es la sexta casilla por el final
+	var ruta_otra: Array[Vector2i] = []
+	if otra:
+		var entera := r.ruta_completa()
+		ruta_otra.assign(entera.slice(0, entera.size() - 5))
+		for c in otra:
+			ruta_otra.append(c - zona.position)
+	return {"recorrido": r, "otra": ruta_otra, "salida": r.ruta[1], "llegada": r.ruta[-3], "cortes": cortes, "desvios": desvios}
+
+
+## Si el jefe cambia la entrega de este pedido y cómo. Vacío: no cambia nada.
+static func cambio(n: int, semilla: int) -> String:
+	var d := _dado(semilla, 9)
+	if n < Ajustes.PEDIDO_CAMBIOS or d.randf() > Ajustes.PROB_CAMBIO:
+		return ""
+	return ["obras", "espera", "direccion"][d.randi() % 3]
 
 
 ## Una recta cortada por un piquete y uno o dos caminos para rodearla, uno más corto.
@@ -300,9 +353,13 @@ static func cruces_camino(n: int, semilla: int, desde: float, hasta: float) -> A
 static func trafico(n: int, semilla: int, largo: float, vuelta: bool) -> Array:
 	var d := _dado(semilla, 6 if vuelta else 5)
 	var hueco := maxf(1000.0, 2300.0 - 120.0 * n) if vuelta else maxf(1700.0, 3600.0 - 180.0 * n)
+	var policia := _dado(semilla, 11 if vuelta else 10)
 	var lista := []
 	var s := d.randf_range(300, 900) if vuelta else 2600.0
 	while s < largo - 1200.0:
-		lista.append([COCHES[d.randi() % COCHES.size()], s])
+		var tipo_coche: String = COCHES[d.randi() % COCHES.size()]
+		if n >= Ajustes.PEDIDO_LLAMADAS and policia.randf() < Ajustes.PATRULLAS:
+			tipo_coche = "policia"
+		lista.append([tipo_coche, s])
 		s += hueco * d.randf_range(0.8, 1.25)
 	return lista

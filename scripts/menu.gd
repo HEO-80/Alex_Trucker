@@ -5,6 +5,7 @@ extends Control
 const CAMION_ARRIBA := -333.0
 const CAMION_ABAJO := -50.0
 const PASO_BOTON := 110.0
+const PASO_JUNTOS := 101.0  ## Cuando hay siete
 
 @onready var _interfaz: Control = $Interfaz
 @onready var _jugar: TextureButton = $Interfaz/Jugar
@@ -23,8 +24,11 @@ func _ready() -> void:
 	_jugar.pressed.connect(_ir.bind("partidas"))
 	_salir.pressed.connect(func() -> void: get_tree().quit())
 	var botones: Array[BaseButton] = [_jugar]
-	for b in [["TIENDA", "tienda", "icono_carrito"], ["ESTADÍSTICAS", "estadisticas", "icono_grafico"],
-			["OPCIONES", "opciones", "icono_engranaje"], ["CRÉDITOS", "creditos", ""]]:
+	var lista := [["TIENDA", "tienda", "icono_carrito"], ["ESTADÍSTICAS", "estadisticas", "icono_grafico"],
+			["OPCIONES", "opciones", "icono_engranaje"], ["CRÉDITOS", "creditos", ""]]
+	if Guardado.actual >= 0 and Guardado.leer("torre_jugada"):
+		lista.insert(0, ["RETO", "torre", "tienda_carton"])
+	for b in lista:
 		var boton := Ui.boton(b[0], 330)
 		if b[2] != "":
 			boton.icon = load("res://assets/sprites/%s.png" % b[2])
@@ -36,12 +40,13 @@ func _ready() -> void:
 	if _salir.visible:
 		botones.append(_salir)
 	# En columna, a la derecha y centrados en vertical
+	var paso := PASO_BOTON if botones.size() < 7 else PASO_JUNTOS
 	for i in botones.size():
 		var b := botones[i]
 		b.set_anchors_preset(Control.PRESET_CENTER)
 		b.offset_left = 290
 		b.offset_right = 620
-		b.offset_top = -botones.size() * PASO_BOTON / 2 + i * PASO_BOTON
+		b.offset_top = -botones.size() * paso / 2 + i * paso
 		b.offset_bottom = b.offset_top + 98
 		b.focus_entered.connect(func() -> void: b.self_modulate = Color(1.2, 1.2, 1.2))
 		b.focus_exited.connect(func() -> void: b.self_modulate = Color.WHITE)
@@ -51,6 +56,9 @@ func _ready() -> void:
 
 
 func _ir(escena: String) -> void:
+	if escena == "torre":
+		Torre.desde_menu = true
+		Torre.maquina = ""
 	get_tree().change_scene_to_file("res://escenas/%s.tscn" % escena)
 
 

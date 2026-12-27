@@ -74,12 +74,12 @@ func _abrir(interfaz: Control) -> void:
 	cartel = Cartel.new(texto)
 	interfaz.add_child(cartel)
 	interfaz.move_child(cartel, 0)
-	# Al otro lado de lo que señala la flecha
+	# Sobre el camión aparcado a la izquierda, que no se usa
 	cartel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	cartel.offset_left = 92.0 if paso() == FLEJES else -430.0
+	cartel.offset_left = -478.0
 	cartel.offset_right = cartel.offset_left + Cartel.TAM.x
-	cartel.offset_top = 62
-	cartel.offset_bottom = 62 + Cartel.TAM.y
+	cartel.offset_top = 2
+	cartel.offset_bottom = 2 + Cartel.TAM.y
 	if _boton == null:
 		_boton = Ui.boton("SALTAR", 118)
 		_boton.add_theme_font_size_override("font_size", 28)
@@ -90,8 +90,8 @@ func _abrir(interfaz: Control) -> void:
 		_boton.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		_boton.offset_left = -230
 		_boton.offset_right = -112
-		_boton.offset_top = 56
-		_boton.offset_bottom = 152
+		_boton.offset_top = 6
+		_boton.offset_bottom = 102
 	_visto = 0.0
 	_antes = _cuenta()
 	_minimo = YA_HECHO if _hecho() else MINIMO

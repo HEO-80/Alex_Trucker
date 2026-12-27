@@ -19,17 +19,17 @@ static func siguiente() -> Dictionary:
 	var deuda: float = Guardado.leer("deuda")
 	var mejor: Producto = null
 	for p in Producto.en_venta():
-		if p.consumible or p.comprado() or not p.disponible or p.precio <= dinero or p.pide_sin_deuda:
+		if p.consumible or p.comprado() or not p.disponible or p.cuesta() <= dinero or p.pide_sin_deuda:
 			continue
-		if mejor == null or p.precio < mejor.precio:
+		if mejor == null or p.cuesta() < mejor.cuesta():
 			mejor = p
 	if not Partida.propio() and deuda <= 0:
 		for p in Producto.en_venta():
 			if p.pide_sin_deuda:
 				mejor = p
 	if mejor:
-		var falta := mejor.precio - dinero
-		return {"foto": mejor.foto, "texto": mejor.nombre, "parte": dinero / mejor.precio,
+		var falta := mejor.cuesta() - dinero
+		return {"foto": mejor.foto, "texto": mejor.nombre, "parte": dinero / mejor.cuesta(),
 			"falta": "FALTAN " + Ui.euros(falta) if falta > 0 else "¡YA PUEDES!"}
 	if deuda > 0:
 		return {"foto": load("res://assets/sprites/icono_factura.png"), "texto": "Pagar la deuda",

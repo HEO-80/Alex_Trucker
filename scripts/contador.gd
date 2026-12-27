@@ -9,8 +9,8 @@ var _numero: Label
 var _cuenta: Tween
 
 
-func _init(icono: String, ancho: float) -> void:
-	custom_minimum_size = Vector2(ancho, ALTO)
+func _init(icono: String, ancho: float, alto := ALTO) -> void:
+	custom_minimum_size = Vector2(ancho, alto)
 	size = custom_minimum_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -19,15 +19,16 @@ func _init(icono: String, ancho: float) -> void:
 	placa.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(placa)
 	placa.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_icono = Ui.imagen(icono, Vector2(50, 50))
+	var lado := alto - 8
+	_icono = Ui.imagen(icono, Vector2(lado, lado))
 	add_child(_icono)
 	_icono.position = Vector2(8, 3)
-	_icono.pivot_offset = Vector2(25, 25)
-	_numero = Ui.texto("", 32, Color.WHITE, 12)
+	_icono.pivot_offset = Vector2(lado, lado) / 2
+	_numero = Ui.texto("", 32 if alto >= ALTO else 25, Color.WHITE, 12)
 	add_child(_numero)
 	_numero.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_numero.offset_left = 58
-	_numero.offset_right = -14
+	_numero.offset_left = lado + 8
+	_numero.offset_right = -14 if alto >= ALTO else -6
 	_numero.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_numero.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 

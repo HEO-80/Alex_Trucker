@@ -53,9 +53,8 @@ const PALETS_PRUEBA_1: Array[TipoPalet] = [
 	preload("res://datos/palets/alto.tres"),
 	preload("res://datos/palets/estandar.tres"),
 ]
-## Placas que hay en el estante de cada almacén
+## Las placas que hay. Al ponerlas se gastan: se compran más o las regala el jefe
 const PLACAS: Array[TipoPalet] = [
-	preload("res://datos/placas/madera.tres"),
 	preload("res://datos/placas/madera.tres"),
 	preload("res://datos/placas/metal.tres"),
 ]
@@ -63,10 +62,17 @@ const SEPARA_HUECOS := 170.0  ## Px. Más juntos cerrarían el paso a la traspal
 const SITIOS_ALMACEN := 6  ## Palets que caben en fila en el suelo
 
 # --- Flejes ---
-const SEGUNDOS_PRECINTO := 2.5  ## A mano, con el botón pulsado
+const SEGUNDOS_PRECINTO := 4.0  ## Con el puesto de flejes. Empieza solo al dejar el palet
 const SEGUNDOS_ENFLEJADORA := 0.7  ## La máquina, sola
+const PEDIDOS_REGALO := 2  ## Cada cuántos pedidos regala el jefe una tabla de madera
 const PALETS_ROLLO := 10  ## Palets que se precintan con un rollo. El primero es de regalo
-const TOQUE_CORTO := 0.25  ## Soltar el botón antes de esto es coger el palet, no precintarlo
+const TOQUE_CORTO := 0.25  ## Hay que mantener el botón más que esto para arreglar el suelo
+# --- Film: otro sitio para precintar, a la vez que los flejes ---
+const SEGUNDOS_FILM := 6.0  ## A mano. Empieza solo al dejar el palet
+const SEGUNDOS_RETRACTILADORA := 1.5
+const PALETS_FILM := 20  ## Palets que se envuelven con un rollo
+const FILM_AGUANTA := 0.04  ## Lo que le llega a uno con film. Con flejes, PRECINTADO_AGUANTA
+
 const ROTAS_CAIDA_PRECINTADO := 1  ## Cajas que se rompen si cae un palet precintado
 const PEDIDOS_CON_AVISO_FLEJES := 2  ## Los primeros recuerdan que hay que precintar
 
@@ -97,13 +103,87 @@ const SEGUNDOS_PIQUETE := 6.0  ## Más, por cada una, para buscar otro camino
 const HUECO_BACHES := 1500.0  ## Px entre baches de la carretera, al principio
 const HUECO_BACHES_MIN := 800.0
 
+# --- El móvil (las frases están en datos/llamadas.json) ---
+const PEDIDO_LLAMADAS := 3  ## Desde este pedido llaman en la carretera
+const LLAMADAS_DOS := 28  ## Casillas de camino desde las que puede haber dos llamadas
+const SEGUNDOS_TIMBRE := 7.0  ## Lo que suena si no se coge
+const LETRAS_LLAMADA := 32.0  ## Por segundo, mientras hablan
+const SEGUNDOS_LEER := 1.8  ## Al acabar de hablar, antes de que se cuelgue solo
+const SEGUNDOS_CONTESTAR := 12.0  ## Para elegir una respuesta
+const GIRO_HABLANDO := 0.6  ## Cuánto gira el camión con el móvil en la mano
+const PROPINA := 60.0
+const SEGUNDOS_PROPINA := 30.0  ## Los que tienen que sobrar
+const FONTANERO_YA := 40.0
+const FONTANERO_TARDE := 80.0  ## Se descuenta al cobrar
+const EUROS_FIESTA := 20.0
+const DESCUENTO_TIENDA := 0.2  ## En la próxima compra
+const DESCUENTO_FLEJE := 0.5
+const CORAZONES := 3  ## Los de la novia
+const AMIGO_AGUANTA := 3  ## Veces seguidas sin cogerle antes de que deje de llamar
+
+# --- El jefe cambia la entrega ---
+const PEDIDO_CAMBIOS := 4  ## Desde este pedido
+const PROB_CAMBIO := 0.45  ## En cuántos pedidos pasa
+const SEGUNDOS_OTRA_LLAMADA := 6.0  ## Lo que tarda en llamar por segunda vez
+const PLANTON_EUROS := 60.0  ## Por no coger al jefe, al cobrar
+const PLANTON_MERITOS := 2
+const PLANTON_SEGUNDOS := 20.0  ## Por llegar donde no era
+
+# --- Excusas. Cuánto queda de la consecuencia según la que se dé ---
+const EXCUSA := {"buena": 0.5, "normal": 1.0, "mala": 1.25}
+const SEGUNDOS_EXCUSA := 9.0  ## Para elegir una conduciendo. Si no se elige, normal
+const RETRASO_EUROS := 40.0  ## Al cobrar, si se agotó el tiempo alguna vez en el pedido
+
+# --- Contestador automático ---
+const SEGUNDOS_CONTESTADOR := 6.0  ## Desde que deja de sonar hasta que se lee el mensaje
+const CONTESTADOR_EUROS := 20.0  ## El jefe se enfada menos que con un plantón
+const CONTESTADOR_MERITOS := 1
+const HOLGURA_CAMBIO := 2.0  ## El tiempo justo para el destino nuevo: lo que se tarda a tope, por esto
+
+# --- Policía ---
+const PATRULLAS := 0.2  ## Qué parte del tráfico es de la policía
+const POLICIA_AVISO := 1250.0  ## Px a los que sale el aviso de que hay una patrulla
+const POLICIA_VE := 340.0  ## Px a los que ve el móvil en la mano
+const SEGUNDOS_VISTO := 0.5  ## Lo que tarda en darse cuenta
+const SEGUNDOS_DECIDIR := 6.0  ## Para parar por las buenas. Después, es huir
+const POLICIA_VELOCIDAD := 315.0
+const POLICIA_VELOCIDAD_LEJOS := 235.0  ## Cuando ya no ve el camión
+const POLICIA_PIERDE := 600.0  ## Px a los que lo pierde de vista
+const SEGUNDOS_FUGA := 4.0  ## Los que hay que aguantar sin que lo vea
+const POLICIA_ATURDIDA := 1.2  ## Segundos parada si se la embiste
+const EMBESTIDA_EUROS := 100.0  ## Lo que cuesta el golpe en el camión
+const POLICIA_DESPISTE := 2.2  ## Segundos que pierde si se la esquiva
+const POLICIA_EMBISTE := 90.0  ## Px/s de más con los que un golpe cuenta como embestida
+const MULTA_MOVIL := 100.0
+const MULTA_SEGUNDOS := 15.0  ## Lo que se pierde parado. Huyendo, el doble de todo
+
+# --- Ánimo de Alex: multiplica lo que se mueve la carga ---
+const MENEO_CONTENTO := 0.9
+const MENEO_TRISTE := 1.12
+const PEDIDOS_TRISTE := 2  ## Los que dura
+
 # --- Pedidos: cada vez más difíciles ---
 const MAS_RAPIDO := 0.95  ## El tiempo se multiplica por esto en cada pedido, hasta su mínimo
 const SEGUNDOS_BASE := 20.0
 const SEGUNDOS_PALET := 26.0
 const SEGUNDOS_PALET_MIN := 24.0
 const SEGUNDOS_PLACAS := 25.0  ## Más, al cargar, para preparar el suelo
-const SEGUNDOS_FLEJES := 14.0  ## Más por palet, al cargar, para llevarlo a precintar
+const SEGUNDOS_FLEJES := 17.0  ## Más por palet, al cargar, para llevarlo a precintar
+## Equilibrio de Alex: sube con cada palet que deja en su sitio y baja si se le cae uno
+const EQUILIBRIO_NIVELES := [30.0, 90.0]  ## Con el primero lleva 2 palets juntos; con el segundo, 3
+const EQUILIBRIO_POR_CAIDA := 3.0  ## Lo que baja con cada caída
+const EQUILIBRIO_CALMA := 0.1  ## Lo que se mueve menos la carga por cada nivel
+const JUNTOS_MENEO := 0.2  ## Lo que se mueve más la carga por cada palet de más
+const JUNTOS_SUELTO := 0.3  ## Y lo que añade cada uno de ellos que vaya sin flejes ni film
+const JUNTOS_VELOCIDAD := 0.9  ## Lo que queda de velocidad por cada palet de más
+## Muelle lleno: pedidos con camiones que vaciar y camiones que llenar a la vez
+const MUELLE_LLENO_DESDE := 4  ## El primer pedido en que pasa
+const MUELLE_LLENO_CADA := 3
+const MUELLE_LLENO_PALETS := 4  ## Los que trae cada camión que hay que vaciar
+const MUELLE_LLENO_PALETS_TORO := 6
+const MUELLE_LLENO_SEGUNDO := 3  ## Los que pide, como mucho, el segundo camión que hay que llenar
+const MUELLE_LLENO_FLEJES := 9.0  ## Segundos por palet nuestro: la mitad llega ya con flejes
+const MUELLE_LLENO_EUROS := 12  ## Por cada palet sacado o metido para otro camión
 const PALETS_TRASPALETA := 6  ## Desde el segundo pedido. Más no caben sin apilar
 const PALETS_TORO_MIN := 7
 const PALETS_TORO_MAX := 10
@@ -132,6 +212,10 @@ const VELOCIDAD_HUECO := 0.18  ## Fracción de velocidad con el palet atascado
 const EMPUJE := 0.17  ## Por cada px/s que cambia la velocidad
 const EMPUJE_VERTICAL := 0.6  ## Fracción del empuje al acelerar arriba o abajo
 const EMPUJE_GIRO := 14.0  ## Al girar a velocidad máxima
+## El toro derrapa si al girar va hacia un lado más rápido que esto, en px/s
+const TORO_DERRAPE := 60.0
+const TORO_AGARRE := 330.0  ## Px/s que pierde por segundo hacia ese lado. Menos: derrapa más
+const TORO_GIRO := 1.8  ## Cuánto más acelera hacia el lado nuevo
 const EMPUJE_CHOQUE := 0.12  ## Extra por px/s al chocar
 const EMPUJE_BACHE := 42.0  ## Al pasar un bache a velocidad máxima
 const VELOCIDAD_BACHE := 100.0  ## Por debajo, el bache no afecta
@@ -157,3 +241,21 @@ const ESTRELLA_RAPIDEZ := 0.3  ## Fracción que debe sobrar del tiempo de todo e
 const ARRASTRE_MAXIMO := 90.0  ## Px de arrastre para ir a tope
 const ARRASTRE_MINIMO := 10.0
 const ARRASTRE_INCLINAR := 60.0
+
+# --- El reto de la torre ---
+const TORRE_SEGUNDOS := 60.0  ## Para llevarla de A a B
+const TORRE_MINIMO := 3  ## Cajas para poder plantarse
+const TORRE_EUROS := 1.0  ## Por las cajas que llegan, al cuadrado
+const TORRE_VAIVEN := 150.0  ## Px/s de la primera caja
+const TORRE_VAIVEN_PASO := 5.5  ## Lo que acelera cada una
+const TORRE_VAIVEN_MAX := 420.0
+const TORRE_ANCHO := 130.0  ## Px que se aparta la caja a cada lado
+const TORRE_APOYO := 0.6  ## Más fuera que esta parte de su ancho, se pierde
+const TORRE_CLAVADA := 3.0  ## Px que se perdonan: queda recta
+const TORRE_MENEO := 0.4  ## Lo que se mueve la carga vacía
+const TORRE_MENEO_CAJA := 0.2  ## Y lo que suma cada caja
+const TORRE_SESGO := 60.0  ## Lo que tira por segundo una torre a punto de caerse
+const TORRE_VENCE := 0.08  ## Por caja y segundo: lo que crece solo el desequilibrio
+const TORRE_GOLPE := 130.0  ## Un golpe que mueve más que esto la tira entera
+const TORRE_QUEDA := 45.0  ## El equilibrio después de perder una caja
+const TORRE_PASO := 112.0  ## Px del paso estrecho, solo con el toro

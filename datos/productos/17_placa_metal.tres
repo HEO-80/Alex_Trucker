@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Producto" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/producto.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/placa_metal.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"placa_metal"
+nombre = "Placa de metal"
+descripcion = "Tapa un hueco o un bache. Aguanta el toro."
+precio = 40
+foto = ExtResource("2")
+disponible = true
+de_serie = false
+consumible = true
+pagina = 1
+parte = 1

@@ -249,7 +249,8 @@ func _izquierda(s: float) -> Vector2:
 func _elegir_carril(sigue: bool, delta: float) -> void:
 	var lateral := (camion.position - _ida.sample_baked(recorrido)).dot(_izquierda(recorrido))
 	if not _adelanta:
-		_adelanta = lateral > 46 and lateral < 150
+		# Solo si lo pide: al salirse un poco en una curva, vuelve solo a su carril
+		_adelanta = not sigue and _lado_pedido() != Vector2.ZERO and lateral > 46 and lateral < 150
 		_libre = 0.0
 		return
 	var al_lado := coches.any(func(c: Coche) -> bool: return c.ida and c.position.distance_to(camion.position) < 250)

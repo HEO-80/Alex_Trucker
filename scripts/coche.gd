@@ -37,6 +37,10 @@ func _ready() -> void:
 	_dibujar()
 
 
+func es_policia() -> bool:
+	return _tipo == "policia"
+
+
 func rumbo() -> Vector2:
 	return (linea.sample_baked(recorrido + 14) - linea.sample_baked(recorrido - 14)).normalized()
 

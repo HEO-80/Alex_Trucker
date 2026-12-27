@@ -6,9 +6,9 @@ extends Almacen
 const LINEA_FINAL := [{"nombre": "JEFE", "cara": "jefe_cara_sonriente",
 	"texto": "¡Bien hecho, chaval! No está mal para ser el primero. Bueno, el camión está listo. Tienes las direcciones en el GPS. ¡Y no te entretengas! Las entregas no se hacen solas."}]
 const CAMION_X := 640.0
-const CAMION_FILAS_Y: Array[float] = [122.9, 143.5, 166.6, 192.4, 221.4, 254.0]  # juntas de las chapas
-const CAMION_MITAD_FONDO := 67.0
-const CAMION_MITAD_PUERTA := 95.0
+const CAMION_JUNTAS := [5.3, 61.3, 122.9, PARED]  # de las chapas del suelo, en el dibujo
+const CAMION_MITAD_FONDO := 78.4
+const CAMION_MITAD_PUERTA := 90.0
 const NINGUNA := Vector2i(-1, -1)
 
 const HUECO_SUELO := Vector2(92, 46)  ## Cada sitio para dejar un palet al descargar
@@ -17,21 +17,21 @@ const RESERVA: Array[Vector2] = [Vector2(200, 535), Vector2(1085, 535)]
 const BACHES_1: Array[Vector2] = [Vector2(640, 455), Vector2(960, 492)]
 const HUECOS_1: Array[Vector2] = [Vector2(415, 470), Vector2(868, 440)]
 const OBJETOS := [
-	["cajas_monton", Vector2(150, 430), Vector2(74, 34)],
 	["caja_suelta", Vector2(985, 385), Vector2(42, 24)],
-	["cono", Vector2(96, 548), Vector2(26, 14)],
+	["cono", Vector2(96, 505), Vector2(26, 14)],
 	["pila_palets", Vector2(112, 290), Vector2(80, 40)],
-	["caja_abierta", Vector2(190, 308), Vector2(52, 24)],
 ]
-## La rampa: única entrada al camión. El suelo por el que se pasa se ensancha hacia abajo
-const RAMPA := Rect2(473, 250, 334, 122)
-const RAMPA_MITAD_ARRIBA := 101.0
-const RAMPA_MITAD_ABAJO := 134.0
-const FLEJES := Vector2(320, 345)  ## Donde se deja el palet para precintarlo
-const FLEJES_PUESTO := Vector2(320, 288)
-const ESTANTE := Vector2(1110, 285)
-const ESTANTE_MADERA := Vector2(1076, 330)  ## Donde se cogen y se devuelven las placas
-const ESTANTE_METAL := Vector2(1144, 330)
+## La rampa: única entrada al camión
+const RAMPA := Rect2(540, PARED, 200, 104)
+const RAMPA_MITAD := 100.0
+const FLEJES := Vector2(480, 340)  ## Donde se deja el palet para precintarlo
+const FLEJES_PUESTO := Vector2(480, 283)
+const FLEJES_ESCALA := 0.86  ## Para que quepa entre las dos rampas
+const FILM := Vector2(176, 372)  ## Donde se deja para envolverlo en film
+const RETRACTILADORA := Vector2(-52, -46)  ## Del centro del plato al de la imagen
+const ESTANTE := Vector2(1142, 285)
+const ESTANTE_MADERA := Vector2(1114, 330)  ## Donde se cogen y se devuelven las placas
+const ESTANTE_METAL := Vector2(1168, 330)
 const PARCHE := "res://assets/sprites/parche_cemento.png"
 ## El almacén pequeño de Alex, unido a su muelle por los pasos de los lados. Está en la
 ## misma escena, más abajo, para que la carga siga como estaba al volver.
@@ -53,26 +53,36 @@ var avisa := true  ## Dice si lo que se va a apilar se caerá
 
 var placas: Array[Palet] = []
 
+var muelle: Array[int] = []  ## En un muelle lleno, lo que toca en cada puerta. Ver Pedido.muelle()
+
+var _cajas_camion: Array[Cuadricula] = []  # una por puerta
+var _caja: Cuadricula  # la de nuestro camión
+var _en_puerta: Array[Vector3i] = []  # de cada palet al empezar: puerta (o -1), columna y fila
+var _txt_puertas := {}  # puerta -> su rótulo
 var en_sala := false  ## Alex está en su almacén y no en el muelle
 
 var _explica: Explicaciones
-var _precintando: Palet  ## El que se está precintando a mano
 var _pulsado := 0.0  # segundos con el botón apretado
 var flejes := 0  ## Palets que se pueden precintar. Se descuentan al acabar de cargar
 var _herramientas := false
 var _arreglando := Vector2.INF  ## El bache o el hueco que se está arreglando
 var _obra := {}  # sitio -> de 0 a 1, lo que lleva arreglado
 var _txt_flejes: Label
-var _mano: Sprite2D  # lo que usa Alex, junto a la barra
+var film := 0  ## Palets que se pueden envolver
+var _txt_film: Label
 var _enflejadora := false
-var _barra := Node2D.new()
-var _relleno := ColorRect.new()
+var _retractiladora := false
+var _barra: Node2D
+var _barra_film: Node2D
 var _txt_placas: Array[Label] = []  # las que quedan: madera y metal
 var _zonas: Array[Vector2] = []  ## Al descargar, los sitios marcados en el suelo
 var _motor: AudioStreamPlayer
 
 
 func _ready() -> void:
+	for x in PUERTAS:
+		_cajas_camion.append(Cuadricula.new(x, CAMION_JUNTAS, CAMION_MITAD_FONDO, CAMION_MITAD_PUERTA))
+	_caja = _cajas_camion[1]
 	pedido = int(Guardado.leer("pedido"))
 	descarga = Guardado.leer("fase") == "descarga"
 	con_toro = Partida.tiene("toro")
@@ -81,11 +91,14 @@ func _ready() -> void:
 	_enflejadora = Partida.tiene("maquina_flejes")
 	_herramientas = Partida.tiene("herramientas")
 	flejes = int(Guardado.leer("flejes"))
+	film = int(Guardado.leer("film"))
+	_retractiladora = Partida.tiene("retractiladora")
 	_explica = Explicaciones.new(self)
-	objetos = OBJETOS
+	# La retractiladora ocupa el sitio de los palets vacíos
+	objetos = OBJETOS.filter(func(o: Array) -> bool: return o[0] != "pila_palets" or not _retractiladora)
 	if en_casa():
 		# Los pasos a la sala, despejados
-		objetos = OBJETOS.filter(func(o: Array) -> bool: return o[0] not in ["cajas_monton", "cono"])
+		objetos = objetos.filter(func(o: Array) -> bool: return o[0] != "cono")
 	# El suelo es del almacén, no del pedido: donde se descarga se carga el siguiente
 	var almacen := int(Guardado.leer("suelo_pedido"))
 	if en_casa():
@@ -101,7 +114,7 @@ func _ready() -> void:
 		carga.sort_custom(func(a: Array, b: Array) -> bool: return a[3] < b[3])
 		for c in carga:
 			tipos.append(Pedido.tipo(c[0]))
-			sitios.append(_centro_casilla(Vector2i(c[1], c[2]), Vector2i(2, 1)))
+			sitios.append(_caja.centro(Vector2i(c[1], c[2]), Vector2i(2, 1)))
 		@warning_ignore("integer_division")
 		var cuantas := mini(Ajustes.SITIOS_ALMACEN, (carga.size() + 1) / 2 + 2) if con_toro else carga.size()
 		for i in cuantas:
@@ -109,23 +122,47 @@ func _ready() -> void:
 	else:
 		for t in Pedido.palets(pedido, semilla, con_toro):
 			tipos.append(Pedido.tipo(t.id))
+		if not Partida.propio():
+			muelle = Pedido.muelle(pedido, tipos.size())
+	if not muelle.is_empty():
+		_llenar_muelle(semilla)
+		objetos = objetos.filter(func(o: Array) -> bool: return o[0] != "caja_suelta")  # estorba a la derecha
+	elif not descarga:
 		var abajo := mini(tipos.size(), Ajustes.SITIOS_ALMACEN)
 		for i in tipos.size():
 			sitios.append(_sitio_suelo(i % abajo, abajo))
 	tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), descarga)
+	if not muelle.is_empty():
+		tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), true) + Ajustes.SEGUNDOS_PLACAS + muelle.reduce(func(a: int, m: int) -> int: return a + maxi(0, m), 0) * Ajustes.MUELLE_LLENO_FLEJES
 	_montar()
 	_montar_placas()
-	_montar_barra()
+	_barra = _montar_barra()
+	_barra_film = _montar_barra()
+	for i in _abiertas if not muelle.is_empty() else []:
+		var t := Ui.texto("", 26, Ui.AMARILLO, 8)
+		t.size.x = 200
+		t.position = Vector2(PUERTAS[i] - 100, RAMPA.end.y - 40)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(t)
+		move_child(t, _ras.get_index())
+		_txt_puertas[i] = t
 
 	# Los que van encima de otros o dentro del camión
 	for i in palets.size():
 		var p := palets[i]
 		var pila := _pila(p.origen).filter(func(o: Palet) -> bool: return palets.find(o) < i)
+		if i < _en_puerta.size() and _en_puerta[i].x >= 0:
+			var c := _en_puerta[i]
+			p.puerta = c.x
+			p.casilla = Vector2i(c.y, c.z)
+			if i % 2 and not p.precintado:
+				p.precintar()  # la mitad de lo que llega viene ya con flejes
+			p.scale = Vector2.ONE * escala_en(p.origen)
 		if descarga:
 			p.casilla = Vector2i(carga[i][1], carga[i][2])
 			p.romper(int(carga[i][5]))
 			if carga[i][4] and not p.precintado:
-				p.precintar()
+				p.precintar(CargaViaje.con_film(carga[i]))
 			p.scale = Vector2.ONE * escala_en(p.origen)
 		p.apoyar(p.origen, pila.size(), _alto_pila(pila))
 	_guiar()
@@ -137,8 +174,66 @@ func _ready() -> void:
 		_motor = Sonido.bucle(self, "motor_toro")
 
 
+## Reparte los palets entre los camiones que hay que vaciar y el suelo. Los que sobran
+## al acabar se quedan donde se hayan dejado.
+func _llenar_muelle(semilla: int) -> void:
+	var piden := 0
+	var traen := 0
+	for m in muelle:
+		piden += maxi(0, m)
+		traen += maxi(0, -m)
+	var suelo := clampi(piden - traen + (0 if muelle[2] > 0 else 2), 2, Ajustes.SITIOS_ALMACEN)
+	var d := RandomNumberGenerator.new()
+	d.seed = semilla * 10 + 7
+	while tipos.size() < suelo + traen:
+		tipos.append(Pedido.tipo("estandar"))
+	Pedido._barajar(tipos, d)
+	for i in suelo:
+		sitios.append(_sitio_suelo(i, suelo))
+		_en_puerta.append(Vector3i(-1, 0, 0))
+	for puerta in muelle.size():
+		if muelle[puerta]:
+			if puerta != 1:
+				_abiertas.append(puerta)
+		for i in maxi(0, -muelle[puerta]):
+			# De dos en dos, desde el fondo
+			@warning_ignore("integer_division")
+			var c := Vector2i(2 * (i % 2), i / 2)
+			_en_puerta.append(Vector3i(puerta, c.x, c.y))
+			sitios.append(_cajas_camion[puerta].centro(c, Vector2i(2, 1)))
+
+
+## Lo que le falta a un camión: palets que sacar o que meter.
+func falta_en(puerta: int) -> int:
+	if muelle.is_empty() or muelle[puerta] == 0:
+		return 0
+	var hay := palets.filter(func(p: Palet) -> bool: return p.casilla.x >= 0 and p.puerta == puerta and not traspaleta.lleva(p)).size()
+	return hay if muelle[puerta] < 0 else maxi(0, muelle[puerta] - hay)
+
+
+## La puerta del camión abierto que hay a esa altura del muelle, o -1.
+func _puerta_en(x: float, margen: float) -> int:
+	for i in _abiertas:
+		if absf(x - PUERTAS[i]) < margen:
+			return i
+	return -1
+
+
+func _actualizar_marcadores() -> void:
+	super()
+	_rotular_puertas()
+
+
+func _rotular_puertas() -> void:
+	for i: int in _txt_puertas:
+		var t: Label = _txt_puertas[i]
+		var n := falta_en(i)
+		t.text = "LISTO" if n == 0 else ("SACA %d" % n if muelle[i] < 0 else "METE %d" % n)
+		t.add_theme_color_override("font_color", Ui.VERDE if n == 0 else Ui.AMARILLO)
+
+
 func _sitio_suelo(i: int, de: int) -> Vector2:
-	return Vector2(640 + (i - (de - 1) / 2.0) * (150 if de < 6 else 142), 634 if con_toro else 612)
+	return Vector2(640 + (i - (de - 1) / 2.0) * (150 if de < 6 else 142), 606)
 
 
 ## El motor del toro sube con la velocidad y se calla en pausa y al acabar.
@@ -152,7 +247,7 @@ func _process(delta: float) -> void:
 func _maquina() -> Traspaleta:
 	var t := Toro.new() if con_toro else Traspaleta.new()
 	t.tipo = Ajustes.TORO if con_toro else Ajustes.TRASPALETA
-	t.position = Vector2(640, 500) if con_toro else Vector2(560, 412)
+	t.position = Vector2(640, 500) if con_toro else Vector2(650, 412)
 	return t
 
 
@@ -172,7 +267,7 @@ func _pintar_sala() -> void:
 	fondo.offset.y = fondo.texture.get_height() / 2.0
 	add_child(fondo)
 	for x in [128, 1152]:
-		_texto_suelo("ALMACÉN", Vector2(x, 520))
+		_texto_suelo("ALMACÉN", Vector2(x, 478))
 
 
 ## Hasta dónde llega el suelo por la izquierda, a esa altura de la sala.
@@ -230,7 +325,7 @@ func _pasar(a_la_sala: bool, hacia: int) -> void:
 		if t._cabe_en(t.position, t.dir):
 			break
 	t._dibujar()
-	_camara.position = Vector2(640, 360) + (SALA if en_sala else Vector2.ZERO)
+	_camara.position = SALA + Vector2(640, 360) if en_sala else VISTA
 	if not en_sala:
 		Guardado.escribir("sala_vista", true)
 
@@ -253,7 +348,16 @@ func _pintar_suelo() -> void:
 		l.width = 4
 		l.default_color = Color("d9a934", 0.9)
 		add_child(l)
-	var f := Rect2(FLEJES - HUECO_SUELO / 2, HUECO_SUELO).grow(4)
+	_marcar_puesto(FLEJES)
+	_marcar_puesto(FILM)
+	_texto_suelo("FILM", FILM + Vector2(0, 42))
+	_texto_suelo("FLEJES", FLEJES + Vector2(0, 56))
+	_texto_suelo("PLACAS", ESTANTE + Vector2(0, 66))
+
+
+## El recuadro donde se deja el palet.
+func _marcar_puesto(sitio: Vector2) -> void:
+	var f := Rect2(sitio - HUECO_SUELO / 2, HUECO_SUELO).grow(4)
 	for r: Rect2 in [Rect2(f.position, Vector2(f.size.x, 4)), Rect2(f.position.x, f.end.y - 4, f.size.x, 4),
 			Rect2(f.position, Vector2(4, f.size.y)), Rect2(f.end.x - 4, f.position.y, 4, f.size.y)]:
 		var lado := ColorRect.new()
@@ -261,28 +365,58 @@ func _pintar_suelo() -> void:
 		lado.position = r.position
 		lado.size = r.size
 		add_child(lado)
-	_texto_suelo("FLEJES", FLEJES + Vector2(0, 42))
-	_texto_suelo("PLACAS", ESTANTE + Vector2(0, 66))
 
 
-func _poner_rampa() -> void:
-	var tex: Texture2D = load("res://assets/sprites/rampa.png")
-	var r := _sprite(tex, RAMPA.position)
-	r.centered = false
-	r.scale = RAMPA.size / tex.get_size()
-	add_child(r)
-	_poner_objeto.call_deferred("enflejadora" if _enflejadora else "puesto_flejes", FLEJES_PUESTO, Vector2(140, 30))
+## En el muelle propio, las puertas que sobran están cerradas. En los demás, según el almacén.
+func _persianas() -> Array[int]:
+	if en_casa():
+		return [0, 2]
+	var cerrada: Array = [[], [0], [], [2]][posmod(int(Guardado.leer("suelo_semilla")), 4)]
+	return Array(cerrada, TYPE_INT, "", null)
+
+
+func _poner_puestos() -> void:
+	_poner_objeto.call_deferred("enflejadora" if _enflejadora else "puesto_flejes", FLEJES_PUESTO, Vector2(118, 30), FLEJES_ESCALA)
+	_poner_film()
 	if not descarga:
-		var rollo := _sprite(load("res://assets/sprites/rollo_fleje.png"), FLEJES + Vector2(-72, -8))
-		rollo.scale = Vector2.ONE * 0.62
-		add_child(rollo)
-		_txt_flejes = Ui.texto("", 20, Color.WHITE, 8)
-		_txt_flejes.position = FLEJES + Vector2(-102, 10)
-		_txt_flejes.size.x = 60
-		_txt_flejes.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		add_child(_txt_flejes)
-		_contar_flejes()
+		_txt_flejes = _poner_rollo("rollo_fleje", FLEJES + Vector2(-72, -8), 0.62)
+		_contar(_txt_flejes, flejes)
 	_poner_objeto.call_deferred("estante_placas", ESTANTE, Vector2(130, 30))
+
+
+func _poner_rollo(imagen: String, sitio: Vector2, tam: float) -> Label:
+	var rollo := _sprite(load("res://assets/sprites/%s.png" % imagen), sitio)
+	rollo.scale = Vector2.ONE * tam
+	add_child(rollo)
+	var t := Ui.texto("", 20, Color.WHITE, 8)
+	t.position = sitio + Vector2(-30, 18)
+	t.size.x = 60
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(t)
+	return t
+
+
+## El film no se puede usar hasta comprarlo: mientras, su rollo está con candado.
+func _poner_film() -> void:
+	if _retractiladora:
+		_poner_retractiladora.call_deferred()
+	if descarga:
+		return
+	_txt_film = _poner_rollo("rollo_film", FILM + Vector2(-66 if not _retractiladora else -96, -14 if not _retractiladora else 28), 0.5)
+	_contar(_txt_film, film)
+	if film == 0 and not _retractiladora:
+		_txt_film.text = ""
+		var c := _sprite(load("res://assets/sprites/icono_candado.png"), FILM)
+		c.scale = Vector2.ONE * 40.0 / c.texture.get_width()
+		add_child(c)
+
+
+func _poner_retractiladora() -> void:
+	# El plato queda en el suelo, bajo el palet; lo que estorba es solo la columna
+	var s := _sprite(load("res://assets/sprites/retractiladora.png"), FILM + RETRACTILADORA)
+	add_child(s)
+	move_child(s, _ras.get_index())
+	_solidos.append(Rect2(FILM + Vector2(-88, -34), Vector2(44, 30)))
 
 
 # --- Placas para los baches y los huecos -------------------------------------
@@ -295,19 +429,31 @@ func _montar_placas() -> void:
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(t)
 		_txt_placas.append(t)
-	var guardadas: Array = Guardado.leer("placas")
-	for i in Ajustes.PLACAS.size():
-		var tipo := Ajustes.PLACAS[i]
-		var p := Palet.crear(tipo, _sitio_estante(tipo))
-		p.zona = EN_ESTANTE
-		if i < guardadas.size() and guardadas[i][1] > 0:
-			p.position = Vector2(guardadas[i][2], guardadas[i][3])
-			p.zona = int(guardadas[i][1])
-		placas.append(p)
-		_ras.add_child(p)
-		if p.zona == PARTIDA:
-			p.partir()
+	# Las que ya están en el suelo de este almacén
+	for g: Array in Guardado.leer("placas"):
+		if g[1] > 0:
+			var p := _nueva_placa(_tipo_placa(g[0]), int(g[1]))
+			p.position = Vector2(g[2], g[3])
+			if p.zona == PARTIDA:
+				p.partir()
+	# Y las que quedan en el estante
+	var quedan: Dictionary = Guardado.leer("quedan_placas")
+	for id: String in quedan:
+		for i in int(quedan[id]):
+			_nueva_placa(_tipo_placa(id), EN_ESTANTE)
 	_contar_placas()
+
+
+func _tipo_placa(id: String) -> TipoPalet:
+	return Ajustes.PLACAS.filter(func(t: TipoPalet) -> bool: return String(t.id) == id)[0]
+
+
+func _nueva_placa(tipo: TipoPalet, estado_placa: int) -> Palet:
+	var p := Palet.crear(tipo, _sitio_estante(tipo))
+	p.zona = estado_placa
+	placas.append(p)
+	_ras.add_child(p)
+	return p
 
 
 func _sitio_estante(tipo: TipoPalet) -> Vector2:
@@ -324,10 +470,15 @@ func _contar_placas() -> void:
 		p.visible = p.zona != EN_ESTANTE
 
 
+## Las que se ponen en el suelo se gastan. La que Alex lleva encima sigue siendo del estante.
 func _guardar_placas() -> void:
 	_contar_placas()
-	Guardado.escribir("placas", placas.map(func(p: Palet) -> Array:
-		return [String(p.tipo.id), maxi(p.zona, 0), p.position.x, p.position.y]))
+	var quedan := {}
+	for t in Ajustes.PLACAS:
+		quedan[String(t.id)] = placas.filter(func(p: Palet) -> bool: return p.tipo == t and p.zona <= EN_ESTANTE).size()
+	Guardado.escribir("quedan_placas", quedan, false)
+	Guardado.escribir("placas", placas.filter(func(p: Palet) -> bool: return p.zona > EN_ESTANTE).map(func(p: Palet) -> Array:
+		return [String(p.tipo.id), p.zona, p.position.x, p.position.y]))
 
 
 func _tapado(centro: Vector2) -> bool:
@@ -338,26 +489,23 @@ func huecos_sin_tapar() -> Array[Vector2]:
 	return huecos.filter(func(h: Vector2) -> bool: return not _tapado(h))
 
 
-## Si queda alguna que no esté ya tapando algo.
 func quedan_placas() -> bool:
-	return placas.any(func(p: Palet) -> bool: return p.zona != PARTIDA and not (p.zona == EN_SUELO and _sobre_agujero(p.position)))
+	return placas.any(func(p: Palet) -> bool: return p.zona <= EN_ESTANTE)
 
 
 func _sobre_agujero(sitio: Vector2) -> bool:
 	return (baches + huecos).any(func(h: Vector2) -> bool: return h.distance_to(sitio) < 8)
 
 
-## Dónde quedaría la placa que lleva: el estante, un agujero o el suelo. INF si no se puede.
+## Dónde quedaría la placa que lleva: el estante o un agujero, porque puesta se gasta. Si no, INF.
 func _destino_placa(punto: Vector2, p: Palet) -> Vector2:
-	if absf(punto.x - ESTANTE.x) < 75 and punto.y < ESTANTE_MADERA.y + 26:
+	if _en_estante(punto):
 		return _sitio_estante(p.tipo)
 	for h: Vector2 in huecos + baches:
 		var d := (h - punto).abs()
 		if d.x < 48 and d.y < 32:
 			return Vector2.INF if _tapado(h) else h
-	if _cerca_camion(punto) or not cabe(Rect2(punto - Palet.HUELLA / 2, Palet.HUELLA), []):
-		return Vector2.INF
-	return punto
+	return Vector2.INF
 
 
 func _soltar_placa(p: Palet) -> void:
@@ -387,28 +535,43 @@ func _pisar_placas() -> void:
 
 # --- Flejes ------------------------------------------------------------------
 
-func _montar_barra() -> void:
+func _montar_barra() -> Node2D:
+	var b := Node2D.new()
 	var marco := _sprite(load("res://assets/sprites/barra_vacia.png"), Vector2.ZERO)
 	marco.scale = Vector2.ONE * 0.6
-	_barra.add_child(marco)
-	_relleno.color = Ui.VERDE
-	_relleno.position = Vector2(-50, -5)
-	_barra.add_child(_relleno)
-	_mano = _sprite(load("res://assets/sprites/flejadora_mano.png"), Vector2(-82, -2))
-	_barra.add_child(_mano)
-	_barra.z_index = 60
-	_barra.visible = false
-	add_child(_barra)
+	b.add_child(marco)
+	var relleno := ColorRect.new()
+	relleno.color = Ui.VERDE
+	relleno.position = Vector2(-50, -5)
+	b.add_child(relleno)
+	b.set_meta("relleno", relleno)
+	var mano := _sprite(null, Vector2(-82, -2))
+	b.add_child(mano)
+	b.set_meta("mano", mano)
+	b.z_index = 60
+	b.visible = false
+	add_child(b)
+	return b
 
 
-func _contar_flejes() -> void:
-	_txt_flejes.text = "x%d" % flejes
-	_txt_flejes.add_theme_color_override("font_color", Color.WHITE if flejes else Ui.ROJO)
+## La barra de un trabajo: `avance` de 0 a 1, con el dibujo de lo que se usa.
+func _ensenar_barra(b: Node2D, sitio: Vector2, avance: float, imagen: String, tam: float) -> void:
+	b.visible = true
+	b.position = sitio
+	b.get_meta("relleno").size = Vector2(100 * minf(avance, 1.0), 10)
+	b.get_meta("mano").texture = load("res://assets/sprites/%s.png" % imagen)
+	b.get_meta("mano").scale = Vector2.ONE * tam
 
 
-func palet_en_flejes(sin: Palet = null) -> Palet:
+func _contar(t: Label, quedan: int) -> void:
+	t.text = "x%d" % quedan
+	t.add_theme_color_override("font_color", Color.WHITE if quedan else Ui.ROJO)
+
+
+## El palet que hay en FLEJES o en FILM.
+func palet_en_puesto(sitio: Vector2, sin: Palet = null) -> Palet:
 	for p in palets:
-		if p != traspaleta.palet and p != sin and p.position.distance_to(FLEJES) < 6:
+		if not traspaleta.lleva(p) and p != sin and p.position.distance_to(sitio) < 6:
 			return p
 	return null
 
@@ -417,12 +580,36 @@ func precintados() -> int:
 	return palets.filter(func(p: Palet) -> bool: return p.precintado and not p.tipo.viene_precintado).size()
 
 
-## El palet que Alex tiene delante para precintar a mano, o null.
-func _para_precintar() -> Palet:
-	if traspaleta.palet or descarga or flejes == 0:
+## El palet que se está precintando en ese puesto, o null. Empieza solo al dejarlo.
+func _para_precintar(sitio: Vector2) -> Palet:
+	if descarga or (film if sitio == FILM else flejes) == 0:
 		return null
-	var p := palet_en_flejes()
-	return p if p and not p.precintado and palet_en(traspaleta.punto_horquilla()) == p else null
+	var p := palet_en_puesto(sitio)
+	return p if p and not p.precintado else null
+
+
+## Los dos puestos trabajan solos y a la vez.
+func _precintar(delta: float) -> void:
+	var p := _para_precintar(FLEJES)
+	if p:
+		p.fleje += delta / (Ajustes.SEGUNDOS_ENFLEJADORA if _enflejadora else Ajustes.SEGUNDOS_PRECINTO)
+		_ensenar_barra(_barra, p.position - Vector2(-16, p.alto_carga() + 24), p.fleje, "flejadora_mano", 0.26)
+		if p.fleje >= 1.0:
+			p.precintar()
+			flejes -= 1
+			_contar(_txt_flejes, flejes)
+			_barra.visible = false
+			Sonido.sonar("palet_colocado")
+	p = _para_precintar(FILM)
+	if p:
+		p.fleje += delta / (Ajustes.SEGUNDOS_RETRACTILADORA if _retractiladora else Ajustes.SEGUNDOS_FILM)
+		_ensenar_barra(_barra_film, p.position - Vector2(-16, p.alto_carga() + 24), p.fleje, "rollo_film", 0.32)
+		if p.fleje >= 1.0:
+			p.precintar(true)
+			film -= 1
+			_contar(_txt_film, film)
+			_barra_film.visible = false
+			Sonido.sonar("palet_colocado")
 
 
 ## El bache o el hueco que Alex tiene al alcance, si lleva las herramientas y las manos libres.
@@ -451,23 +638,18 @@ func _arreglar(sitio: Vector2) -> void:
 
 
 func _pulsar_accion() -> void:
-	_precintando = null if _enflejadora else _para_precintar()
-	_arreglando = _para_arreglar() if _precintando == null else Vector2.INF
+	_arreglando = _para_arreglar()
 	_pulsado = 0.0
-	if _precintando == null and _arreglando == Vector2.INF:
+	if _arreglando == Vector2.INF:
 		traspaleta.usar_horquilla()
 
 
-## Un toque corto coge el palet aunque esté sin precintar.
 func _soltar_accion() -> void:
-	if _precintando and _pulsado < Ajustes.TOQUE_CORTO and estado == Estado.JUGANDO:
-		traspaleta.usar_horquilla()
-	_precintando = null
 	_arreglando = Vector2.INF
 
 
 func _quieto() -> bool:
-	return (_precintando != null or _arreglando != Vector2.INF) and _pulsado >= Ajustes.TOQUE_CORTO
+	return _arreglando != Vector2.INF and _pulsado >= Ajustes.TOQUE_CORTO
 
 
 func _tiempo_parado() -> bool:
@@ -480,53 +662,24 @@ func _trabajar(delta: float) -> void:
 		return
 	_explica.tic(delta, _interfaz)
 	_pisar_placas()
-	var p: Palet = null
-	var avance := -1.0  # lo que enseña la barra
+	_barra.visible = false
+	_barra_film.visible = false
+	_precintar(delta)
 	if _arreglando != Vector2.INF:
 		_pulsado += delta
 		if _para_arreglar() != _arreglando:
 			_arreglando = Vector2.INF
 		elif _quieto():
-			avance = _obra.get(_arreglando, 0.0) + delta / Ajustes.SEGUNDOS_CEMENTO
+			var avance: float = _obra.get(_arreglando, 0.0) + delta / Ajustes.SEGUNDOS_CEMENTO
 			_obra[_arreglando] = avance
-			_barra.position = _arreglando - Vector2(-16, 62)
+			_ensenar_barra(_barra, _arreglando - Vector2(-16, 62), avance, "caja_herramientas", 0.45)
 			if avance >= 1.0:
 				_arreglar(_arreglando)
 				_arreglando = Vector2.INF
-				avance = -1.0
-	elif _precintando:
-		_pulsado += delta
-		if _para_precintar() != _precintando:
-			_precintando = null
-		elif _quieto():
-			p = _precintando
-			p.fleje += delta / Ajustes.SEGUNDOS_PRECINTO
-	elif _enflejadora and not descarga and flejes > 0:
-		p = palet_en_flejes()
-		if p and p.precintado:
-			p = null
-		if p:
-			p.fleje += delta / Ajustes.SEGUNDOS_ENFLEJADORA
-	if p and p.fleje >= 1.0:
-		p.precintar()
-		flejes -= 1
-		_contar_flejes()
-		_precintando = null
-		p = null
-		Sonido.sonar("palet_colocado")
-	if p:
-		avance = p.fleje
-		_barra.position = p.position - Vector2(-16, p.alto_carga() + 24)
-	_barra.visible = avance >= 0.0
-	if _barra.visible:
-		_relleno.size = Vector2(100 * minf(avance, 1.0), 10)
-		_mano.texture = load("res://assets/sprites/%s.png" % ("flejadora_mano" if p else "caja_herramientas"))
-		_mano.scale = Vector2.ONE * (0.26 if p else 0.45)
+				_barra.visible = false
 	# El botón cambia de dibujo cuando hay que mantenerlo
 	var icono := "icono_horquilla"
-	if not _enflejadora and _para_precintar():
-		icono = "flejadora_mano"
-	elif _para_arreglar() != Vector2.INF:
+	if _para_arreglar() != Vector2.INF:
 		icono = "caja_herramientas"
 	_btn_horquilla.get_meta("icono").texture = load("res://assets/sprites/%s.png" % icono)
 	_btn_horquilla.get_child(0).text = "SUBIR / BAJAR" if icono == "icono_horquilla" else "MANTENER"
@@ -535,20 +688,23 @@ func _trabajar(delta: float) -> void:
 # --- Lo que la máquina pregunta al nivel -------------------------------------
 
 func _cabe_en_camion(r: Rect2) -> bool:
-	if r.position.y < CAMION_FILAS_Y[0]:
+	var i := _puerta_en(r.get_center().x, RAMPA_MITAD)
+	if i < 0 or r.position.y < _caja.fondo():
 		return false
-	var mitad := _mitad_camion(r.position.y) + 6.0
-	return r.position.x >= CAMION_X - mitad and r.end.x <= CAMION_X + mitad
+	var mitad := _caja.mitad(r.position.y) + 6.0
+	return r.position.x >= PUERTAS[i] - mitad and r.end.x <= PUERTAS[i] + mitad
 
 
 ## En la rampa solo se entra por abajo: los bordes no dejan pasar.
 func cabe(r: Rect2, ignorar: Array[Palet]) -> bool:
 	if en_sala:
 		return _cabe_en_sala(r)
-	if r.position.y >= CAMION.end.y and r.position.y < RAMPA.end.y and r.end.x > RAMPA.position.x and r.position.x < RAMPA.end.x:
-		var mitad := lerpf(RAMPA_MITAD_ARRIBA, RAMPA_MITAD_ABAJO, inverse_lerp(CAMION.end.y, RAMPA.end.y, r.position.y))
-		if r.position.x < CAMION_X - mitad or r.end.x > CAMION_X + mitad:
-			return false
+	if r.position.y >= CAMION.end.y and r.position.y < RAMPA.end.y:
+		for i in _abiertas:
+			var izq := PUERTAS[i] - RAMPA_MITAD
+			var der := PUERTAS[i] + RAMPA_MITAD
+			if r.end.x > izq and r.position.x < der and (r.position.x < izq or r.end.x > der):
+				return false
 	return super(r, ignorar)
 
 
@@ -558,7 +714,7 @@ func cabe_en_alto(r: Rect2) -> bool:
 
 
 func en_camion(t: Traspaleta) -> bool:
-	return t.dir == Vector2i.UP and t.punto_horquilla().y < CAMION.end.y + 10 and absf(t.position.x - CAMION_X) < CAMION_MITAD_PUERTA
+	return t.dir == Vector2i.UP and t.punto_horquilla().y < CAMION.end.y + 10 and _puerta_en(t.position.x, CAMION_MITAD_PUERTA) >= 0
 
 
 ## Coge siempre el de arriba de la pila. Si no hay palet, una placa.
@@ -567,12 +723,45 @@ func palet_en(punto: Vector2) -> Palet:
 	return _pila(p.position)[-1] if p else _placa_en(punto)
 
 
+## Todo el estante y lo de delante: arrimado a él, la horquilla se mete debajo.
+func _en_estante(punto: Vector2) -> bool:
+	return absf(punto.x - ESTANTE.x) < 90 and punto.y > ESTANTE.y - 60 and punto.y < ESTANTE_MADERA.y + 30
+
+
+## Solo las del estante: las puestas en el suelo ya no se recogen.
 func _placa_en(punto: Vector2) -> Palet:
-	for p in placas:
-		var d := (p.position - punto).abs()
-		if p.zona != PARTIDA and p != traspaleta.palet and d.x < (34 if p.zona == EN_ESTANTE else 44) and d.y < 28:
-			return p
+	if _en_estante(punto):
+		var mejor: Palet = null
+		for p in placas:
+			if p.zona == EN_ESTANTE and (mejor == null or absf(p.position.x - punto.x) < absf(mejor.position.x - punto.x)):
+				mejor = p
+		if mejor:
+			return mejor
 	return null
+
+
+## Con equilibrio de sobra, otro palet más: el que queda justo delante de lo que lleva.
+func para_juntar() -> Palet:
+	var t := traspaleta
+	if not t.tipo.apila or t.palet == null or t.palet.tipo.placa or t.juntos.size() + 2 > Partida.juntos() or en_sala:
+		return null
+	var lejos := 34.0 if t.dir.y != 0 else 80.0
+	var mejor: Palet = null
+	var cerca := INF
+	for p in palets:
+		if t.lleva(p) or _colocado(p) or _pila(p.position)[-1] != p or (p.casilla.x >= 0 and _tapada(p.casilla, p, p.puerta)):
+			continue
+		var d := p.position - t.punto_horquilla()
+		var delante := d.dot(Vector2(t.dir))
+		var al_lado := absf(d.dot(Vector2(t.dir.y, t.dir.x)))
+		if delante > -20 and delante < lejos + 14 and al_lado < (30 if t.dir.y != 0 else 22) and d.length() < cerca:
+			cerca = d.length()
+			mejor = p
+	# Dos torres no: a una torre no se le puede poner nada encima
+	var todos := t.juntos + [t.palet, mejor]
+	if mejor == null or todos.filter(func(p: Palet) -> bool: return p.tipo.nada_encima).size() > 1:
+		return null
+	return mejor
 
 
 func palet_cogido(p: Palet) -> void:
@@ -589,9 +778,8 @@ func palet_cogido(p: Palet) -> void:
 
 ## Palets apoyados en un sitio, de abajo arriba.
 func _pila(sitio: Vector2) -> Array[Palet]:
-	var llevado := traspaleta.palet if traspaleta else null
 	var pila: Array[Palet] = palets.filter(func(p: Palet) -> bool:
-		return p != llevado and p.position.distance_to(sitio) < 6)
+		return not (traspaleta and traspaleta.lleva(p)) and p.position.distance_to(sitio) < 6)
 	pila.sort_custom(func(a: Palet, b: Palet) -> bool: return a.piso < b.piso)
 	return pila
 
@@ -610,10 +798,14 @@ func _destino(punto: Vector2, llevado: Palet) -> Dictionary:
 		var c := casilla_para(punto, llevado)
 		if c == NINGUNA:
 			return {}
-		var centro := _centro_casilla(c, llevado.tipo.casillas_camion)
-		return {"sitio": centro, "casilla": c, "zona": -1, "pila": _pila_sin(centro, llevado)}
-	if absf(FLEJES.x - punto.x) < 52 and absf(FLEJES.y - punto.y) < 40 and not descarga:
-		return {"sitio": FLEJES, "casilla": NINGUNA, "zona": -1, "pila": [], "flejes": true} if palet_en_flejes(llevado) == null else {}
+		var puerta := _puerta_cerca(punto)
+		if not muelle.is_empty() and (muelle[puerta] < 0 or falta_en(puerta) == 0):
+			return {}  # los que se vacían no se llenan, y al que ya está completo no le cabe más
+		var centro := _cajas_camion[puerta].centro(c, llevado.tipo.casillas_camion)
+		return {"puerta": puerta, "sitio": centro, "casilla": c, "zona": -1, "pila": _pila_sin(centro, llevado)}
+	var puesto := puesto_en(punto)
+	if puesto != Vector2.INF:
+		return {"sitio": puesto, "casilla": NINGUNA, "zona": -1, "pila": [], "flejes": true} if palet_en_puesto(puesto, llevado) == null else {}
 	for i in _zonas.size():
 		var d := (_zonas[i] - punto).abs()
 		if d.x < 50 and d.y < 40:
@@ -625,15 +817,17 @@ func _destino(punto: Vector2, llevado: Palet) -> Dictionary:
 		var mejor: Palet = null
 		for p in palets:
 			var d := (p.position - punto).abs()
-			if p != llevado and p.piso == 0 and p.casilla.x < 0 and d.x < 42 and d.y < 30 and (mejor == null or d.length() < mejor.position.distance_to(punto)):
+			if not traspaleta.lleva(p) and p.piso == 0 and p.casilla.x < 0 and d.x < 42 and d.y < 30 and (mejor == null or d.length() < mejor.position.distance_to(punto)):
 				mejor = p
 		if mejor:
 			return {"sitio": mejor.position, "casilla": NINGUNA, "zona": mejor.zona, "pila": _pila_sin(mejor.position, llevado)}
+	var sin := traspaleta.todos()
+	sin.append(llevado)
 	var r := Rect2(punto - Palet.HUELLA / 2, Palet.HUELLA)
 	for z in _zonas:
 		if Rect2(z - HUECO_SUELO / 2, HUECO_SUELO).intersects(r):
 			return {}
-	return {"sitio": punto, "casilla": NINGUNA, "zona": -1, "pila": []} if cabe(r, [llevado]) else {}
+	return {"sitio": punto, "casilla": NINGUNA, "zona": -1, "pila": []} if cabe(r, sin) else {}
 
 
 func altura_en(punto: Vector2) -> float:
@@ -656,8 +850,8 @@ func ayuda(t: Traspaleta, entrada: Vector2) -> float:
 		return 0.0
 	var punto := t.punto_horquilla()
 	var mejor := INF
-	if t.palet and t.dir.y < 0 and _cerca_camion(punto - Vector2(0, 40)):
-		if punto.y > 390 or absf(punto.x - CAMION_X) > 130:
+	if t.palet and t.dir.y < 0 and _cerca_camion(punto - Vector2(0, 60)):
+		if punto.y > RAMPA.end.y + 78 or _puerta_en(punto.x, 130) < 0:
 			return 0.0
 		for x in _carriles_libres(t.palet):
 			if absf(x - punto.x) < absf(mejor):
@@ -670,6 +864,8 @@ func ayuda(t: Traspaleta, entrada: Vector2) -> float:
 			objetivos.assign(huecos_sin_tapar())
 		else:
 			objetivos.append(FLEJES)
+			if hay_film():
+				objetivos.append(FILM)
 		for o in objetivos:
 			var d := o - punto
 			if absf(d.x) < minf(45, absf(mejor)) and d.y * t.dir.y > -20 and absf(d.y) < 130:
@@ -718,10 +914,11 @@ func palet_soltado(p: Palet) -> void:
 			return
 	p.apoyar(d.sitio, pila.size(), _alto_pila(pila))
 	p.casilla = d.casilla
+	p.puerta = d.get("puerta", 1)
 	p.zona = d.zona
 	_actualizar_marcadores()
 	Sonido.sonar("palet_colocado" if _colocado(p) else "palet_suelto")
-	if palets_cargados() == tipos.size():
+	if muelle.is_empty() and palets_cargados() == tipos.size() or not muelle.is_empty() and _muelle_listo():
 		_ganar()
 
 
@@ -734,6 +931,7 @@ func _tirar(p: Palet, lado: float) -> void:
 
 ## Se apunta en la partida: salir y volver a entrar no las borra.
 func _contar_caida() -> void:
+	Guardado.escribir("equilibrio", maxf(0.0, Guardado.leer("equilibrio") - Ajustes.EQUILIBRIO_POR_CAIDA), false)
 	Guardado.sumar("pedido_caidas", 1)
 	Guardado.guardar()
 	if Guardado.leer("pedido_caidas") < Ajustes.MAX_CAIDAS or estado != Estado.JUGANDO:
@@ -749,55 +947,34 @@ func _contar_caida() -> void:
 
 func sitios_para_reponer(origen: Vector2) -> Array[Vector2]:
 	var lista: Array[Vector2] = RESERVA.duplicate()
-	if not descarga:
+	if not descarga and origen.y > SUELO.position.y:
 		lista.push_front(origen)
 	return lista
 
 
 # --- Cuadrícula del camión ---------------------------------------------------
 
-static func _mitad_camion(y: float) -> float:
-	var t := inverse_lerp(CAMION_FILAS_Y[0], CAMION_FILAS_Y[5], y)
-	return lerpf(CAMION_MITAD_FONDO, CAMION_MITAD_PUERTA, clampf(t, 0, 1))
-
-
-## Altura en pantalla de una línea de la cuadrícula (0: fondo).
-static func _y_de_fila(fila: float) -> float:
-	var t := clampf(fila / Ajustes.CAMION_FILAS * 5.0, 0, 5)
-	var i := mini(int(t), 4)
-	return lerpf(CAMION_FILAS_Y[i], CAMION_FILAS_Y[i + 1], t - i)
-
-
-static func _x_de_columna(columna: float, y: float) -> float:
-	return CAMION_X + (columna / Ajustes.CAMION_COLUMNAS * 2.0 - 1.0) * _mitad_camion(y)
-
-
-static func _centro_casilla(c: Vector2i, tam: Vector2i) -> Vector2:
-	var y := _y_de_fila(c.y + tam.y / 2.0)
-	return Vector2(_x_de_columna(c.x + tam.x / 2.0, y), y)
-
-
 ## Dentro del camión las cosas se ven más pequeñas cuanto más al fondo.
 func escala_en(p: Vector2) -> float:
-	if p.y > CAMION_FILAS_Y[5] or absf(p.x - CAMION_X) > CAMION_MITAD_PUERTA:
+	if p.y > _caja.puerta() or _puerta_en(p.x, CAMION_MITAD_PUERTA) < 0:
 		return 1.0
-	return escala_camion(p)
-
-
-static func escala_camion(p: Vector2) -> float:
-	return minf(1.0, _mitad_camion(p.y) / 84.0)
+	return _caja.escala(p.y)
 
 
 func _cerca_camion(p: Vector2) -> bool:
-	return p.y < RAMPA.end.y + 18 and absf(p.x - CAMION_X) < RAMPA.size.x / 2 + 20
+	return _puerta_cerca(p) >= 0
+
+
+func _puerta_cerca(p: Vector2) -> int:
+	return _puerta_en(p.x, RAMPA.size.x / 2 + 20) if p.y < RAMPA.end.y + 18 else -1
 
 
 ## Casilla que vale bajo ese punto, o NINGUNA.
 func casilla_para(punto: Vector2, p: Palet) -> Vector2i:
-	if punto.y > CAMION_FILAS_Y[5] + 8:
+	if punto.y > _caja.puerta() + 8:
 		return NINGUNA
 	var c := _casilla_cercana(punto, p)
-	return c if _casilla_libre(c, p) else NINGUNA
+	return c if _casilla_libre(c, p, _puerta_cerca(punto)) else NINGUNA
 
 
 func _casilla_cercana(punto: Vector2, p: Palet) -> Vector2i:
@@ -806,7 +983,7 @@ func _casilla_cercana(punto: Vector2, p: Palet) -> Vector2i:
 	var dist := INF
 	for f in Ajustes.CAMION_FILAS - tam.y + 1:
 		for c in Ajustes.CAMION_COLUMNAS - tam.x + 1:
-			var d := _centro_casilla(Vector2i(c, f), tam).distance_to(punto)
+			var d := _cajas_camion[maxi(0, _puerta_cerca(punto))].centro(Vector2i(c, f), tam).distance_to(punto)
 			if d < dist:
 				dist = d
 				mejor = Vector2i(c, f)
@@ -814,10 +991,10 @@ func _casilla_cercana(punto: Vector2, p: Palet) -> Vector2i:
 
 
 ## Libre o, con el toro, justo encima de otro palet.
-func _casilla_libre(c: Vector2i, p: Palet) -> bool:
+func _casilla_libre(c: Vector2i, p: Palet, puerta := 1) -> bool:
 	var r := Rect2i(c, p.tipo.casillas_camion)
 	for o in palets:
-		if o == p or o.casilla.x < 0 or (con_toro and o.casilla == c):
+		if o == p or o.casilla.x < 0 or o.puerta != puerta or (con_toro and o.casilla == c):
 			continue
 		if Rect2i(o.casilla, o.tipo.casillas_camion).intersects(r):
 			return false
@@ -827,16 +1004,17 @@ func _casilla_libre(c: Vector2i, p: Palet) -> bool:
 func _carriles_libres(p: Palet) -> Array[float]:
 	var libres: Array[float] = []
 	var tam := p.tipo.casillas_camion
+	var puerta := maxi(0, _puerta_en(traspaleta.punto_horquilla().x, 130))
 	for c in Ajustes.CAMION_COLUMNAS - tam.x + 1:
-		if _casilla_libre(Vector2i(c, Ajustes.CAMION_FILAS - tam.y), p):
-			libres.append(_x_de_columna(c + tam.x / 2.0, clampf(p.position.y, CAMION_FILAS_Y[0], CAMION_FILAS_Y[5])))
+		if _casilla_libre(Vector2i(c, Ajustes.CAMION_FILAS - tam.y), p, puerta):
+			libres.append(_cajas_camion[puerta].x_de_columna(c + tam.x / 2.0, clampf(p.position.y, _caja.fondo(), _caja.puerta())))
 	return libres
 
 
 ## Si hay palets más cerca de la puerta que tapan el paso a esa casilla.
-func _tapada(c: Vector2i, sin: Palet) -> bool:
+func _tapada(c: Vector2i, sin: Palet, puerta := 1) -> bool:
 	return palets.any(func(o: Palet) -> bool:
-		return o != sin and o.casilla.y > c.y and absi(o.casilla.x - c.x) < 2)
+		return o != sin and not traspaleta.lleva(o) and o.puerta == puerta and o.casilla.x >= 0 and o.casilla.y > c.y and absi(o.casilla.x - c.x) < 2)
 
 
 func _marcar_casilla() -> void:
@@ -858,11 +1036,12 @@ func _marcar_casilla() -> void:
 			return
 		var c := _casilla_cercana(punto, p)
 		var tam := p.tipo.casillas_camion
-		var y0 := _y_de_fila(c.y)
-		var y1 := _y_de_fila(c.y + tam.y)
+		var caja := _cajas_camion[_puerta_cerca(punto)]
+		var y0 := caja.y_de_fila(c.y)
+		var y1 := caja.y_de_fila(c.y + tam.y)
 		_casilla.polygon = PackedVector2Array([
-			Vector2(_x_de_columna(c.x, y0), y0), Vector2(_x_de_columna(c.x + tam.x, y0), y0),
-			Vector2(_x_de_columna(c.x + tam.x, y1), y1), Vector2(_x_de_columna(c.x, y1), y1)])
+			Vector2(caja.x_de_columna(c.x, y0), y0), Vector2(caja.x_de_columna(c.x + tam.x, y0), y0),
+			Vector2(caja.x_de_columna(c.x + tam.x, y1), y1), Vector2(caja.x_de_columna(c.x, y1), y1)])
 	elif not d.is_empty() and (d.zona >= 0 or not d.pila.is_empty() or d.has("flejes")):
 		_pintar_casilla(Rect2(d.sitio - HUECO_SUELO / 2, HUECO_SUELO))
 	else:
@@ -887,7 +1066,9 @@ func _objetivo() -> Array[String]:
 	var texto := "OBJETIVO: con %s, mete los %d palets en el camión." % [maquina, tipos.size()]
 	if descarga:
 		texto = "OBJETIVO: con %s, saca los %d palets\ny déjalos en los sitios marcados." % [maquina, tipos.size()]
-	if con_toro and descarga:
+	if not muelle.is_empty():
+		texto = _objetivo_muelle()
+	elif con_toro and descarga:
 		texto += " Hay %d: apila." % _zonas.size()
 	elif con_toro:
 		texto += "\nLlena desde el fondo y apila de dos en dos. Los grises, abajo.\nEncima de una torre no se puede poner nada."
@@ -911,27 +1092,29 @@ func _que_toca() -> Array:
 	if llevado and llevado.tipo.placa:
 		return _que_toca_placa(llevado)
 	if _explica.paso() == Explicaciones.MUELLE and llevado == null and not huecos_sin_tapar().is_empty() and quedan_placas():
-		if delante and delante.tipo.placa and not _sobre_agujero(delante.position):
+		if delante and delante.tipo.placa:
 			return [_con_horquilla("PARA COGERLA"), Vector2.ZERO]
 		return ["VE A POR UNA PLACA", _placa_libre() - Vector2(0, 150)]
 	if _para_arreglar() != Vector2.INF:
 		return ["MANTÉN PULSADO %s PARA ARREGLARLO" % ("EL BOTÓN" if Ui.tactil else "ESPACIO"), Vector2.ZERO]
-	if flejes == 0 and not descarga:
-		var suelto := llevado if llevado else delante
-		if suelto and not suelto.tipo.placa and not suelto.precintado and suelto.casilla.x < 0 and punto_en_flejes():
+	var suelto := llevado if llevado else delante
+	if not descarga and suelto and not suelto.tipo.placa and not suelto.precintado and suelto.casilla.x < 0:
+		if flejes == 0 and _junto_a(FLEJES):
 			return ["NO QUEDA FLEJE: COMPRA UN ROLLO EN LA TIENDA", Vector2.ZERO]
-	if llevado and not llevado.precintado and llevado.tipo.se_rompe() and _avisa_flejes():
+		if film == 0 and _junto_a(FILM):
+			return ["EL FILM SE COMPRA EN LA TIENDA", Vector2.ZERO]
+	if llevado and para_juntar():
+		return [_con_horquilla("PARA COGER OTRO MÁS"), Vector2.ZERO]
+	if llevado and not llevado.precintado and llevado.tipo.se_rompe() and _avisa_flejes() and (muelle.is_empty() or puerta_que_conviene() == 1):
 		var va := _destino(traspaleta.punto_horquilla(), llevado)
 		if va.has("flejes"):
 			return [_con_horquilla("PARA DEJARLO"), Vector2.ZERO]
 		if not va.is_empty() and va.casilla.x >= 0:
 			return ["VA SUELTO: SE ROMPERÁN CAJAS POR EL CAMINO", FLEJES - Vector2(0, 60)]
-		if palet_en_flejes() == null and not (not va.is_empty() and not va.pila.is_empty()):
+		if palet_en_puesto(FLEJES) == null and not (not va.is_empty() and not va.pila.is_empty()):
 			return ["VA SUELTO: LLÉVALO A LOS FLEJES", FLEJES - Vector2(0, 60)]
-	if _para_precintar():
-		if _enflejadora:
-			return ["LA MÁQUINA LO HACE SOLA", Vector2.ZERO]
-		return ["MANTÉN PULSADO %s PARA PRECINTARLO" % ("EL BOTÓN" if Ui.tactil else "ESPACIO"), Vector2.ZERO]
+	if delante and delante in [_para_precintar(FLEJES), _para_precintar(FILM)]:
+		return ["SE ESTÁ PRECINTANDO: ESPERA UN MOMENTO", Vector2.ZERO]
 	if llevado:
 		var d := _destino(traspaleta.punto_horquilla(), llevado)
 		var donde := Vector2.ZERO
@@ -942,9 +1125,14 @@ func _que_toca() -> Array:
 				return ["AHÍ SE CAE: BUSCA OTRO SITIO", donde]
 			if d.zona >= 0 if descarga else d.casilla.x >= 0:
 				return [_con_horquilla("PARA DEJARLO"), Vector2.ZERO]
+		if not muelle.is_empty():
+			var puerta := puerta_que_conviene()
+			return ["DÉJALO DONDE QUIERAS" if puerta < 0 else "LLÉVALO AL CAMIÓN QUE HAY QUE LLENAR", donde]
 		return ["LLEVA EL PALET A UN SITIO MARCADO" if descarga else "LLEVA EL PALET DENTRO DEL CAMIÓN", donde]
 	if delante and not delante.tipo.placa and not _colocado(delante):
 		return [_con_horquilla("PARA COGERLO"), Vector2.ZERO]
+	if delante and delante.tipo.placa:
+		return [_con_horquilla("PARA COGER LA PLACA"), Vector2.ZERO]
 	var p := siguiente_palet()
 	if p == null:
 		return ["", Vector2.ZERO]
@@ -952,8 +1140,21 @@ func _que_toca() -> Array:
 		p.position - Vector2(0, (p.apoyo + p.alto_para_apilar()) * p.scale.y + 40)]
 
 
-func punto_en_flejes() -> bool:
-	var d := (traspaleta.punto_horquilla() - FLEJES).abs()
+func hay_film() -> bool:
+	return not descarga and film > 0
+
+
+## El puesto de precintar que hay en ese punto, o Vector2.INF. El del film, solo si se tiene.
+func puesto_en(punto: Vector2) -> Vector2:
+	for sitio: Vector2 in [FLEJES, FILM] if hay_film() else [FLEJES]:
+		var d := (sitio - punto).abs()
+		if d.x < 52 and d.y < 40 and not descarga:
+			return sitio
+	return Vector2.INF
+
+
+func _junto_a(sitio: Vector2) -> bool:
+	var d := (traspaleta.punto_horquilla() - sitio).abs()
 	return d.x < 52 and d.y < 40
 
 
@@ -973,14 +1174,14 @@ func _que_toca_placa(p: Palet) -> Array:
 	var donde := Vector2.ZERO if mejor == Vector2.INF else mejor - Vector2(0, 60)
 	if con_toro and not p.tipo.aguanta_toro:
 		return ["OJO: EL TORO ROMPE LAS DE MADERA", donde]
-	return ["DEJA LA PLACA SOBRE UN HUECO O UN BACHE", donde]
+	return ["DEJA LA PLACA SOBRE UN HUECO O UN BACHE. SE GASTA", donde]
 
 
 ## Una que se pueda coger. Con el toro, mejor la de metal.
 func _placa_libre() -> Vector2:
 	var mejor := ESTANTE_MADERA
 	for p in placas:
-		if p.zona == EN_ESTANTE or (p.zona == EN_SUELO and not _sobre_agujero(p.position)):
+		if p.zona == EN_ESTANTE:
 			mejor = p.position
 			if p.tipo.aguanta_toro == con_toro:
 				break
@@ -988,6 +1189,8 @@ func _placa_libre() -> Vector2:
 
 
 func _colocado(p: Palet) -> bool:
+	if not muelle.is_empty():
+		return p.casilla.x >= 0 and muelle[p.puerta] > 0
 	return p.zona >= 0 if descarga else p.casilla.x >= 0
 
 
@@ -999,13 +1202,17 @@ func siguiente_palet() -> Palet:
 	var coste := INF
 	var base := con_toro and not descarga and _hay_base_para_torre()
 	for p in palets:
-		if _colocado(p) or _pila(p.position)[-1] != p or (p.casilla.x >= 0 and _tapada(p.casilla, p)):
+		if traspaleta.lleva(p) or _colocado(p) or _pila(p.position)[-1] != p or (p.casilla.x >= 0 and _tapada(p.casilla, p, p.puerta)):
 			continue
+		if not muelle.is_empty() and p.casilla.x < 0 and not _falta_meter():
+			continue  # los del suelo ya no hacen falta
 		var c := p.position.distance_to(traspaleta.position)
-		if p.position.distance_to(FLEJES) < 6:
+		if p.position.distance_to(FLEJES) < 6 or (p.film and p.position.distance_to(FILM) < 6):
 			c -= 20000.0  # el que se ha dejado en los flejes
 		elif p.precintado and _explica.paso() >= 0 and _explica.paso() < Explicaciones.RAMPA:
 			c += 3000.0  # para aprender a precintar hace falta uno suelto
+		if not muelle.is_empty() and p.casilla.x >= 0:
+			c -= 1500.0  # vaciar un camión y llenar otro, de una vez
 		if con_toro and not descarga:
 			if p.tipo.nada_encima:
 				c -= 9000.0 if base else 0.0
@@ -1020,19 +1227,19 @@ func siguiente_palet() -> Palet:
 ## Si en el camión hay un palet suelto y a mano que aguanta una torre encima.
 func _hay_base_para_torre() -> bool:
 	return palets.any(func(o: Palet) -> bool:
-		return o.casilla.x >= 0 and o.piso == 0 and not o.tipo.nada_encima and _pila(o.position).size() == 1 and not _tapada(o.casilla, o))
+		return o.casilla.x >= 0 and o.piso == 0 and not o.tipo.nada_encima and _pila(o.position).size() == 1 and _colocado(o) and not _tapada(o.casilla, o, o.puerta))
 
 
 ## La casilla del camión que conviene: encima de otro si se puede y, si no, al fondo.
-func casilla_que_conviene(p: Palet) -> Vector2i:
+func casilla_que_conviene(p: Palet, puerta := 1) -> Vector2i:
 	var mejor := NINGUNA
 	var coste := INF
 	for fila in Ajustes.CAMION_FILAS:
 		for col in [0, 2]:
 			var c := Vector2i(col, fila)
-			if not _casilla_libre(c, p) or _tapada(c, p):
+			if not _casilla_libre(c, p, puerta) or _tapada(c, p, puerta):
 				continue
-			var pila := _pila_sin(_centro_casilla(c, p.tipo.casillas_camion), p)
+			var pila := _pila_sin(_cajas_camion[puerta].centro(c, p.tipo.casillas_camion), p)
 			if _se_cae(pila, p) or _aplasta(pila, p):
 				continue
 			var valor := fila - 10.0 * pila.size()
@@ -1043,10 +1250,52 @@ func casilla_que_conviene(p: Palet) -> Vector2i:
 
 
 func _hueco_camion_para(p: Palet) -> Vector2:
-	var c := casilla_que_conviene(p)
+	var puerta := puerta_que_conviene()
+	if puerta < 0:
+		var libre := sitio_libre(p)
+		return Vector2.ZERO if libre == Vector2.INF else libre - Vector2(0, 40)
+	var c := casilla_que_conviene(p, puerta)
 	if c == NINGUNA:
-		return Vector2(CAMION_X, 330)
-	return Vector2(_x_de_columna(c.x + 1, CAMION_FILAS_Y[5]), 330)
+		return Vector2(PUERTAS[puerta], RAMPA.end.y - 40)
+	return Vector2(_cajas_camion[puerta].x_de_columna(c.x + 1, _caja.puerta()), RAMPA.end.y - 40)
+
+
+func _falta_meter() -> bool:
+	return puerta_que_conviene() >= 0
+
+
+func _muelle_listo() -> bool:
+	return _abiertas.all(func(i: int) -> bool: return falta_en(i) == 0)
+
+
+## El camión que hay que llenar: primero el nuestro. -1 si están todos completos.
+func puerta_que_conviene() -> int:
+	if muelle.is_empty():
+		return 1
+	for i in [1, 2, 0]:
+		if muelle[i] > 0 and falta_en(i) > 0:
+			return i
+	return -1
+
+
+## Un sitio del suelo donde dejar un palet que sobra sin tapar las rampas, o INF.
+func sitio_libre(p: Palet) -> Vector2:
+	var mejor := Vector2.INF
+	for y in [606, 540]:
+		for x in range(215, 1100, 20):
+			var s := Vector2(x, y)
+			if mejor.distance_to(traspaleta.position) > s.distance_to(traspaleta.position) and (baches + huecos).all(func(h: Vector2) -> bool: return h.distance_to(s) > 70) and cabe(Rect2(s - Palet.HUELLA / 2, Palet.HUELLA).grow(8), traspaleta.todos()):
+				mejor = s
+		if mejor != Vector2.INF:
+			break
+	return mejor
+
+
+func _objetivo_muelle() -> String:
+	var sacar := muelle.filter(func(m: int) -> bool: return m < 0)
+	var texto := "¡MUELLE LLENO! Vacía %s y llena %s." % ["2 camiones" if sacar.size() > 1 else "un camión",
+		"2" if muelle.filter(func(m: int) -> bool: return m > 0).size() > 1 else "el del centro"]
+	return texto + "\nVale cualquier palet. Los que sobren, déjalos donde quieras."
 
 
 ## El sitio del suelo que conviene al descargar. Los bajos van a un sitio vacío mientras
@@ -1080,7 +1329,14 @@ func _zona_para(p: Palet) -> Vector2:
 
 # --- Partida -----------------------------------------------------------------
 
+## En un muelle lleno cuentan los que hay que meter y los que hay que sacar.
+func por_cargar() -> int:
+	return tipos.size() if muelle.is_empty() else muelle.reduce(func(a: int, m: int) -> int: return a + absi(m), 0)
+
+
 func palets_cargados() -> int:
+	if not muelle.is_empty():
+		return por_cargar() - falta_en(0) - falta_en(1) - falta_en(2)
 	return palets.filter(_colocado).size()
 
 
@@ -1097,15 +1353,21 @@ func _ganar() -> void:
 	estado = Estado.FIN
 	_fin_de_partida()
 	if descarga:
-		var c := Partida.acabar_descarga(tipos.size(), apilados(), cajas_rotas, tiempo, tiempo_total)
+		var parte := await _broncas()
+		var c := Partida.acabar_descarga(tipos.size(), apilados(), cajas_rotas, tiempo, tiempo_total, parte)
 		await get_tree().create_timer(0.8).timeout
 		Sonido.sonar("puntos")
 		_panel = Ui.cuadro(_interfaz, "PEDIDO %d ENTREGADO" % pedido, c.filas, [["COBRAR", _ver_cobro.bind(c)]], c.estrellas, false)
 		return
 	Sonido.sonar("claxon")
-	var carga := palets.map(func(p: Palet) -> Array: return [String(p.tipo.id), p.casilla.x, p.casilla.y, p.piso, p.precintado, p.rotas])
-	var sueltos := palets.filter(func(p: Palet) -> bool: return not p.precintado).size()
+	var nuestros := palets.filter(func(p: Palet) -> bool: return muelle.is_empty() or (p.casilla.x >= 0 and p.puerta == 1))
+	if not muelle.is_empty():
+		var otros := por_cargar() - muelle[1]
+		Partida.apuntar("Muelle lleno: %d palets de otros camiones" % otros, otros * Ajustes.MUELLE_LLENO_EUROS)
+	var carga := nuestros.map(func(p: Palet) -> Array: return [String(p.tipo.id), p.casilla.x, p.casilla.y, p.piso, p.precintado, p.rotas, p.film])
+	var sueltos := nuestros.filter(func(p: Palet) -> bool: return not p.precintado).size()
 	Guardado.escribir("flejes", float(flejes), false)
+	Guardado.escribir("film", float(film), false)
 	var ganados := Partida.acabar_carga(carga, apilados(), cajas_rotas, tiempo, tiempo_total)
 	await get_tree().create_timer(1.6).timeout
 	if pedido == 1:
@@ -1115,12 +1377,27 @@ func _ganar() -> void:
 		d.queue_free()
 	Sonido.sonar("puntos")
 	_panel = Ui.cuadro(_interfaz, "¡CAMIÓN CARGADO!", [
-		["Palets precintados", str(palets.size() - sueltos), "cajas_enflejadas"],
-		["Palets sueltos: cuidado en la carretera" if palets.any(func(p: Palet) -> bool: return not p.precintado and p.tipo.se_rompe()) else "Palets sueltos", str(sueltos), "cajas_desordenadas"],
+		["Palets precintados", str(nuestros.size() - sueltos), "cajas_enflejadas"],
+		["Palets sueltos: cuidado en la carretera" if nuestros.any(func(p: Palet) -> bool: return not p.precintado and p.tipo.se_rompe()) else "Palets sueltos", str(sueltos), "cajas_desordenadas"],
 		["Queda fleje para" if flejes else "Sin fleje: compra un rollo", "%d palets" % flejes, "rollo_fleje"],
 		["Cajas rotas", str(cajas_rotas), "icono_caja_rota"],
 		["Puntos", "+%d" % ganados, "estrella"],
 	], [["A LA CARRETERA", _seguir]])
+
+
+## El jefe pregunta por las cajas rotas y por el retraso. Devuelve qué parte de las
+## cajas rotas se paga, según la excusa.
+func _broncas() -> float:
+	if Partida.propio():
+		return 1.0
+	if Guardado.leer("pedido_tarde"):
+		await get_tree().create_timer(0.6).timeout
+		var j := await Eleccion.excusa(_interfaz, "jefe_tarde")
+		Partida.apuntar("Llegaste tarde", -roundf(Ajustes.RETRASO_EUROS * j.parte))
+	if Guardado.leer("pedido_rotas") + cajas_rotas <= 0:
+		return 1.0
+	await get_tree().create_timer(0.6).timeout
+	return (await Eleccion.excusa(_interfaz, "jefe_cajas")).parte
 
 
 ## La primera vez el jefe explica el recibo y, al salir, se enseña la tienda.

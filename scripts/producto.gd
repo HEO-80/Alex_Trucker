@@ -14,6 +14,7 @@ extends Resource
 ## En qué parte del juego se vende. RETIRADO: no sale en la tienda
 @export_enum("Retirado:-1", "Siempre:0", "Empleado:1", "Por tu cuenta:2") var parte := 0
 @export var pide_sin_deuda := false  ## El almacén: con él se deja al jefe
+@export var de_alex := false  ## Es suyo: no lo pierde al dejar al jefe
 @export var de_serie := false  ## Alex lo tiene desde el principio
 
 
@@ -31,6 +32,31 @@ static func en_venta() -> Array[Producto]:
 	return _todos.filter(func(p: Producto) -> bool: return p.parte == 0 or p.parte == ahora)
 
 
+static func es_de_alex(p_id: String) -> bool:
+	en_venta()
+	return _todos.any(func(p: Producto) -> bool: return p.id == p_id and p.de_alex)
+
+
+## El precio con la oferta que haya.
+func cuesta() -> float:
+	var oferta := Llamadas.oferta()
+	if oferta == "fleje" and id == &"fleje":
+		return roundf(precio * (1.0 - Ajustes.DESCUENTO_FLEJE))
+	return roundf(precio * (1.0 - Ajustes.DESCUENTO_TIENDA)) if oferta == "tienda" else float(precio)
+
+
+## Lo que queda de lo que se gasta.
+func quedan() -> int:
+	if es_rollo():
+		return int(Guardado.leer("flejes" if id == &"fleje" else "film"))
+	return int(Guardado.leer("quedan_placas").get(String(id), 0))
+
+
+## Se gasta por palets: el fleje y el film.
+func es_rollo() -> bool:
+	return id == &"fleje" or id == &"film"
+
+
 func comprado() -> bool:
 	return de_serie or (not consumible and String(id) in Guardado.leer("compras"))
 
@@ -43,7 +69,7 @@ func motivo() -> String:
 		return "Paga antes la deuda"
 	if pide_sin_deuda and Guardado.leer("fase") != "carga":
 		return "Termina antes el pedido"
-	var falta: float = precio - Guardado.leer("dinero")
+	var falta: float = cuesta() - Guardado.leer("dinero")
 	return "Te faltan " + Ui.euros(falta) if falta > 0 else ""
 
 
@@ -51,11 +77,17 @@ func motivo() -> String:
 func comprar() -> bool:
 	if comprado() or motivo() != "":
 		return false
-	Guardado.sumar("dinero", -precio)
+	Guardado.sumar("dinero", -cuesta())
+	if Llamadas.oferta() == "tienda":
+		Guardado.escribir("oferta", "", false)  # era para una sola compra
 	if pide_sin_deuda:
 		Partida.montar_almacen("pequeno")
 	elif id == &"fleje":
 		Guardado.sumar("flejes", Ajustes.PALETS_ROLLO)
+	elif id == &"film":
+		Guardado.sumar("film", Ajustes.PALETS_FILM)
+	elif consumible:
+		Partida.dar_placa(String(id))
 	else:
 		Guardado.leer("compras").append(String(id))
 	Guardado.guardar()

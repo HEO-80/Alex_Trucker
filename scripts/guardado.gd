@@ -30,7 +30,8 @@ const POR_DEFECTO := {
 	"caja": "carton",  # con la que se carga este pedido: id de Pedido.CAJAS
 	"flejes": float(Ajustes.PALETS_ROLLO),  # palets que quedan por precintar. El primer rollo, de regalo
 	"arreglados": [],  # sitios del suelo con cemento, para siempre: [x, y]
-	"placas": [],  # las de ese almacén: [tipo, estado, x, y]. Vacío: todas en el estante
+	"placas": [],  # las que hay en el suelo de ese almacén: [tipo, estado, x, y]
+	"quedan_placas": {"placa_madera": 2.0, "placa_metal": 1.0},  # las que quedan por gastar
 	## Lo que se lleva hecho en este pedido
 	"pedido_rotas": 0.0,
 	"pedido_sobra": 0.0,
@@ -50,6 +51,8 @@ const POR_DEFECTO := {
 	"tienda_avisada": false,
 	## Multiplica la inestabilidad de la carga. Menos de 1: se mueve menos.
 	"habilidad": 1.0,
+	"equilibrio": 0.0,  # palets dejados en su sitio, menos las caídas
+	"equilibrio_visto": 0.0,  # el último nivel que se le ha anunciado
 	## Segundos por palet en el almacén. 0: todavía no hay.
 	"mejor_ritmo": 0.0,
 	## Euros del juego. Nace en el accidente del primer trayecto.
@@ -57,7 +60,37 @@ const POR_DEFECTO := {
 	"deuda_puesta": false,  # la deuda solo nace una vez, aunque se repita el trayecto
 	"dinero": 0.0,
 	"compras": [],  # id de cada producto comprado
+	## El móvil
+	"ultima_llamada": "",  # quién fue
+	"llamadas_oidas": {},  # id de la llamada -> veces que ha sonado
+	"respuestas": {},  # id de la llamada -> lo último que se contestó, desde 1
+	"corazones": float(Ajustes.CORAZONES),  # los de la novia. 0: ha cortado
+	"novia_conocida": false,  # ya ha llamado alguna vez
+	"pedido_ruptura": 0.0,  # en cuál cortó
+	"pedido_fiesta": 0.0,  # en cuál se fue de fiesta
+	"amigo_ignorado": 0.0,  # veces seguidas sin cogerle
+	"film": 0.0,  # palets que se pueden envolver. Hay que comprar el primer rollo
+	"oferta": "",  # "tienda" o "fleje"
+	"oferta_pedido": 0.0,
+	"animo": 0.0,  # en este pedido. 1: contento. -1: triste
+	"excusas": {},  # quién -> la última que se le dio: "situación|texto"
+	"novia_prisa": false,  # la próxima llamada es suya y llega antes
+	"maquina_novia": 0.0,  # veces seguidas que le ha saltado el contestador
+	"contestador_activo": true,  # se apaga en Opciones
+	"invitacion": "",  # id de la llamada del amigo que se contesta al llegar
+	"apuntes": [],  # lo que se suma o se resta en el próximo cobro: [motivo, euros]
+	"jefe_explicado": false,
+	"policia_explicada": false,
+	## El reto de la torre
+	"torre_ofrecida": 0.0,  # cuántas veces ha salido
+	"torre_jugada": false,  # ya se puede repetir desde el menú
+	"torre_explicada": false,
+	"record_torre": {"traspaleta": 0.0, "toro": 0.0},  # cajas
 	## Estadísticas acumuladas
+	"llamadas_cogidas": 0.0,
+	"multas": 0.0,
+	"dinero_multas": 0.0,
+	"fugas": 0.0,
 	"dinero_ganado": 0.0,
 	"puntos": 0.0,
 	"palets_cargados": 0.0,

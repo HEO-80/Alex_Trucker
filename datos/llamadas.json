@@ -1,0 +1,109 @@
+{
+	"ayuda": [
+		"Aquí están todas las llamadas de la carretera. Para añadir una, copia un bloque de 'llamadas' y cámbialo.",
+		"id: un nombre único, sin espacios. quien: una de las 'personas'. texto: lo que dice.",
+		"respuestas (opcional): cada una con su texto y, si quieres, su efecto. En la novia, bien: true o false.",
+		"efecto: gasto_ya, gasto_al_cobrar, propina, desvio, fiesta, oferta_tienda, oferta_fleje, o ninguno.",
+		"euros: un número o el nombre de un valor de scripts/ajustes.gd. motivo: lo que sale en el cobro.",
+		"cambio: solo para el jefe: obras, espera o direccion. nota: lo que queda escrito en pantalla al colgar.",
+		"solo_si (opcional): sale solo si antes se contestó eso. Ejemplo: {\"id\": \"amigo_quedar\", \"respuesta\": 2}",
+		"excusas: cuando alguien le echa la bronca a Alex. Cada una con 'como': buena, normal o mala. Puedes poner más de una de cada.",
+		"dice (opcional): lo que contesta a esa excusa. Si no está, sale la de sus 'reacciones'."
+	],
+	"personas": {
+		"jefe": {"nombre": "JEFE", "cara": "jefe_cara_serio",
+			"reacciones": {
+				"buena": {"cara": "jefe_cara_sonriente", "texto": "Bueno... Esta te la paso."},
+				"normal": {"cara": "jefe_cara_serio", "texto": "Ya, ya. Que no se repita."},
+				"mala": {"cara": "jefe_cara_furioso", "texto": "¡¿Me tomas el pelo?!"}}},
+		"policia": {"nombre": "POLICÍA", "cara": "cara_policia",
+			"reacciones": {
+				"buena": {"texto": "Así me gusta. Se la dejo en la mitad."},
+				"normal": {"texto": "Eso dicen todos."},
+				"mala": {"texto": "Pues ahora va a pagar más."}}},
+		"novia": {"nombre": "NOVIA", "cara": "cara_novia",
+			"no_cogida": "Muy bonito. Ni me coges el teléfono.",
+			"otra_vez": "Otra vez la maquinita...",
+			"reacciones": {
+				"buena": {"texto": "Vale. Esta noche hablamos."},
+				"normal": {"texto": "Ya... Se te pasó."},
+				"mala": {"texto": "¡Alex!"}},
+			"corta": "Mira, Alex, si no tienes tiempo ni para una llamada, lo dejamos aquí."},
+		"amigo": {"nombre": "AMIGO", "cara": "cara_amigo"},
+		"vecina": {"nombre": "VECINA", "cara": "cara_vecina"},
+		"comercial": {"nombre": "COMERCIAL", "cara": "cara_comercial"}
+	},
+	"excusa_repetida": "¡Eso me lo dijiste la última vez!",
+	"excusas": {
+		"jefe_telefono": {"quien": "jefe", "pregunta": "¿Se puede saber por qué no coges el teléfono?", "respuestas": [
+			{"como": "buena", "texto": "Iba conduciendo, jefe. Si me multan, sale más caro."},
+			{"como": "normal", "texto": "Me he quedado sin batería."},
+			{"como": "mala", "texto": "¿Qué teléfono?", "dice": "¡Te he llamado dos veces! ¿Para qué quieres el móvil?"}]},
+		"jefe_cajas": {"quien": "jefe", "pregunta": "¡¿Pero qué le has hecho a la carga?!", "respuestas": [
+			{"como": "buena", "texto": "Ha sido culpa mía. La próxima la precinto."},
+			{"como": "normal", "texto": "Había muchos baches."},
+			{"como": "mala", "texto": "Ya venían así."}]},
+		"jefe_tarde": {"quien": "jefe", "pregunta": "¿Tú has visto la hora que es?", "respuestas": [
+			{"como": "buena", "texto": "He ido despacio para no romper nada."},
+			{"como": "normal", "texto": "Había mucho tráfico."},
+			{"como": "mala", "texto": "Es que he parado a comer."}]},
+		"policia_movil": {"quien": "policia", "pregunta": "¿Sabe por qué le he parado?", "respuestas": [
+			{"como": "buena", "texto": "Por el móvil. Tiene razón, agente."},
+			{"como": "normal", "texto": "Era una emergencia."},
+			{"como": "mala", "texto": "¿Usted sabe quién es mi jefe?"}]},
+		"novia_telefono": {"quien": "novia", "pregunta": "¿Por qué no me lo cogías?", "respuestas": [
+			{"como": "buena", "texto": "Iba conduciendo. Esta noche te llamo con calma."},
+			{"como": "normal", "texto": "Se me pasó, perdona."},
+			{"como": "mala", "texto": "Ah, ¿has llamado?"}]}
+	},
+	"llamadas": [
+		{"id": "jefe_obras", "quien": "jefe", "cambio": "obras",
+			"texto": "¡Alex! Donde ibas están de obras y no pueden coger la carga. Déjasela al de al lado, que ya está avisado.",
+			"nota": "ENTREGA AL DE AL LADO: HAY OBRAS"},
+		{"id": "jefe_espera", "quien": "jefe", "cambio": "espera",
+			"texto": "¡Alex! Todavía no te pueden descargar. Haz tiempo y vuelve más tarde, que si vas ahora te cierran la puerta.",
+			"nota": "APARCA Y HAZ TIEMPO: AÚN NO ABREN"},
+		{"id": "jefe_direccion", "quien": "jefe", "cambio": "direccion",
+			"texto": "¡Alex, para el carro! El cliente quiere la carga en otro sitio. Te mando la dirección nueva.",
+			"nota": "DIRECCIÓN NUEVA: SIGUE LA FLECHA"},
+		{"id": "jefe_piquete", "quien": "jefe", "efecto": "desvio",
+			"texto": "¡Alex! Más adelante hay un piquete. Coge el desvío si no quieres quedarte ahí hasta mañana.",
+			"nota": "PIQUETE: COGE EL DESVÍO"},
+		{"id": "jefe_propina", "quien": "jefe", "efecto": "propina", "euros": "PROPINA", "motivo": "Propina del cliente",
+			"texto": "El cliente está que trina. Si llegas con tiempo de sobra, hay propina.",
+			"nota": "PROPINA SI LLEGAS PRONTO"},
+		{"id": "amigo_quedar", "quien": "amigo",
+			"texto": "¡Desde que curras no se te ve el pelo! ¿Quedamos esta noche?",
+			"respuestas": [
+				{"texto": "Venga, hecho", "efecto": "fiesta", "euros": "EUROS_FIESTA", "motivo": "Salir con los amigos"},
+				{"texto": "Estoy muerto, otro día"}]},
+		{"id": "amigo_fiesta", "quien": "amigo",
+			"texto": "¡Esta noche fiesta en mi casa! ¿Te vienes?",
+			"respuestas": [
+				{"texto": "¡Allí estoy!", "efecto": "fiesta", "euros": "EUROS_FIESTA", "motivo": "Fiesta con los amigos"},
+				{"texto": "Mañana madrugo"}]},
+		{"id": "vecina_agua", "quien": "vecina",
+			"texto": "¡Alex, hijo, que sale agua por debajo de tu puerta!",
+			"respuestas": [
+				{"texto": "Llame al fontanero", "efecto": "gasto_ya", "euros": "FONTANERO_YA", "motivo": "Fontanero"},
+				{"texto": "Ya lo miraré", "efecto": "gasto_al_cobrar", "euros": "FONTANERO_TARDE", "motivo": "Fontanero, por dejarlo"}]},
+		{"id": "novia_dia", "quien": "novia",
+			"texto": "A ver, ¿qué día es hoy?",
+			"respuestas": [
+				{"texto": "¡Nuestro aniversario!", "bien": true},
+				{"texto": "¿Domingo?", "bien": false}]},
+		{"id": "novia_vivo", "quien": "novia",
+			"texto": "Llevo dos días sin saber de ti. ¿Sigues vivo?",
+			"respuestas": [
+				{"texto": "Perdona, luego te llamo", "bien": true},
+				{"texto": "Estoy trabajando, no me agobies", "bien": false}]},
+		{"id": "comercial_linea", "quien": "comercial",
+			"texto": "Le llamo de TeleChollo. ¿Es usted el titular de la línea?"},
+		{"id": "comercial_descuento", "quien": "comercial", "efecto": "oferta_tienda",
+			"texto": "¡Enhorabuena! Tiene un 20 % de descuento.",
+			"nota": "20 % MENOS EN LA PRÓXIMA COMPRA"},
+		{"id": "comercial_flejes", "quien": "comercial", "efecto": "oferta_fleje",
+			"texto": "Flejes a mitad de precio, solo hoy. ¿Le interesa?",
+			"nota": "FLEJES A MITAD DE PRECIO"}
+	]
+}

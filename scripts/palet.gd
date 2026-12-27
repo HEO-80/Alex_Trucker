@@ -15,9 +15,11 @@ const SITIOS_ROTAS_TORRE: Array[Vector2] = [Vector2(0, 0.8), Vector2(0, 0.56), V
 var tipo: TipoPalet
 var origen := Vector2.ZERO
 var casilla := Vector2i(-1, -1)  ## Columna y fila en el camión, o (-1, -1)
+var puerta := 1  ## En qué camión está, si está en uno
 var zona := -1  ## Al descargar, sitio del suelo donde está, o -1
 
 var precintado := false
+var film := false  ## Precintado con film, no con flejes
 var rotas := 0  ## Cajas rotas que lleva
 var fleje := 0.0  ## De 0 a 1: lo que lleva precintado
 
@@ -76,7 +78,7 @@ func _ready() -> void:
 func _vestir() -> void:
 	for n in _bloque.get_children():
 		n.queue_free()
-	_bloque.texture = tipo.textura_precintada if precintado else tipo.textura_suelta
+	_bloque.texture = (tipo.textura_film() if film else tipo.textura_precintada) if precintado else tipo.textura_suelta
 	var junta := _bloque.texture != null
 	for i in _cajas.size():
 		_cajas[i].visible = not junta
@@ -100,8 +102,9 @@ func _vestir() -> void:
 		_bloque.add_child(r)
 
 
-func precintar() -> void:
+func precintar(con_film := false) -> void:
 	precintado = true
+	film = con_film
 	fleje = 1.0
 	_vestir()
 
@@ -152,6 +155,8 @@ func levantar(px: float) -> void:
 
 ## La carga se inclina según el equilibrio, y más cuanto más arriba.
 func tambalear(equilibrio: float) -> void:
+	_carga.position.x = 0.0
+	_base.position.x = 0.0
 	var f := equilibrio / 100.0
 	_carga.rotation = f * 0.2
 	for c in _cajas:
