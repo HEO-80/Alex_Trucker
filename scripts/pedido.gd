@@ -299,6 +299,18 @@ static func camino(n: int, semilla: int) -> Dictionary:
 
 
 ## Si el jefe cambia la entrega de este pedido y cómo. Vacío: no cambia nada.
+static func cruzados(n: int, semilla: int, cuantos: int) -> Array[bool]:
+	var lista: Array[bool] = []
+	lista.resize(cuantos)
+	if n < Ajustes.PEDIDO_CRUZADOS or de_neveras(n) or cuantos == 0:
+		return lista
+	var d := _dado(semilla, 13)
+	for i in cuantos:
+		lista[i] = d.randf() < Ajustes.CRUZADOS
+	lista[d.randi() % cuantos] = true
+	return lista
+
+
 static func cambio(n: int, semilla: int) -> String:
 	var d := _dado(semilla, 9)
 	var suelto := n > Ajustes.ULTIMO_PEDIDO and d.randf() < Ajustes.PROB_CAMBIO

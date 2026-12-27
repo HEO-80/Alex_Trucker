@@ -51,10 +51,10 @@ static func controles_trayecto() -> Array:
 
 static func controles_almacen() -> Array:
 	if Ui.tactil:
-		return [[FLECHAS, "Moverse. También arrastrando el dedo"], [["SUBIR / BAJAR"], "Coger y soltar el palet"],
+		return [[FLECHAS, "Moverse. También arrastrando el dedo"], [["SUBIR / BAJAR"], "Coger y soltar el palet"], [["GIRAR"], "Endereza un palet cruzado"],
 			[["INCLINAR"], "Mantén y desliza: endereza la carga"]]
 	return [[FLECHAS + ["WASD"], "Moverse"], [["ESPACIO"], "Coger y soltar el palet"],
-		[["Q", "E"], "Enderezar la carga"], [["ESC"], "Pausa"]]
+		[["Q", "E"], "Enderezar la carga"], [["R"], "Girar un palet cruzado"], [["ESC"], "Pausa"]]
 
 
 static func _tecla(nombre: String) -> Control:

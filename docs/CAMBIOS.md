@@ -4,6 +4,8 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 27-12-2026, falta que Héctor lo pruebe
 
+- Palets cruzados desde el pedido 3: se giran con Girar o la R. Cargados así ocupan el doble y se mueven más en el viaje
+- Pruebas automáticas de guardado, dinero, cobro, pedidos, carga y apilar, en `pruebas/`
 - Menos marcadores a la vez, un solo cartel y el móvil espera a un rato sin tráfico ni cruces
 - La parte 1 pasa a 14 pedidos, cada uno con algo suyo: contrarreloj con la policía, camiones de la competencia, neveras por la cinta, carretera helada y curling
 - Tienda más barata, y cada compra hace que se cobre más en todos los pedidos

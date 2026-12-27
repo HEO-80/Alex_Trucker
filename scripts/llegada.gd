@@ -65,8 +65,9 @@ func _poner_palets(caja: Node2D) -> void:
 	for c: Array in orden:
 		var tipo: TipoPalet = Pedido.tipo(c[0])
 		var casilla := Vector2i(c[1], c[2])
-		var sitio := _suelo.centro(casilla, tipo.casillas_camion)
-		var p := Palet.crear(tipo, sitio, c[4], int(c[5]))
+		var p := Palet.crear(tipo, Vector2.ZERO, c[4], int(c[5]))
+		p.girado = CargaViaje.cruzado(c)
+		var sitio := _suelo.centro(casilla, p.casillas())
 		p.film = CargaViaje.con_film(c)
 		caja.add_child(p)
 		p.scale = Vector2.ONE * _suelo.escala(sitio.y)

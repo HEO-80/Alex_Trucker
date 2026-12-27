@@ -21,6 +21,7 @@ var zona := -1  ## Al descargar, sitio del suelo donde está, o -1
 var precintado := false
 var film := false  ## Precintado con film, no con flejes
 var rotas := 0  ## Cajas rotas que lleva
+var girado := false  ## Mal puesto: cruzado. Hay que girarlo para que ocupe lo normal
 var fleje := 0.0  ## De 0 a 1: lo que lleva precintado
 
 var piso := 0  ## 0: en el suelo. 1 o más: encima de otro palet
@@ -52,6 +53,7 @@ func _ready() -> void:
 	_carga.position.y = 7
 	add_child(_carga)
 	_carga.add_child(_bloque)
+	_estrechar()
 	if tipo.vacio():
 		return
 	var tam := tipo.caja.textura.get_size()
@@ -112,6 +114,23 @@ func precintar(con_film := false) -> void:
 func romper(cuantas: int) -> void:
 	rotas = mini(rotas + cuantas, tipo.cajas())
 	_vestir()
+
+
+## Lo gira 90 grados.
+func girar() -> void:
+	girado = not girado
+	_estrechar()
+
+
+## Cruzado se ve de canto: más estrecho y con más fondo.
+func _estrechar() -> void:
+	_base.scale = MEDIA_ESCALA * (Vector2(0.62, 1.3) if girado else Vector2.ONE)
+	_carga.scale = Vector2(0.62, 1.0) if girado else Vector2.ONE
+
+
+## Lo que ocupa en el suelo del camión.
+func casillas() -> Vector2i:
+	return Ajustes.CASILLAS_CRUZADO if girado else tipo.casillas_camion
 
 
 func huella(centro := position) -> Rect2:

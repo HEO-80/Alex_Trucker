@@ -5,7 +5,7 @@ extends HBoxContainer
 
 const LADO := 50.0
 
-var carga: Array = []  ## [tipo, columna, fila, piso, precintado, rotas, film], como en Guardado
+var carga: Array = []  ## [tipo, columna, fila, piso, precintado, rotas, film, girado], como en Guardado
 var rotas := 0  ## Las de este viaje
 
 var _meneo: Array[float] = []  # de 0 a 1, lo que ha sufrido cada palet
@@ -37,6 +37,10 @@ static func con_film(c: Array) -> bool:
 	return c.size() > 6 and c[6]
 
 
+static func cruzado(c: Array) -> bool:
+	return c.size() > 7 and c[7]
+
+
 func _tipo(i: int) -> TipoPalet:
 	return Pedido.tipo(carga[i][0])
 
@@ -61,6 +65,8 @@ func sacudir(fuerza: float) -> int:
 		var f := fuerza * _tipo(i).inestabilidad * _tipo(i).caja.fragilidad
 		if carga[i][0] == "nevera":
 			f *= 1.0 - 0.09 * (i * 3 % 7)  # no todas van igual de sujetas: no se rompen a la vez
+		if cruzado(carga[i]):
+			f *= Ajustes.CRUZADO_MENEO
 		if carga[i][4]:
 			f *= Ajustes.FILM_AGUANTA if con_film(carga[i]) else Ajustes.PRECINTADO_AGUANTA
 		elif _apilado(i):

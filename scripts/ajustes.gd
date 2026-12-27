@@ -92,6 +92,10 @@ const SEGUNDOS_CEMENTO := 3.0  ## Arreglar un bache o un hueco, con el botón pu
 ## Cada sacudida se suma al palet y, al llegar a 1, se rompe una caja. Se multiplica por
 ## la inestabilidad del palet, así las torres sufren más.
 const PRECINTADO_AGUANTA := 0.1  ## Lo que le llega a uno precintado
+const PEDIDO_CRUZADOS := 3  ## Desde este pedido, algún palet viene cruzado
+const CRUZADOS := 0.2  ## Parte de los palets que vienen así. Siempre hay uno por lo menos
+const CASILLAS_CRUZADO := Vector2i(2, 2)  ## Lo que ocupa en el camión. Recto, 2x1
+const CRUZADO_MENEO := 1.6  ## Lo que se mueve de más en el viaje
 const SUELTO_APILADO := 1.5  ## Suelto, con otro palet encima o debajo
 const FRENADA_SUAVE := 120.0  ## Px/s que se pueden perder de un frenazo sin que se mueva nada
 const DANO_FRENAZO := 0.6  ## Por perder de golpe toda la velocidad
