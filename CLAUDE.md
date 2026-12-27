@@ -20,8 +20,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - La parte 1 (empleado) se juega entera. De la parte 2 solo están el camión nuevo y la sala pequeña vacía.
 - No construyas nada más de la parte 2, ni online, hasta que Héctor lo pida.
 - Llamadas, policía, excusas, muelles nuevos, muelle lleno, film, varios palets juntos, La Torre y las versiones web y Android están hechos y esperan a que Héctor los pruebe.
-- Decidido y sin hacer: habrá palets girados que enderezar. Está en `docs/progresion.md`.
-- Problemas conocidos: casi ninguna compra de la tienda compensa.
+- También esperan su prueba: los 14 pedidos, neveras, carretera helada, curling, camiones de la competencia y palets cruzados.
 
 ## Decisiones vigentes
 
@@ -49,7 +48,10 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - El film no se puede usar hasta comprarlo.
 - Muelle lleno: vale cualquier palet y el camión del centro es el de Alex.
 - Con traspaleta se tiene que poder acabar cualquier pedido.
-- La parte 1 dura de 15 a 20 pedidos.
+- La parte 1 son 14 pedidos, cada uno con algo suyo (`ESPECIALES` en `ajustes.gd`). El almacén se compra al acabar el 14.
+- Comprar tiene que compensar: acabar antes que sin comprar nada.
+- Un palet cruzado se gira con Girar o la R. Cargado así ocupa 2x2 y se mueve más.
+- Solo los marcadores que hacen falta y un cartel cada vez. El móvil no suena con tráfico cerca ni en cruces.
 - Al dejar al jefe se pierde lo comprado. Se conservan dinero, méritos, habilidad, móvil, contestador y manos libres.
 
 ## Créditos
@@ -79,6 +81,7 @@ Música y sonidos: Pixabay
 | `assets/` | Lo que usa el juego, ya preparado |
 | `arte_original/` | Imágenes tal como llegan. No se modifican |
 | `herramientas/` | Scripts de Python que preparan imágenes, carretera y audio |
+| `pruebas/` | Pruebas automáticas. No van en la versión publicada |
 | `docs/` | Diseño, cambios, imágenes y textos para Leonardo |
 | `music/`, `sounds/`, `build/`, `videos/` | No se suben al repositorio |
 
@@ -96,6 +99,7 @@ Scripts que hay que conocer:
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
 - `torre.gd`, que hereda de `almacen.gd`, `palet_torre.gd` y `foto_torre.gd`: el reto. La torre se calcula, sin física.
 - `pantalla.gd`: F9 oculta los marcadores, solo en pruebas. Para el juego con el móvil en vertical.
+- `cinta.gd`: las neveras que llegan. `curling.gd`: la descarga del 14. `cobro.gd`: bronca, recibo y paso a la tienda, para los dos.
 - `carga_viaje.gd`: el daño de la carga en la carretera.
 - `sonido.gd`: todo el audio pasa por aquí.
 
@@ -105,6 +109,7 @@ Un producto se puede comprar con `disponible = true`, que se pone cuando ya hace
 
 - Renderizador Compatibility. Base de 1280x720, `canvas_items`, `expand`. Filtro de texturas Linear.
 - Interfaz anclada a los bordes, respetando la zona segura del móvil. Botones táctiles de 96x96 px como mínimo.
+- Pruebas: `godot --headless --path . res://pruebas/pruebas.tscn`. Pásalas al tocar guardado, dinero, cobro, pedidos o apilar.
 - Al cambiar una pieza de carretera, compruébala en `escenas/prueba_carretera.tscn`. La leyenda de los mapas está en `scripts/recorrido.gd`.
 
 **Web**

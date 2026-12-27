@@ -22,7 +22,8 @@ La primera parte entera, en la que Alex trabaja para el jefe, y la entrada a su 
 4. **Mejorar.** En la tienda hay cajas más duras, flejes, una máquina, herramientas y el toro.
 5. **Contestar al teléfono.** El jefe puede cambiar la entrega. Pero si la policía te ve con el móvil en la mano, te persigue.
 6. **Jugar al reto.** Cada 5 pedidos: ¿cuántas cajas puedes llevar en una torre? En él, Espacio o un toque suelta la caja e Intro o "¡ME PLANTO!" termina.
-7. **Dejar al jefe.** Con la deuda pagada y 3.000 €, compras tu almacén y te llevas un camión nuevo.
+7. **Sorpresas.** Son 14 pedidos y cada uno trae algo: varios camiones, contrarreloj, neveras, carretera helada y curling.
+8. **Dejar al jefe.** Con el pedido 14 hecho, la deuda pagada y 3.000 €, compras tu almacén y te llevas un camión nuevo.
 
 Si la carga se te cae tres veces o tienes un accidente grave, repites el pedido, pero conservas lo ganado.
 
@@ -32,6 +33,7 @@ Si la carga se te cae tres veces o tienes un accidente grave, repites el pedido,
 |---|---|---|
 | Moverse | Cruz de flechas o arrastrar el dedo | Flechas o WASD |
 | Coger y soltar un palet | Botón Subir/Bajar | Espacio |
+| Girar un palet cruzado | Botón Girar | R |
 | Precintar un palet | Dejarlo en los flejes | Dejarlo en los flejes |
 | Arreglar el suelo | Mantener el mismo botón | Mantener Espacio |
 | Enderezar la carga | Mantener Inclinar y deslizar a los lados | Q / E |
@@ -69,6 +71,12 @@ godot --headless --path . --export-release Web build/web/index.html
 
 Comprime el contenido de `build/web`, con `index.html` en la raíz del zip, y súbelo a itch.io como proyecto HTML.
 
+Para pasar las pruebas automáticas:
+
+```
+godot --headless --path . res://pruebas/pruebas.tscn
+```
+
 ## Progreso
 
 | Parte | Estado |
@@ -78,7 +86,7 @@ Comprime el contenido de `build/web`, con `index.html` en la raíz del zip, y s�
 | Cargar y descargar, con traspaleta y con toro | Hecho |
 | Viaje con tráfico, animales y carreteras cortadas | Hecho |
 | Cobro, deuda y méritos | Hecho |
-| Tienda | A medias: se compra todo, pero falta equilibrarla |
+| Tienda | Hecho |
 | Dejar al jefe y comprar el almacén pequeño | Hecho |
 | Trabajar en tu almacén: guardar palets, estanterías, ayudante y máquinas | A medias: solo la sala vacía y el camión nuevo |
 | Almacén mediano, almacén grande y avión, puerto y barco | Pendiente |
@@ -87,8 +95,8 @@ Comprime el contenido de `build/web`, con `index.html` en la raíz del zip, y s�
 | Habilidad: llevar 2 y 3 palets con el toro | Hecho |
 | Film y retractiladora | Hecho |
 | Reto de La Torre | Hecho |
-| Camiones de la competencia | Pendiente |
-| Pantallas de neveras y hielo | Pendiente |
+| Camiones de la competencia | Hecho |
+| Neveras, carretera helada y curling | Hecho |
 
 Más detalle:
 

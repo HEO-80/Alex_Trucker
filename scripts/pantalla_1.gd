@@ -1178,7 +1178,7 @@ func _que_toca() -> Array:
 		if film == 0 and _junto_a(FILM):
 			return ["EL FILM SE COMPRA EN LA TIENDA", Vector2.ZERO]
 	if llevado and llevado.girado and not descarga:
-		return ["VA CRUZADO: %s PARA GIRARLO" % ("TOCA GIRAR" if Ui.tactil else "PULSA R"), Vector2.ZERO]
+		return ["VA CRUZADO: TOCA GIRAR" if Ui.tactil else "VA CRUZADO: PULSA R PARA GIRARLO", Vector2.ZERO]
 	if llevado and para_juntar():
 		return [_con_horquilla("PARA COGER OTRO MÁS"), Vector2.ZERO]
 	if llevado and not llevado.precintado and llevado.tipo.se_rompe() and _avisa_flejes() and (muelle.is_empty() or puerta_que_conviene() == 1):

@@ -12,7 +12,8 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 |---|---|
 | Introducción, primer trayecto y accidente | Hecho |
 | Parte 1: ciclo de pedidos | Hecho |
-| Parte 1: tienda | Hecho, pero casi nada compensa: falta equilibrarla |
+| Parte 1: tienda | Hecho. Comprar compensa |
+| Parte 1: 14 pedidos, cada uno con algo suyo | Hecho |
 | Llamadas, cambios de entrega, excusas y policía | Hecho |
 | Novia, amigos y ánimo de Alex | Hecho |
 | Reto de La Torre | Hecho |
@@ -21,14 +22,15 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Méritos y barra de meta | Hecho |
 | Dejar al jefe y comprar el almacén pequeño | Hecho |
 | Puertas del muelle con otros camiones | Hecho |
-| Palets girados que hay que enderezar | Pendiente |
+| Palets cruzados que hay que enderezar | Hecho |
 | Habilidad de equilibrio: 2 y 3 palets juntos con el toro | Hecho |
 | Muelle lleno: vaciar y llenar varios camiones | Hecho |
 | Film transparente y retractiladora | Hecho |
 | Parte 2, pequeño | A medias: camión nuevo y sala vacía |
 | Parte 2, mediano, grande y puerto | Pendiente |
-| Camiones de la competencia | Pendiente |
-| Pantallas de neveras y hielo de `diseno.md` | Pendiente |
+| Camiones de la competencia | Hecho, versión sencilla |
+| Neveras, carretera helada y curling | Hecho, versión sencilla |
+| Final: "Continuará" y pedidos sueltos | Hecho |
 | Montar el palet caja a caja | Pendiente |
 | Online | Pendiente |
 
@@ -48,14 +50,39 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 
 # Parte 1: empleado
 
-Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén pequeño, en 15 a 20 pedidos. Aquí no hay almacenes propios, estanterías, baterías ni ayudante.
+Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén pequeño, en 14 pedidos. Aquí no hay almacenes propios, estanterías, baterías ni ayudante.
+
+## Los 14 pedidos
+
+**Hecho.** Cada uno tiene algo suyo. Se cambia en `ESPECIALES`, en `scripts/ajustes.gd`.
+
+| Pedido | Qué tiene |
+|---|---|
+| 1 | El básico: placas, cargar y viajar |
+| 2 | Se explican los flejes |
+| 3 | Primera llamada y primeros palets cruzados |
+| 4 | Muelle lleno |
+| 5 | Al acabar, reto de La Torre |
+| 6 | El jefe cambia la entrega |
+| 7 | Muelle lleno con más camiones |
+| 8 | Contrarreloj. La policía da el alto: si se para, no se llega a tiempo |
+| 9 | Camiones de la competencia que cierran el paso |
+| 10 | Al acabar, reto de La Torre |
+| 11 | Muelle lleno con el toro. Si no se tiene, lo presta el jefe |
+| 12 | Neveras por una cinta. Si se llena, la primera se cae |
+| 13 | Carretera helada: derrapes, placas de hielo, nieve y camiones aparcados |
+| 14 | Neveras, tramo helado corto y curling. Al acabar se puede comprar el almacén |
+
+- **Después del 14:** pedidos sueltos, sin fin, y el reto. Si no llega el dinero para el almacén, se sigue con ellos hasta poder.
+- **Curling:** se apunta, se elige la fuerza y se lanza cada nevera por el hielo hacia tres dianas de 20, 30 y 50 puntos. Cada punto es 1 €. Nunca se pierde.
+- **Neveras:** no se precintan. Con la traspaleta son 6 y con el toro, 10, apiladas.
 
 ## El pedido
 
 **Hecho.** Cargar, viajar a un destino al azar, descargar, cobrar y otro pedido más difícil. Se carga donde se acaba de descargar.
 
 - El primero tiene 5 palets. Después, 6 con la traspaleta y de 7 a 10 con el toro.
-- Suben los palets altos, los huecos, el largo del camino y el tráfico. A partir del pedido 11 ya casi no cambia nada.
+- Suben los palets altos, los huecos, el largo del camino y el tráfico. 
 - A la tercera caída de carga en un pedido, despido: se repite el pedido. Con un accidente grave, igual. Lo ganado se conserva.
 - Si se acaba el tiempo, se repite solo esa parte y se pierde el mérito de llegar a tiempo.
 
@@ -68,7 +95,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Suelo:** baches y huecos. El suelo es del almacén: sigue igual entre descargar y volver a cargar.
 - **Placas:** se empieza con 2 tablas y 1 de metal. **Se gastan al ponerlas:** no se recogen. Se compran más, o el jefe regala una tabla cada 2 pedidos. La madera se rompe si pasa el toro.
 - **Film:** zona a la izquierda, con candado hasta comprar el primer rollo.
-- **Muelle lleno:** desde el pedido 4 y cada tres, trabajando para el jefe, hay más camiones abiertos. Por turnos: uno que vaciar y uno que llenar, dos y uno, uno y dos. En cada rampa pone cuántos palets hay que sacar o meter. Vale cualquier palet y se puede dejar en cualquier sitio del suelo. El del centro es siempre el de Alex y el único que conduce. Paga 12 € por cada palet de los otros. El tiempo es más largo, pero la rapidez sigue contando solo en el viaje.
+- **Muelle lleno:** en los pedidos 4, 7 y 11, y cada tres en los sueltos mientras se trabaja para el jefe, hay más camiones abiertos: uno que vaciar y uno que llenar, dos y uno, uno y dos. En cada rampa pone cuántos palets hay que sacar o meter. Vale cualquier palet y se puede dejar en cualquier sitio del suelo. El del centro es siempre el de Alex y el único que conduce. Paga 12 € por cada palet de los otros. El tiempo es más largo, pero la rapidez sigue contando solo en el viaje.
 - **Explicaciones:** cuatro carteles la primera vez. Se pueden saltar y volver a ver.
 
 ## Los palets
@@ -87,11 +114,8 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Cajas desordenadas:** los palets salen con las cajas sueltas y mal puestas. Se queda así: es parte del trabajo.
 - **Toro:** algo más rápido que la traspaleta, gira mejor y derrapa.
 - **Flejes:** se deja el palet en su sitio y se precinta solo: 4 segundos, o 0,7 con la máquina. Un rollo da para 10 palets y el primero es de regalo. Un palet suelto se puede cargar, y hasta ponerle otro encima, pero por el camino se rompen cajas.
+- **Cruzados:** desde el pedido 3, algún palet del suelo viene cruzado, siempre uno por lo menos. Se coge y se gira 90 grados con Girar o la R. Cargado así ocupa 2x2 casillas en vez de 2x1, no se apila y en el viaje se mueve un 60 % más.
 - **Film:** segundo sitio para precintar, a la vez que los flejes. A mano tarda 6 segundos; con la retractiladora, 1,5. Un rollo da para 20 palets. En la carretera protege más del doble que los flejes.
-
-**Pendiente, decidido por Héctor:**
-
-- **Palets mal colocados:** lo normal es que el palet vaya en su posición correcta. Algunos saldrán girados y habrá que darles la vuelta antes de cargarlos. Falta decidir con qué se giran y qué pasa si se cargan mal.
 
 ## Las cajas
 
@@ -110,9 +134,9 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 - Carretera por piezas en cualquier dirección, con tráfico, adelantamientos y baches.
 - Frenazos, baches, golpes y curvas rápidas rompen cajas, sobre todo en los palets sueltos.
-- Se cruzan personas y animales: en el pueblo, niños, abuelas, perros y gallinas; en el campo, vacas, ovejas y jabalíes. El gato y el alce esperan su dibujo.
+- Se cruzan personas y animales: en el pueblo, niños, abuelas, perros gatos y gallinas; en el campo, vacas, ovejas, jabalíes y alces. En la carretera helada, solo alces.
 - **A personas y animales nunca se les atropella:** se apartan, y el frenazo mueve la carga.
-- Piquetes que cortan la carretera y obligan a buscar otro camino: uno desde el pedido 2 y dos desde el 7.
+- Piquetes que cortan la carretera y obligan a buscar otro camino: uno desde el pedido 2 y dos desde el 7. Con nieve no hay.
 - Un golpe cuesta 50 € y suele romper una caja. De frente y rápido, fuera de tu carril, es accidente grave.
 - Al llegar se abren las puertas y se ve cada palet.
 
@@ -120,12 +144,11 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 - El viaje a medias se guarda: al salir y volver siguen el sitio, el tiempo, los daños, el tráfico, la policía y las llamadas.
 
-**Pendiente:** camiones de la competencia que cierran el paso.
-
 ## Las llamadas
 
 **Hecho.** Desde el pedido 3, una por viaje, o dos en los largos. Quién llama, frases, respuestas y efectos están en `datos/llamadas.json`, para añadir más sin tocar código. Cualquier pedido se puede acabar sin coger ninguna.
 
+- **Cuándo suena:** con la carretera despejada, sin tráfico cerca ni cruces. No suena en los pedidos 8, 13 y 14.
 - **Móvil viejo:** pone "Llamada entrante", llame quien llame. El bueno enseña nombre y cara.
 - **Hablando con el móvil en la mano** se conduce peor y la policía puede verlo. Con manos libres, no.
 
@@ -137,7 +160,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | Vecina | La gotera: 40 € ahora u 80 al cobrar |
 | Vendedores | A veces la oferta es de verdad: 20 % de descuento o flejes a mitad de precio, hasta el siguiente pedido |
 
-**Cambios de entrega**, desde el pedido 4 y uno por pedido como mucho. Si se coge al jefe, el destino nuevo se marca. Si no, se pierde tiempo y dinero:
+**Cambios de entrega**, siempre en el pedido 6 y a veces en los sueltos. Si se coge al jefe, el destino nuevo se marca. Si no, se pierde tiempo y dinero:
 
 - **Obras:** la carga se deja en el almacén de al lado.
 - **Volver más tarde:** se espera en un aparcamiento sin gastar tiempo.
@@ -173,37 +196,37 @@ Solo cuentan las cajas que llegan. El premio es su número al cuadrado, en euros
 
 | Ejemplo | Euros |
 |---|---|
-| 5 palets entregados | +250 |
+| 5 palets entregados | +210 |
 | Rapidez: te han sobrado 40 s | +80 |
 | 3 cajas rotas | -60 |
-| Total del viaje | 270 |
-| Pago de la deuda (la mitad) | -135 |
-| Para ti | 135 |
-| Deuda pendiente | 4.865 |
+| Total del viaje | 230 |
+| Pago de la deuda (la mitad) | -115 |
+| Para ti | 115 |
+| Deuda pendiente | 4.885 |
 
-Cada palet paga 50 € en el primer pedido y 3 € más en cada uno, hasta 120 €.
+Cada palet paga 42 € en el primer pedido y 3 € más en cada uno, hasta 120 €.
 
 ## La tienda
 
-**Hecho.** Cada ficha dice para qué sirve, si se puede comprar y, si no, por qué. Siempre pide confirmar.
+**Hecho.** Cada ficha dice para qué sirve, si se puede comprar y, si no, por qué. Siempre pide confirmar. Casi todo lo comprado hace que cada pedido pague más; las cajas, solo si se usan.
 
-| Producto | Precio | Qué hace |
-|---|---|---|
-| Rollo de fleje | 40 € | 10 palets precintados |
-| Film transparente | 120 € | 20 palets envueltos. Protege más que el fleje |
-| Retractiladora | 700 € | Envuelve sola y más rápido. Gasta film |
-| Tabla | 15 € | Tapa un bache o un hueco. No aguanta el toro |
-| Placa de metal | 40 € | Igual, y aguanta el toro |
-| Móvil bueno | 600 € | Enseña quién llama |
-| Contestador | 750 € | Apunta los mensajes |
-| Manos libres | 900 € | Hablar sin perder control ni policía |
-| Máquina de flejes | 500 € | Precinta sola y más rápido |
-| Cartón reforzado | 600 € | Se rompe la mitad |
-| Herramientas | 700 € | Arregla baches y huecos para siempre |
-| Plástico | 900 € | Solo se rompe con golpes fuertes |
-| Toro | 1.100 € | Apila: más palets por pedido |
-| Metálica | 1.800 € | No se rompe, pero pesa |
-| Almacén pequeño | 3.000 € | Fin de la parte 1. Pide la deuda pagada |
+| Producto | Precio | Qué hace | Paga más |
+|---|---|---|---|
+| Rollo de fleje | 40 € | 10 palets precintados |  |
+| Film transparente | 80 € | 20 palets envueltos. Protege más que el fleje |  |
+| Retractiladora | 300 € | Envuelve sola y más rápido. Gasta film | 8 % |
+| Tabla | 15 € | Tapa un bache o un hueco. No aguanta el toro |  |
+| Placa de metal | 40 € | Igual, y aguanta el toro |  |
+| Móvil bueno | 300 € | Enseña quién llama | 4 % |
+| Contestador | 350 € | Apunta los mensajes | 4 % |
+| Manos libres | 450 € | Hablar sin perder control ni policía | 6 % |
+| Máquina de flejes | 250 € | Precinta sola y más rápido | 8 % |
+| Cartón reforzado | 200 € | Se rompe la mitad | 8 % |
+| Herramientas | 250 € | Arregla baches y huecos para siempre | 5 %, y 30 € por arreglo |
+| Plástico | 450 € | Solo se rompe con golpes fuertes | 16 % |
+| Toro | 600 € | Apila: más palets por pedido | Más palets |
+| Metálica | 800 € | No se rompe, pero pesa | 25 % |
+| Almacén pequeño | 3.000 € | Fin de la parte 1. Pide el pedido 14 hecho y la deuda pagada |  |
 
 Camión y muelle no se venden: el camión lo regala el jefe y cada almacén trae sus puertas.
 
@@ -320,7 +343,6 @@ Imagen: `41_contestador_conductores.png`.
 
 # Ideas sin fecha
 
-- **Las pantallas 3 y 4 de `diseno.md`:** neveras, carretera helada y curling. Conectadas con los pedidos. Ya están sus imágenes: 35, 36 y 37.
 - **Montar el palet caja a caja**, como un puzle, en una cuadrícula de casillas de 10 cm:
 
 | Palet | Casillas |

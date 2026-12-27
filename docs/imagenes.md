@@ -47,10 +47,10 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `33_estanterias_almacenes.png.jpeg` | No | Otra versión de la 33, en isométrico |
 | `33_.3estanterias.png.jpeg` | No | Copia exacta de `33 .2_estanterias.png,.jpeg` |
 | `34_gato_alce.png.jpg` | Sí | Gato y alce que se cruzan, andando y saltando asustados |
-| `35_neveras_hielo.png.jpeg` | Todavía no | Neveras, cinta, hielo, nieve, dianas, campana y trabajadores. Es la versión con el fondo más limpio |
+| `35_neveras_hielo.png.jpeg` | Sí | Pedidos 12, 13 y 14: neveras, cinta, hielo, nieve, dianas, campana y trabajadores. Es la versión con el fondo más limpio |
 | `35_.2neveras_hielo.png.jpeg`, `35_.4neveras_hielo.png.jpg` | No | Otras versiones de la 35, con sombras en el fondo |
-| `36_carretera_nevada.png,.jpeg` | Todavía no | Piezas de carretera nevada. Al recortarlas se quita solo el magenta, nunca la nieve |
-| `37_nave_hielo.png.jpeg` | Todavía no | Fondo del curling. Las dianas van encima, de la 35 |
+| `36_carretera_nevada.png,.jpeg` | En parte | Carretera nevada de los pedidos 13 y 14. El cruce de 4 carriles, no. Al recortarlas se quita solo el magenta, nunca la nieve |
+| `37_nave_hielo.png.jpeg` | Sí | Fondo del curling. Las dianas van encima, de la 35 |
 | `38_movil_llamadas.png.jpg` | Sí | Móvil, caras de quien llama, policía, multa y manos libres |
 | `39_obras_destinos.png,.jpg` | Sí | Obras, puertas de destino y aparcamiento |
 | `40_moviles_animo.png,.jpg` | Sí | Móviles, corazones, fiesta y ánimo |
