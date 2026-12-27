@@ -142,6 +142,8 @@ static func segundos_almacen(n: int, cuantos: int, descarga: bool) -> float:
 
 
 ## {baches, huecos} del almacén de destino del pedido `n`: cada vez más.
+const DELANTE_DEL_FILM := Vector2(196, 480)  ## Aquí puede haber un bache, pero no un hueco: el toro no llegaría
+
 static func suelo(n: int, semilla: int) -> Dictionary:
 	var d := _dado(semilla, 3)
 	var sitios := SITIOS_SUELO.slice(1)
@@ -153,7 +155,7 @@ static func suelo(n: int, semilla: int) -> Dictionary:
 	var baches: Array[Vector2] = []
 	var huecos: Array[Vector2] = []
 	for s: Vector2 in sitios:
-		if huecos.size() < cuantos_huecos and huecos.all(func(h: Vector2) -> bool: return h.distance_to(s) > Ajustes.SEPARA_HUECOS):
+		if s != DELANTE_DEL_FILM and huecos.size() < cuantos_huecos and huecos.all(func(h: Vector2) -> bool: return h.distance_to(s) > Ajustes.SEPARA_HUECOS):
 			huecos.append(s)
 	baches.assign(sitios.filter(func(s: Vector2) -> bool: return s not in huecos).slice(0, cuantos_baches))
 	if d.randf() < 0.5:
@@ -398,6 +400,8 @@ static func trafico(n: int, semilla: int, largo: float, vuelta: bool) -> Array:
 	var hueco := maxf(1000.0, 2300.0 - 120.0 * n) if vuelta else maxf(1700.0, 3600.0 - 180.0 * n)
 	if especial(n) == "cambio":
 		hueco *= 1.8  # carretera tranquila, para que el jefe pueda llamar
+	if vuelta and especial(n) == "rivales":
+		hueco *= 2.0  # para adelantar hay que meterse en el carril contrario
 	var policia := _dado(semilla, 11 if vuelta else 10)
 	var lista := []
 	var s := d.randf_range(300, 900) if vuelta else 2600.0

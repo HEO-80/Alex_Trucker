@@ -376,6 +376,7 @@ func _pedidos() -> void:
 # --- El material del almacén --------------------------------------------------
 
 func _material() -> void:
+	_es("nunca hay un hueco delante del film", range(200).any(func(i: int) -> bool: return Pedido.DELANTE_DEL_FILM in Pedido.suelo(1 + i % 24, i * 37).huecos), false)
 	Guardado.escribir("pedido", 4.0)
 	_es("en el pedido 4, sin film", ["flejes", "film", "placa_madera", "placa_metal"].map(Partida.material), [5, 0, 2, 1])
 	_es("ni retractiladora", Producto.uno("retractiladora").motivo(), "Se abre en el pedido 5")
