@@ -19,7 +19,7 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Versión web | Hecho. Falta probarla en un móvil de verdad |
 | Versión Android | A medias: APK de pruebas sin instalar. Falta la clave de firma |
 | Méritos y barra de meta | Hecho |
-| Dejar al jefe y comprar el almacén pequeño | Hecho. Falta el fondo de la oficina |
+| Dejar al jefe y comprar el almacén pequeño | Hecho |
 | Puertas del muelle con otros camiones | Hecho |
 | Palets girados que hay que enderezar | Pendiente |
 | Habilidad de equilibrio: 2 y 3 palets juntos con el toro | Hecho |
@@ -228,7 +228,7 @@ Camión y muelle no se venden: el camión lo regala el jefe y cada almacén trae
 
 ## Dejar al jefe
 
-**Hecho**, con el fondo de la introducción en lugar de la oficina.
+**Hecho**, en la oficina del jefe. Después se ve el almacén de Alex, vacío, con "Continuará" y los créditos, y se puede seguir jugando.
 
 - Se pierde lo comprado: cajas, flejes, placas, herramientas y máquinas. Se queda en su almacén. El móvil, el contestador y el manos libres son de Alex y se conservan.
 - Se conservan el dinero que sobra, los méritos y la habilidad. Se avisa antes de confirmar.

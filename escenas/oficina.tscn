@@ -1,8 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/oficina.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/fondos/intro.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/camion_nuevo_lado.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/fondos/oficina.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/jefe_frente.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/sprites/alex_frente.png" id="5"]
 
@@ -23,21 +22,6 @@ mouse_filter = 2
 texture = ExtResource("2")
 expand_mode = 1
 stretch_mode = 6
-
-[node name="Camion" type="TextureRect" parent="."]
-layout_mode = 1
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -585.0
-offset_right = 580.0
-offset_bottom = -265.0
-mouse_filter = 2
-texture = ExtResource("3")
-expand_mode = 1
-stretch_mode = 5
 
 [node name="Figuras" type="Control" parent="."]
 layout_mode = 1

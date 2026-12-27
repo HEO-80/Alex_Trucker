@@ -17,7 +17,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `08_palets_cajas_toro.png` | En parte | Palet, caja, caja rota y carga pesada. El toro vacío, no |
 | `09_alex_toro.png` | Sí | Alex en el toro |
 | `10_fondo_muelle.png` | Sí | Fondo de cargar y descargar |
-| `11_fondo_intro.png` | Sí | Introducción. También la oficina, mientras falta su fondo |
+| `11_fondo_intro.png` | Sí | Introducción |
 | `12_fondo_menu.png`, `13_menu_piezas.png` | Sí | Menú |
 | `14_camion_vistas.png` | Sí | Camión del jefe en la carretera |
 | `15_se_cruzan.png` | Sí | Personas y animales que se cruzan |
@@ -33,6 +33,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `26_ayudante.png.jpeg` | Todavía no | Parte 2, pequeño |
 | `27_camion_nuevo.png.jpeg` | Sí | Camión de Alex: oficina, muelle, carretera y llegada |
 | `28_almacen_pequeno.png,.jpeg` | Sí | La sala de Alex |
+| `28_almacen_mediano.png,.jpg` | Sí | El "Continuará" del final. En la parte 2, la sala mediana |
 | `28_almacen_grande.png,.jpeg` | Todavía no | Parte 2, grande |
 | `28.1_almacen_propio.png.jpeg` | No | Tres puertas, vista de frente: descartada |
 | `28_fondo_almacen_propio.png.jpeg` | No | Descartada |
@@ -45,6 +46,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `33_.2 estanterias_almacenes.png.jpeg` | No | Otra versión de la 33 |
 | `33_estanterias_almacenes.png.jpeg` | No | Otra versión de la 33, en isométrico |
 | `33_.3estanterias.png.jpeg` | No | Copia exacta de `33 .2_estanterias.png,.jpeg` |
+| `34_gato_alce.png.jpg` | Sí | Gato y alce que se cruzan, andando y saltando asustados |
 | `35_neveras_hielo.png.jpeg` | Todavía no | Neveras, cinta, hielo, nieve, dianas, campana y trabajadores. Es la versión con el fondo más limpio |
 | `35_.2neveras_hielo.png.jpeg`, `35_.4neveras_hielo.png.jpg` | No | Otras versiones de la 35, con sombras en el fondo |
 | `36_carretera_nevada.png,.jpeg` | Todavía no | Piezas de carretera nevada. Al recortarlas se quita solo el magenta, nunca la nieve |
@@ -54,6 +56,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `40_moviles_animo.png,.jpg` | Sí | Móviles, corazones, fiesta y ánimo |
 | `41_contestador_conductores.png.jpg` | En parte | El contestador. Los conductores, en la parte 2 |
 | `42_camiones_muelle.png.jpg` | Sí | Traseras de los tres camiones y rampa del muelle |
+| `43_oficina_jefe.png,.jpg` | Sí | Fondo de la despedida. El camión nuevo ya sale por la ventana |
 
 ## Faltan
 
@@ -61,9 +64,6 @@ El texto para Leonardo está en `docs/prompts_leonardo.md`.
 
 | Imagen | Para qué | ¿Bloquea algo? |
 |---|---|---|
-| `34_gato_alce.png` | Gato y alce que se cruzan. Al llegar, salen solos | No |
-| `43_oficina_jefe.png` | Fondo de la despedida | No: se usa el de la introducción |
-| `28_almacen_mediano.png` | Sala mediana | Sí, el almacén mediano |
 | Caras de reacción de la novia y del policía | Que se note con la cara si la excusa ha colado. Sin nombre ni texto todavía | No: ahora se nota por la frase |
 
 ## Preparadas que no usa nadie

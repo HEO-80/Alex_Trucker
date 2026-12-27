@@ -19,7 +19,7 @@ const AJUSTES := {
 const POR_DEFECTO := {
 	"nombre": "ALEX",
 	## Dónde se sigue: "intro", "carga", "viaje" o "descarga"
-	## "oficina" es la escena de despedida del jefe
+	## "oficina" es la escena de despedida del jefe y "final", el "Continuará"
 	"fase": "intro",
 	"pedido": 1.0,
 	"semilla": 1.0,  # decide los palets, los obstáculos y el camino del pedido

@@ -4,6 +4,7 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 27-12-2026, falta que Héctor lo pruebe
 
+- Gato y alce en la carretera, oficina del jefe en la despedida y "Continuará" con los créditos
 - El viaje a medias se guarda: salir al menú ya no borra los daños ni evita a la policía
 - Llamadas de teléfono: jefe, novia, amigos, vecina y vendedores
 - Cambios de entrega: obras, volver más tarde y otra dirección

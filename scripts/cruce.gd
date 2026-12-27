@@ -81,8 +81,9 @@ func _saltar(camion: CamionReparto) -> void:
 	var fuera := Vector2.from_angle(camion.rumbo).orthogonal()
 	if fuera.dot(position - camion.position) < 0:
 		fuera = -fuera
-	if tipo == "anciana":
-		_poner("cruza_anciana_enfadada")
+	var asustado := "cruza_anciana_enfadada" if tipo == "anciana" else "cruza_%s_salta" % tipo
+	if ResourceLoader.exists("res://assets/sprites/%s.png" % asustado):
+		_poner(asustado)
 	var t := create_tween().set_parallel()
 	t.tween_property(self, "position", position + fuera * 170, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(_dibujo, "offset:y", _alto - 90, 0.16)

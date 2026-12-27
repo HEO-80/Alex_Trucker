@@ -38,10 +38,7 @@ func _ready() -> void:
 	columna.alignment = BoxContainer.ALIGNMENT_CENTER
 	columna.add_theme_constant_override("separation", 2)
 	caja.add_child(columna)
-	for t in TEXTO:
-		var l := Ui.texto(t[0], t[1], Ui.AMARILLO if t[2] else Color.WHITE)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		columna.add_child(l)
+	escribir(columna)
 	_creditos = columna
 
 	var rollo := ScrollContainer.new()
@@ -70,6 +67,14 @@ func _ready() -> void:
 	_btn_licencia.pressed.connect(_cambiar)
 	pie.add_child(_btn_licencia)
 	volver.grab_focus()
+
+
+## El texto de los créditos, también para el final del juego.
+static func escribir(columna: Container, tam := 1.0) -> void:
+	for t in TEXTO:
+		var l := Ui.texto(t[0], roundi(t[1] * tam), Ui.AMARILLO if t[2] else Color.WHITE)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		columna.add_child(l)
 
 
 func _cambiar() -> void:

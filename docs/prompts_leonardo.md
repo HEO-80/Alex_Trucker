@@ -190,7 +190,7 @@ BOTTOM ROW: 5) sheep; 6) black and white cow; 7) wild boar; 8) angry old lady ju
 No blood, no injuries, no text, no shadows on the background, solid flat bright green background.
 ```
 
-### 34_gato_alce.png (horizontal, 16:9). Falta
+### 34_gato_alce.png (horizontal, 16:9). Hecha
 
 Para los que se cruzan en la carretera. Al llegar, se prepara con `herramientas/preparar_imagenes.py` y salen solos en el juego.
 
@@ -199,7 +199,7 @@ Game sprite sheet, detailed 16-bit pixel art, dark outlines, soft cel shading, s
 No blood, no injuries, no text, no shadows on the background, solid flat pure magenta background (#FF00FF).
 ```
 
-### 43_oficina_jefe.png (horizontal, 16:9). Falta
+### 43_oficina_jefe.png (horizontal, 16:9). Hecha
 
 Fondo de la despedida del jefe. Sin personajes: el juego pone encima al jefe, a Alex y el camión.
 
@@ -207,7 +207,7 @@ Fondo de la despedida del jefe. Sin personajes: el juego pone encima al jefe, a 
 Detailed 16-bit pixel art game background, same art style as the reference image. Interior of a trucking company boss office, front view, wooden desk with papers on the left side, filing cabinet, wall clock, and one very large window on the center and right showing an empty loading yard at sunset. Clear empty floor in front, no people, no trucks, no text.
 ```
 
-### 28_almacen_mediano.png (horizontal, 16:9). Falta
+### 28_almacen_mediano.png (horizontal, 16:9). Hecha
 
 La sala mediana, para más adelante. Con el pequeño y el grande de referencia de estilo.
 

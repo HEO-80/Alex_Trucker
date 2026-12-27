@@ -2,7 +2,7 @@ class_name Partida
 ## El ciclo del juego: cargar, viajar, descargar y el pedido siguiente. Reparte los
 ## puntos y el dinero de cada fase y dice qué escena toca. Los datos están en Guardado.
 
-const ESCENAS := {"intro": "intro", "carga": "pantalla_1", "viaje": "viaje", "descarga": "pantalla_1", "oficina": "oficina"}
+const ESCENAS := {"intro": "intro", "carga": "pantalla_1", "viaje": "viaje", "descarga": "pantalla_1", "oficina": "oficina", "final": "continuara"}
 const PEDIDOS_RETO := 5  ## Cada cuántos se ofrece la torre
 
 static var a_la_tienda := false  ## Se ha entrado en la tienda entre dos pedidos

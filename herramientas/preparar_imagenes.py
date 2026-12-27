@@ -189,9 +189,9 @@ def vehiculos():
     rejilla("15_se_cruzan.png", 4, 0.16, [
         "cruza_anciana", "cruza_nino", "cruza_perro", "cruza_gallina",
         "cruza_oveja", "cruza_vaca", "cruza_jabali", "cruza_anciana_enfadada"])
-    if (ORIGEN / "34_gato_alce.png").exists():
-        print("Gato y alce (34)")
-        rejilla("34_gato_alce.png", 2, [0.1, 0.2], ["cruza_gato", "cruza_alce"], quitar_magenta)
+    print("Gato y alce (34)")
+    rejilla("34_gato_alce.png.jpg", 4, [0.115, 0.115, 0.17, 0.17], [
+        "cruza_gato", "cruza_gato_salta", "cruza_alce", "cruza_alce_salta"], lambda im: quitar_liso(im, 45, 400, True))
     print("Tráfico (16 y 18)")
     rejilla("16_trafico.png", 4, 0.26, [
         "trafico_azul_lado", "trafico_furgoneta_lado", "trafico_policia_lado", "trafico_rival_lado",
@@ -541,7 +541,8 @@ def menu():
 def fondos():
     print("Fondos (10, 11 y 12)")
     for nombre, destino in (("10_fondo_muelle.png", "muelle"), ("11_fondo_intro.png", "intro"),
-                            ("12_fondo_menu.png", "menu"), ("28_almacen_pequeno.png,.jpeg", "almacen_pequeno")):
+                            ("12_fondo_menu.png", "menu"), ("28_almacen_pequeno.png,.jpeg", "almacen_pequeno"),
+                            ("28_almacen_mediano.png,.jpg", "almacen_mediano"), ("43_oficina_jefe.png,.jpg", "oficina")):
         if not (ORIGEN / nombre).exists():
             print(f"  FALTA {nombre}")
             continue
