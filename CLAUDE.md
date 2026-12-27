@@ -53,6 +53,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Un palet cruzado se gira con Girar o la R. Cargado así ocupa 2x2 y se mueve más.
 - Solo los marcadores que hacen falta y un cartel cada vez. El móvil no suena con tráfico cerca ni en cruces; el jefe, si cambia la entrega, acaba llamando aunque haya coches.
 - En el pedido 1 no se descuentan las cajas rotas: los flejes se explican en el 2.
+- Una avería por pedido como mucho, desde el 4. Siempre se puede arreglar o pagar al mecánico, aunque sea sumándolo a la deuda.
 - Al dejar al jefe se pierde lo comprado. Se conservan dinero, méritos, habilidad, móvil, contestador y manos libres.
 
 ## Créditos
@@ -101,6 +102,7 @@ Scripts que hay que conocer:
 - `torre.gd`, que hereda de `almacen.gd`, `palet_torre.gd` y `foto_torre.gd`: el reto. La torre se calcula, sin física.
 - `pantalla.gd`: F9 oculta los marcadores, solo en pruebas. Para el juego con el móvil en vertical.
 - `cinta.gd`: las neveras que llegan. `curling.gd`: la descarga del 14. `cobro.gd`: bronca, recibo y paso a la tienda, para los dos.
+- `tuberias.gd`: el puzle de la avería, sin gráficos. `averia.gd`: se abre encima y para la escena. `Averia.toca()` dice si hay una en el pedido. `retos.gd`: los retos sueltos del menú.
 - `carga_viaje.gd`: el daño de la carga en la carretera.
 - `probar.gd` y `menu_pruebas.gd`: el menú de PRUEBAS (F1), solo en versiones de depuración que no sean web. Usa otra partida con `Guardado.apartar()`. Un minijuego nuevo se añade en `Probar.LISTA`; sus botones de pausa y de final pasan por `Probar.al_pausar()` y `Probar.al_acabar()`.
 - `mando.gd`: los botones del mando y los nombres de tecla o botón de los carteles. No se escribe "ESPACIO" a mano: `Mando.tecla()`.

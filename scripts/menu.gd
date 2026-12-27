@@ -27,8 +27,8 @@ func _ready() -> void:
 	var botones: Array[BaseButton] = [_jugar]
 	var lista := [["TIENDA", "tienda", "icono_carrito"], ["ESTADÍSTICAS", "estadisticas", "icono_grafico"],
 			["OPCIONES", "opciones", "icono_engranaje"], ["CRÉDITOS", "creditos", ""]]
-	if Guardado.actual >= 0 and Guardado.leer("torre_jugada"):
-		lista.insert(0, ["RETO", "torre", "tienda_carton"])
+	if load("res://scripts/retos.gd").hay():
+		lista.insert(0, ["RETOS", "retos", "icono_trofeo"])
 	for b in lista:
 		var boton := Ui.boton(b[0], 330)
 		if b[2] != "":
@@ -63,9 +63,6 @@ func _ready() -> void:
 
 
 func _ir(escena: String) -> void:
-	if escena == "torre":
-		Torre.desde_menu = true
-		Torre.maquina = ""
 	get_tree().change_scene_to_file("res://escenas/%s.tscn" % escena)
 
 

@@ -29,6 +29,9 @@ const LISTA: Array[Dictionary] = [
 	{"id": "helada", "nombre": "CARRETERA HELADA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "helada"},
 	{"id": "curling", "nombre": "CURLING DE NEVERAS", "estado": HECHO, "escena": "curling", "fase": "descarga", "especial": "curling"},
 	{"id": "cobro", "nombre": "COBRO Y TIENDA", "estado": HECHO, "escena": "pantalla_1", "fase": "descarga"},
+	{"id": "averia", "nombre": "LA AVERÍA", "estado": HECHO, "escena": "viaje", "fase": "viaje",
+		"elige": ["¿QUÉ FALLA?", [["HIDRÁULICO DEL TORO", "hidraulico"], ["MOTOR DEL CAMIÓN", "motor"], ["FRÍO DEL CAMIÓN", "frio"]]],
+		"elige2": ["¿CÓMO DE DIFÍCIL?", [["FÁCIL", 0], ["MEDIA", 1], ["DIFÍCIL", 2]]]},
 	{"id": "despedida", "nombre": "DESPEDIDA Y CONTINUARÁ", "estado": HECHO, "escena": "oficina", "fase": "carga"},
 ]
 const DIFICULTADES := [1, 5, 10, 14]  ## Como en ese pedido
@@ -43,7 +46,8 @@ static var sin_limite := false
 
 static var activa := false  ## Se está jugando una prueba
 static var actual := {}  ## Cuál: una de LISTA
-static var elegido := ""  ## Quién llama o qué cambia
+static var elegido := ""  ## Quién llama, qué cambia o qué se avería
+static var elegido2 := 0  ## La dificultad, en las que la preguntan aparte
 
 static var _semilla := 0.0
 static var _vistas: Variant = null  # las ayudas que ya había visto en su partida
@@ -81,9 +85,15 @@ static func volver() -> void:
 	_arbol().change_scene_to_file("res://escenas/menu_pruebas.tscn")
 
 
-static func lanzar(prueba: Dictionary, p_elegido := "") -> void:
-	actual = prueba
+static func lanzar(prueba: Dictionary, p_elegido := "", p_elegido2 := 0) -> void:
+	actual = prueba.duplicate()
 	elegido = p_elegido
+	elegido2 = p_elegido2
+	activa = true
+	if averia() == "hidraulico":
+		actual.merge({"escena": "pantalla_1", "fase": "carga"}, true)
+	elif averia() == "frio":
+		actual.especial = "helada"
 	_semilla = float(randi() % 1000000)
 	repetir()
 
@@ -130,7 +140,7 @@ static func _preparar() -> void:
 		pon.call("film", float(Ajustes.PALETS_FILM))
 	if actual.id == "traspaleta":
 		compras.erase("toro")
-	elif actual.id in ["toro", "torre_toro"] and "toro" not in compras:
+	elif (actual.id in ["toro", "torre_toro"] or averia() == "hidraulico") and "toro" not in compras:
 		compras.append("toro")
 	pon.call("compras", compras)
 	if actual.id == "toro":
@@ -157,7 +167,7 @@ static func _preparar() -> void:
 ## Lo que lleva el camión: seis palets, alguno sin precintar, o neveras apiladas.
 static func _carga() -> Array:
 	var ids: Array[String] = []
-	if actual.id in ["helada", "curling"]:
+	if actual.id in ["helada", "curling"] or averia() == "frio":
 		ids.resize(NEVERAS_HELADA)
 		ids.fill("nevera")
 	else:
@@ -189,6 +199,15 @@ static func cambio() -> String:
 ## Quién tiene que llamar, o nada si da igual.
 static func quien_llama() -> String:
 	return elegido if activa and actual.id == "llamadas" else ""
+
+
+## Lo que se tiene que averiar, o nada.
+static func averia() -> String:
+	return elegido if actual.get("id", "") == "averia" and activa else ""
+
+
+static func averia_nivel() -> int:
+	return elegido2
 
 
 ## Aquí el móvil suena aunque el pedido sea de los primeros.

@@ -60,6 +60,19 @@ def record():
     return x
 
 
+def liquido():
+    """El líquido por las tuberías: burbujas al azar, siempre las mismas."""
+    azar = np.random.default_rng(4)
+    n = int(HZ * 2)
+    x = np.zeros(n, np.float32)
+    for _ in range(46):
+        a, dur, f = azar.integers(0, n), azar.uniform(0.04, 0.1), azar.uniform(260, 620)
+        t = np.arange(int(dur * HZ)) / HZ
+        b = np.sin(2 * np.pi * (f * t + f * 4 * t * t)) * np.sin(np.pi * t / dur) ** 2
+        x[(a + np.arange(len(b))) % n] += b * azar.uniform(0.3, 1)
+    return x
+
+
 def leer(archivo, desde, hasta):
     crudo = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", str(RAIZ / "sounds" / archivo), "-ac", "1", "-ar", str(HZ), "-f", "f32le", "-"],
@@ -104,6 +117,7 @@ def main():
 
     escribir(igualar(timbre()), "timbre", "ogg")
     escribir(igualar(record()), "record", "ogg")
+    escribir(igualar(liquido()), "liquido", "ogg")
 
 
 if __name__ == "__main__":

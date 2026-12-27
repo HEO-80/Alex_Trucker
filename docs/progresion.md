@@ -17,6 +17,7 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Llamadas, cambios de entrega, excusas y policía | Hecho |
 | Novia, amigos y ánimo de Alex | Hecho |
 | Reto de La Torre | Hecho |
+| La avería, puzle de tubos | Hecho |
 | Versión web | Hecho. Falta probarla en un móvil de verdad |
 | Versión Android | A medias: APK de pruebas sin instalar. Falta la clave de firma |
 | Méritos y barra de meta | Hecho |
@@ -31,7 +32,7 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Camiones de la competencia | Hecho, versión sencilla |
 | Neveras, carretera helada y curling | Hecho, versión sencilla |
 | Mando | Hecho. Falta probarlo a mano |
-| Menú de PRUEBAS, con los 18 minijuegos. No sale en lo que se publica | Hecho |
+| Menú de PRUEBAS, con los minijuegos. No sale en lo que se publica | Hecho |
 | Final: "Continuará" y pedidos sueltos | Hecho |
 | Montar el palet caja a caja | Pendiente |
 | Online | Pendiente |
@@ -193,6 +194,33 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 2. **Llevarla** de A a B en 60 segundos, sin que se caiga. Con el toro hay además un paso estrecho.
 
 Solo cuentan las cajas que llegan. El premio es su número al cuadrado, en euros: 10 cajas, 100 €; 14, 196 €. Solo se cobra el primer intento. No quita nada. Traspaleta y toro tienen cada uno su récord.
+
+## La avería
+
+Un puzle de tubos. Se descubren las tapas, se cambian piezas de sitio (no se giran) y el líquido tiene que ir de la válvula al manómetro. Si llega a una pieza que no conecta, a una tapada o a un borde, se derrama.
+
+| Avería | Cuándo | Líquido |
+|---|---|---|
+| Hidráulico | Con el toro, al cargar: 1 de cada 4 pedidos | Aceite |
+| Motor | En el viaje: 3 de cada 10 pedidos | Verde |
+| Frío | Siempre, una vez, en la carretera helada del 13 | Azul |
+
+- Como mucho una por pedido y desde el 4. No sale en el contrarreloj del 8, en el 14 ni por su cuenta.
+- Avisa antes con ruido o humo. El tiempo del pedido se para. Salir al menú no la quita.
+- Arreglarla da 1 mérito. Soltar el líquido antes de tiempo da además 25 € al cobrar.
+- El mecánico cuesta 150 €. Lo que no se pueda pagar se suma a la deuda.
+- Con las herramientas, el líquido tarda 12 s más en salir.
+- Los tubos amarillos corren el doble y los azules, la mitad. Las barreras no se mueven.
+
+| Dificultad | Tablero | Desde el pedido | El líquido sale a los |
+|---|---|---|---|
+| Fácil | 4x4 | 4, y siempre la primera vez | 28 s |
+| Media | 5x5, con barreras | 8 | 38 s |
+| Difícil | 6x6, con barreras y tubos rápidos | 11 | 50 s |
+
+## Los retos
+
+Botón RETOS del menú. Cada uno sale cuando ya se ha jugado una vez. Cuentan para el récord, pero no dan dinero ni méritos.
 
 ## El cobro y la deuda
 

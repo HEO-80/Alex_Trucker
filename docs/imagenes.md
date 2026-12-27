@@ -57,6 +57,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `41_contestador_conductores.png.jpg` | En parte | El contestador. Los conductores, en la parte 2 |
 | `42_camiones_muelle.png.jpg` | Sí | Traseras de los tres camiones y rampa del muelle |
 | `43_oficina_jefe.png,.jpg` | Sí | Fondo de la despedida. El camión nuevo ya sale por la ventana |
+| `44_tuberias.png.jpeg` | En parte | Tubos, cruce, válvula y manómetro de la avería. No es la que se pidió: ver "Faltan" |
 
 ## Faltan
 
@@ -64,6 +65,7 @@ El texto para Leonardo está en `docs/prompts_leonardo.md`.
 
 | Imagen | Para qué | ¿Bloquea algo? |
 |---|---|---|
+| `44_tuberias.png` como se pidió: pieza tapada, bloqueada, tubo rápido con rayo, lento con copo, tubo roto, placa vacía y placa con llave | La avería | No: se usan la placa de metal, la barrera de la 47, los tubos amarillo y azul y el charco de la 45 |
 | Caras de reacción de la novia y del policía | Que se note con la cara si la excusa ha colado. Sin nombre ni texto todavía | No: ahora se nota por la frase |
 
 ## Preparadas que no usa nadie

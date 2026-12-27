@@ -48,6 +48,9 @@ var _queda_mensaje := 0.0
 var _edificio: Sprite2D
 var _rotulo: Label
 var _inicio := 0.0
+var _averia := ""  ## La que toca en este viaje y no se ha arreglado
+var _s_averia := 0.0  # px de la ruta en los que empieza a echar humo
+var _humea := 0.0  # segundos que lleva echándolo
 var _alto_dado := false  # la policía ya ha salido en la contrarreloj
 var _hielo: Array[Vector2] = []
 var _nieve: Array[Vector2] = []
@@ -263,6 +266,7 @@ func _ready() -> void:
 	add_child(entrega)
 	_inicio = recorrido
 	_planear_llamadas()
+	_planear_averia()
 	if ViajeGuardado.hay(pedido, _semilla):
 		ViajeGuardado.seguir(self)
 		if estado == Estado.CONDUCIENDO:
@@ -449,6 +453,8 @@ func _physics_process(delta: float) -> void:
 			_mover_hielo(antes)
 		_mover_carga(vel, rumbo, delta)
 		_mover_movil(delta)
+		if estado == Estado.CONDUCIENDO:
+			_mover_averia(delta)
 	if estado != Estado.CONDUCIENDO:
 		return
 	tiempo = maxf(0, tiempo - Probar.pasa(delta))
@@ -463,9 +469,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _guardar() -> void:
-	_sin_guardar = 0.0
 	if estado == Estado.CONDUCIENDO or estado == Estado.PAUSA:
-		ViajeGuardado.guardar(self)
+		_guardar_ya()
+
+
+func _guardar_ya() -> void:
+	_sin_guardar = 0.0
+	ViajeGuardado.guardar(self)
 
 
 ## Al pausar se guarda, y desde la pausa se sale al menú.
@@ -577,6 +587,9 @@ func _avisar(pide: Vector2, sigue: bool, delta: float) -> void:
 	if _dolor > 0:
 		_aviso.visible = true
 		_txt_aviso.text = _que_duele
+	elif _humea > 0.0:
+		_aviso.visible = true
+		_txt_aviso.text = "EL FRÍO DEL CAMIÓN HACE UN RUIDO RARO" if _averia == "frio" else "¡SALE HUMO DEL MOTOR!"
 	elif _rival_delante():
 		_aviso.visible = true
 		_txt_aviso.text = "¡LA COMPETENCIA TE CIERRA EL PASO! ADELANTA"
@@ -998,6 +1011,71 @@ func seguir() -> void:
 	_aviso.visible = false
 	_queda_mensaje = 0
 	estado = Estado.CONDUCIENDO
+
+
+# --- Averías -----------------------------------------------------------------
+
+func _planear_averia() -> void:
+	if Averia.hecha(pedido, _semilla):
+		return
+	_averia = Averia.toca(pedido, _semilla)
+	if _averia == "hidraulico":
+		_averia = ""
+	var entre: Array = Ajustes.AVERIA_VIAJE
+	_s_averia = recorrido + (500.0 if Probar.averia() != "" else (_s_accidente - recorrido) * lerpf(entre[0], entre[1], Pedido._dado(_semilla, 9).randf()))
+
+
+## Avisa con humo y, en cuanto se puede parar sin peligro, al arcén.
+func _mover_averia(delta: float) -> void:
+	if _averia == "":
+		return
+	if _humea == 0.0:
+		if recorrido < _s_averia and not Averia.pendiente(pedido, _semilla):
+			return
+		if cerca_del_final() and not Averia.pendiente(pedido, _semilla):
+			_averia = ""  # ya no compensa parar
+			return
+		Averia.anotar(pedido, _semilla, false)
+	if fmod(_humea, 0.22) < delta:
+		_echar_humo()
+	if fmod(_humea, 1.5) < delta:
+		Sonido.sonar("palet_suelto", -6)
+	_humea += delta
+	if _humea > Ajustes.AVERIA_AVISO and not telefono.ocupado() and _tranquilo(true):
+		_averiar()
+
+
+func _echar_humo() -> void:
+	var h := _imagen("humo", camion.position + Vector2.from_angle(camion.rumbo) * 50 + Vector2(0, -40), 0.5)
+	h.scale = Vector2.ONE * 0.35
+	h.modulate = Color(0.75, 0.9, 1.0, 0.9) if _averia == "frio" else Color(0.45, 0.45, 0.48, 0.9)
+	h.z_index = 4
+	add_child(h)
+	var t := h.create_tween().set_parallel()
+	t.tween_property(h, "position", h.position + Vector2(randf_range(-20, 20), -90), 1.1)
+	t.tween_property(h, "scale", Vector2.ONE * 0.95, 1.1)
+	t.tween_property(h, "modulate:a", 0.0, 1.1)
+	t.chain().tween_callback(h.queue_free)
+
+
+func _averiar() -> void:
+	estado = Estado.ESCENA
+	_guardar_ya()
+	_recoger_mandos()
+	camion.vel = 0
+	Sonido.sonar("frenada", -6)
+	var volver := camion.position
+	var arcen := volver - _izquierda(recorrido) * 46
+	await create_tween().tween_property(camion, "position", arcen, 0.7).set_trans(Tween.TRANS_SINE).finished
+	await Averia.abrir(self, _averia, pedido)
+	_averia = ""
+	_humea = 0.0
+	await create_tween().tween_property(camion, "position", volver, 0.5).set_trans(Tween.TRANS_SINE).finished
+	var queda := tiempo
+	seguir()
+	tiempo = queda  # el reloj ha estado parado
+	_sin_choque = Ajustes.SEGUNDOS_SIN_CHOQUE  # y nadie le da al salir del arcén
+	_guardar()
 
 
 # --- Policía -----------------------------------------------------------------

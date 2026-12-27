@@ -75,11 +75,22 @@ func _entrar_en(p: Dictionary) -> void:
 	if not p.has("elige"):
 		Probar.lanzar(p)
 		return
+	_preguntar(p.elige, func(cual: Variant) -> void:
+		if p.has("elige2"):
+			cuadro.queue_free()
+			await get_tree().process_frame
+			_preguntar(p.elige2, func(nivel: Variant) -> void: Probar.lanzar(p, cual, nivel))
+		else:
+			Probar.lanzar(p, cual))
+
+
+## `pregunta`: [título, [[texto, valor], ...]].
+func _preguntar(pregunta: Array, hecho: Callable) -> void:
 	var botones := []
-	for e: Array in p.elige[1]:
-		botones.append([e[0], Probar.lanzar.bind(p, e[1])])
+	for e: Array in pregunta[1]:
+		botones.append([e[0], hecho.bind(e[1])])
 	botones.append(["VOLVER", func() -> void: cuadro.queue_free()])
-	abrir(Ui.cuadro(interfaz, p.elige[0], [], botones, -1, false))
+	abrir(Ui.cuadro(interfaz, pregunta[0], [], botones, -1, false))
 
 
 static func _siguiente(lista: Array, ahora: Variant) -> Variant:

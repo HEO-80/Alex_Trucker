@@ -88,6 +88,11 @@ const POR_DEFECTO := {
 	"torre_jugada": false,  # ya se puede repetir desde el menú
 	"torre_explicada": false,
 	"record_torre": {"traspaleta": 0.0, "toro": 0.0},  # cajas
+	## Averías
+	"averia": {},  # la de este pedido: {pedido, semilla, hecha}. Como mucho una
+	"averia_explicada": false,
+	"averia_jugada": false,  # ya se puede repetir desde el menú
+	"record_averia": {"facil": 0.0, "media": 0.0, "dificil": 0.0},  # segundos. 0: ninguno
 	## Estadísticas acumuladas
 	"llamadas_cogidas": 0.0,
 	"multas": 0.0,

@@ -355,6 +355,132 @@ def hielo():
         "diana", "diana_dorada", "campana", "trabajadores"], quitar_magenta)
 
 
+CASILLA_TUBO = 220  # px de una casilla del puzle: los tubos llegan justo hasta el borde
+
+
+def tuberias():
+    """Piezas del puzle, cada una en una casilla cuadrada y con las bocas en el centro de
+    los lados. El curvo queda siempre de la izquierda a abajo."""
+    hoja = quitar_magenta(abrir("44_tuberias.png.jpeg"))
+
+    def tubo(nombre, caja, giro=0):
+        x0, y0, x1, y1 = caja
+        im = reducir(hoja[y0:y1, x0:x1], 1).resize((CASILLA_TUBO, CASILLA_TUBO), Image.LANCZOS)
+        guardar(im.rotate(giro), nombre)
+
+    def cuadro(x, y, m):
+        return round(2 * (x - m)), round(2 * (y - m)), round(2 * (x + m)), round(2 * (y + m))
+
+    tubo("tubo_recto", cuadro(128.5, 265, 88))
+    tubo("tubo_rapido", cuadro(346, 265, 88))
+    tubo("tubo_lento", cuadro(563.5, 265, 91))
+    tubo("tubo_curvo", cuadro(812, 237, 102))
+    tubo("tubo_rapido_curvo", cuadro(1030, 294, 103), 90)
+    tubo("tubo_cruce", cuadro(346, 501, 90))
+    # La tapa de las piezas sin descubrir: la placa de metal, puesta de frente
+    placa = Image.open(SPRITES / "placa_metal.png")
+    placa = placa.transform((200, 200), Image.QUAD, (27, 3, 2, 94, 223, 94, 198, 3), Image.BICUBIC)
+    guardar(placa, "tubo_tapado")
+    # La válvula y el manómetro sobresalen por arriba
+    for nombre, x, y in (("valvula", 563.5, 545), ("manometro", 781, 543)):
+        a = hoja[round(2 * (y - 132)):round(2 * (y + 44)), round(2 * (x - 88)):round(2 * (x + 88))]
+        guardar(reducir(a, CASILLA_TUBO / a.shape[1]), nombre)
+
+
+def moto():
+    """La moto, con las dos ruedas siempre a la misma altura y el centro entre ellas.
+    Las ruedas van aparte para que giren."""
+    hoja = quitar_magenta(abrir("45_moto.png,.jpeg"))
+    e = 0.62
+    # nombre: esquinas del recorte y centro de cada rueda, en la hoja a la mitad
+    for nombre, (x0, y0, x1, y1), a, b in (
+            ("moto_llano", (30, 30, 300, 292), (97.5, 245), (251, 245)),
+            ("moto_atras", (360, 20, 650, 292), (447.5, 243), (598, 193.5)),
+            ("moto_delante", (705, 30, 960, 292), (763, 205.5), (911, 245)),
+            ("moto_sola", (30, 310, 300, 500), (97, 458.5), (251.5, 458.5))):
+        trozo = hoja[2 * y0:2 * y1, 2 * x0:2 * x1]
+        giro = np.degrees(np.arctan2(b[1] - a[1], b[0] - a[0]))
+        im = reducir(limpiar_sin_recortar(trozo), 1)
+        medio = ((a[0] + b[0]) - 2 * x0, (a[1] + b[1]) - 2 * y0)
+        # Lienzo grande con el centro de las ruedas en el medio, y se endereza
+        lienzo = Image.new("RGBA", (800, 800))
+        lienzo.paste(im, (round(400 - medio[0]), round(480 - medio[1])))
+        lienzo = lienzo.rotate(giro, Image.BICUBIC, center=(400, 480))
+        guardar(sin_ruedas(reducir(np.asarray(lienzo).astype(np.float32), e), nombre), nombre)
+    caido = limpiar(hoja[2 * 125:2 * 300, 2 * 1020:2 * 1325])
+    guardar(reducir(caido, e), "moto_caida")
+    pieza(hoja, (870, 730, 1145, 990), 60, "paquete")
+    pieza(hoja, (1540, 720, 1825, 990), 60, "paquete_roto")
+    pieza(hoja, (2010, 700, 2600, 990), 300, "rampa_madera")
+    pieza(hoja, (730, 1180, 1280, 1440), 130, "tronco")
+    pieza(hoja, (1375, 1230, 1985, 1445), 200, "charco")
+    pieza(hoja, (2140, 1170, 2570, 1440), 104, "roca")
+    # El suelo se repite: se funde un borde con el otro
+    a = hoja[2 * 551:2 * 717, 2 * 52:2 * 285]
+    guardar(sin_costura(reducir(a, 0.8)), "tierra_hierba")
+    guardar(sin_costura(reducir(a[130:], 0.8), True), "tierra")
+
+
+def sin_ruedas(im, nombre):
+    """Quita las ruedas dibujadas, menos lo que tapan los guardabarros. De la de delante
+    sale la que gira: su mitad de abajo, que está limpia, dos veces."""
+    a = np.asarray(im).copy()
+    ys, xs = np.mgrid[: a.shape[0], : a.shape[1]]
+    cy = 299.5
+    for cx, sube in ((153.0, 12), (343.5, 5)):
+        r = np.hypot(xs - cx, ys - cy)
+        if nombre == "moto_llano" and sube == 5:
+            trozo = a[round(cy) - 35:round(cy) + 35, round(cx) - 35:round(cx) + 35].copy()
+            abajo = trozo[35:]
+            rueda = np.concatenate([abajo[::-1, ::-1], abajo])
+            y, x = np.mgrid[:70, :70]
+            rueda[np.hypot(x - 34.5, y - 34.5) > 35] = 0
+            guardar(Image.fromarray(rueda), "moto_rueda")
+        a[(r < 36) & (ys > cy - sube)] = 0
+        a[(r < 44) & (ys > cy + 5)] = 0
+        if sube == 5:
+            a[r < 28] = 0
+    return Image.fromarray(a)
+
+
+def limpiar_sin_recortar(a, minimo=60):
+    zonas, _ = nd.label(a[..., 3] > 40)
+    tam = nd.sum_labels(np.ones_like(zonas), zonas, np.arange(1, zonas.max() + 1))
+    m = np.isin(zonas, np.flatnonzero(tam >= minimo) + 1)
+    a = a.copy()
+    a[..., 3] *= nd.binary_dilation(m, iterations=1)
+    return a
+
+
+def sin_costura(im, tambien_alto=False, funde=40):
+    """El final se funde con lo que hay antes del principio: al repetirla no se ve el corte."""
+    a = np.asarray(im).astype(np.float32)
+    for eje in (1, 0) if tambien_alto else (1,):
+        a = np.swapaxes(a, 0, eje)
+        n = len(a) - funde
+        k = (np.arange(funde) / funde)[:, None, None]
+        principio = a[:funde] * k + a[n:] * (1 - k)
+        a = np.swapaxes(np.concatenate([principio, a[funde:n]]), 0, eje)
+    return Image.fromarray(a.round().astype(np.uint8))
+
+
+def patio():
+    """Marcha atrás: todo visto desde arriba, a la escala de las plazas del patio."""
+    hoja = quitar_magenta(abrir("47_aparcar.png,.jpeg"))
+    for nombre, x in (("patio_blanco", 100), ("patio_verde", 965), ("patio_naranja", 1830)):
+        pieza(hoja, (x, 110, x + 765, 465), 212, nombre)
+    pieza(hoja, (140, 590, 750, 920), 150, "patio_coche")
+    pieza(hoja, (930, 620, 1215, 905), 34, "patio_cono")
+    pieza(hoja, (1400, 580, 1760, 940), 84, "patio_palet")
+    pieza(hoja, (1925, 650, 2550, 875), 150, "patio_barrera")
+    pieza(hoja, (700, 1050, 915, 1420), 62, "obrero_llama")
+    pieza(hoja, (1215, 1070, 1470, 1400), 76, "obrero_alto")
+    pieza(hoja, (1725, 1015, 2190, 1450), 140, "obreros_rien")
+    # El volante es la rueda roja de la válvula, puesta de frente
+    a = limpiar(quitar_magenta(abrir("44_tuberias.png.jpeg"))[2 * 416:2 * 459, 2 * 510:2 * 616], solo_mayor=True)
+    guardar(reducir(a, 1).resize((340, 340), Image.LANCZOS), "volante")
+
+
 def almacen_pequeno():
     print("Almacén pequeño, para la tienda (33)")
     pieza(quitar_magenta(abrir("33 .2_estanterias.png,.jpeg")), (490, 890, 930, 1400), 160, "tienda_almacen_pequeno")
@@ -552,7 +678,8 @@ def fondos():
     for nombre, destino in (("10_fondo_muelle.png", "muelle"), ("11_fondo_intro.png", "intro"),
                             ("12_fondo_menu.png", "menu"), ("28_almacen_pequeno.png,.jpeg", "almacen_pequeno"),
                             ("28_almacen_mediano.png,.jpg", "almacen_mediano"), ("43_oficina_jefe.png,.jpg", "oficina"),
-                            ("37_nave_hielo.png.jpeg", "nave_hielo")):
+                            ("37_nave_hielo.png.jpeg", "nave_hielo"), ("46_fondo_campo.png,.jpeg", "campo"),
+                            ("48_patio.png,.jpeg", "patio")):
         if not (ORIGEN / nombre).exists():
             print(f"  FALTA {nombre}")
             continue
@@ -617,6 +744,9 @@ if __name__ == "__main__":
     llamadas()
     muelle_camiones()
     hielo()
+    tuberias()
+    moto()
+    patio()
     almacen_pequeno()
     vehiculos()
     interfaz()

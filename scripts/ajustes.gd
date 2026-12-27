@@ -293,6 +293,29 @@ const ARRASTRE_MAXIMO := 90.0  ## Px de arrastre para ir a tope
 const ARRASTRE_MINIMO := 10.0
 const ARRASTRE_INCLINAR := 60.0
 
+# --- Averías: el puzle de los tubos ---
+const PEDIDO_AVERIAS := 4  ## Desde este pedido
+const PROB_AVERIA_TORO := 0.25  ## En cuántos pedidos con toro falla la horquilla
+const PROB_AVERIA_MOTOR := 0.3  ## En cuántos viajes echa humo el motor
+const AVERIA_TORO_SEGUNDOS := [25.0, 60.0]  ## Entre cuáles de la carga hace el ruido raro
+const AVERIA_VIAJE := [0.3, 0.6]  ## Entre qué partes del camino sale el humo
+const AVERIA_AVISO := 4.0  ## Segundos entre el aviso y la avería
+const AVERIA_MECANICO := 150.0  ## Lo que cobra. Si no llega el dinero, va a la deuda
+const AVERIA_MERITOS := 1  ## Por arreglarla
+const AVERIA_SOLTAR := 25.0  ## Euros, al cobrar, por soltar el líquido antes de tiempo
+const AVERIA_HERRAMIENTAS := 12.0  ## Segundos de más antes de que salga, con las herramientas
+const TUBO_RAPIDO := 2.0  ## Lo que corre el líquido en los amarillos
+const TUBO_LENTO := 0.5  ## Y en los azules
+const TUBO_SUELTO := 9.0  ## Cuánto más corre al pulsar "Soltar"
+## `espera`: segundos hasta que sale. `paso`: los que tarda en llenar un tubo normal.
+## `camino`: tubos que hacen falta. `cambios`: los que hay que hacer como poco, más o menos.
+## `tapadas`, `rapidos` y `lentos`: de 0 a 1. `desde`: el pedido en el que empieza a salir
+const AVERIAS: Array[Dictionary] = [
+	{"id": "facil", "nombre": "FÁCIL", "desde": 1, "lado": 4, "camino": [5, 8], "cambios": 4, "tapadas": 0.4, "bloques": 0, "rapidos": 0.0, "lentos": 0.12, "espera": 28.0, "paso": 3.4},
+	{"id": "media", "nombre": "MEDIA", "desde": 8, "lado": 5, "camino": [7, 11], "cambios": 5, "tapadas": 0.45, "bloques": 2, "rapidos": 0.0, "lentos": 0.12, "espera": 38.0, "paso": 3.0},
+	{"id": "dificil", "nombre": "DIFÍCIL", "desde": 11, "lado": 6, "camino": [9, 14], "cambios": 6, "tapadas": 0.45, "bloques": 4, "rapidos": 0.22, "lentos": 0.1, "espera": 50.0, "paso": 2.8},
+]
+
 # --- El reto de la torre ---
 const TORRE_SEGUNDOS := 60.0  ## Para llevarla de A a B
 const TORRE_MINIMO := 3  ## Cajas para poder plantarse

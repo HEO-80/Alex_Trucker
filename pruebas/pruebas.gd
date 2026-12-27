@@ -14,7 +14,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var de_verdad := Guardado.ruta
 	Guardado.ruta = RUTA
-	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas]]:
+	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]]:
 		_grupo = g[0]
 		_nueva()
 		g[1].call()
@@ -247,6 +247,63 @@ func _almacen(compras: Array) -> Node:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	return n
+
+
+## Mil tableros de cada tamaño: empiezan sin resolver y, con los cambios que se pueden
+## hacer jugando, el líquido llega al manómetro.
+func _tuberias() -> void:
+	for a in Ajustes.AVERIAS:
+		var mal := 0
+		var toques := 0
+		var mas := 0
+		var peor := 0.0
+		for i in 1000:
+			var t := Tuberias.crear(a, i)
+			var pasos := t.pasos_para_ganar()
+			var bien := not t.llega_a_la_salida(t.piezas)
+			var suma := 0
+			for p: Array in pasos:
+				bien = bien and (t.destapar(p[0]) if p.size() == 1 else t.cambiar(p[0], p[1]))
+				suma += p.size()
+			t.soltar()
+			t.correr(500.0)
+			if not bien or t.estado != Tuberias.GANA:
+				mal += 1
+			toques += suma
+			mas = maxi(mas, suma)
+			peor = maxf(peor, suma / float(a.espera))
+		_es("%s: mil tableros con solución" % a.id, mal, 0)
+		_es("%s: da tiempo antes de que salga" % a.id, peor < 0.9, true)
+		print("   %s: %.1f toques de media, %d como mucho, en %d s" % [a.id, toques / 1000.0, mas, a.espera])
+	var t := Tuberias.crear(Ajustes.AVERIAS[0], 3)
+	t.soltar()
+	t.correr(500.0)
+	_es("sin tocar nada, se derrama", t.estado, Tuberias.PIERDE)
+	t = Tuberias.crear(Ajustes.AVERIAS[0], 3)
+	for p: Array in t.pasos_para_ganar():
+		if p.size() == 1:
+			t.destapar(p[0])
+		else:
+			t.cambiar(p[0], p[1])
+	t.soltar()
+	t.correr(1.5)
+	_es("lo que tiene líquido no se mueve", t.cambiar(t.camino[0], t.camino[-1]), false)
+
+
+func _averias() -> void:
+	Guardado.escribir("dinero", 200.0)
+	Partida.pagar_o_deber(150.0)
+	_es("el mecánico, con dinero", [Guardado.leer("dinero"), Guardado.leer("deuda")], [50.0, 0.0])
+	Partida.pagar_o_deber(150.0)
+	_es("y lo que falta, a la deuda", [Guardado.leer("dinero"), Guardado.leer("deuda")], [0.0, 100.0])
+	_es("nada en los tres primeros", range(1, 4).any(func(p: int) -> bool: return range(200).any(func(s: int) -> bool: return Averia.toca(p, s) != "")), false)
+	_es("siempre en la helada", Averia.toca(13, 7), "frio")
+	var veces := range(400).filter(func(s: int) -> bool: return Averia.toca(5, s) != "").size() / 400.0
+	_es("a veces en las demás", absf(veces - Ajustes.PROB_AVERIA_MOTOR) < 0.08, true)
+	Averia.anotar(5, 9, false)
+	_es("salir no la quita", [Averia.pendiente(5, 9), Averia.hecha(5, 9)], [true, false])
+	Averia.anotar(5, 9, true)
+	_es("una por pedido", [Averia.pendiente(5, 9), Averia.hecha(5, 9), Averia.hecha(6, 9)], [false, true, false])
 
 
 ## Jugar una prueba no cambia nada de la partida del jugador, ni en memoria ni en el disco.

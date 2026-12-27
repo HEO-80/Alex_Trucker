@@ -75,6 +75,8 @@ var cinta: Cinta  ## Por la que llegan las neveras, si hoy toca
 var _enflejadora := false
 var _retractiladora := false
 var _btn_girar: Control
+var _falla := INF  ## Segundos de carga que faltan para que el toro haga el ruido raro
+var _fallando := false  ## Ya lo hace: la próxima vez que se use, la horquilla no sube
 var _barra: Node2D
 var _barra_film: Node2D
 var _txt_placas: Array[Label] = []  # las que quedan: madera y metal
@@ -143,6 +145,7 @@ func _ready() -> void:
 	if cinta:
 		tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), true) + Ajustes.SEGUNDOS_PLACAS + tipos.size() * 4.0
 	_montar()
+	_preparar_averia()
 	_montar_placas()
 	_montar_girar()
 	_barra = _montar_barra()
@@ -695,7 +698,39 @@ func _arreglar(sitio: Vector2) -> void:
 	Sonido.sonar("palet_colocado")
 
 
+## El hidráulico del toro avisa y, unos segundos después, la horquilla deja de subir.
+func _preparar_averia() -> void:
+	var semilla := int(Guardado.leer("semilla"))
+	if descarga or not con_toro or Averia.hecha(pedido, semilla) or Averia.toca(pedido, semilla) != "hidraulico":
+		return
+	var entre: Array = Ajustes.AVERIA_TORO_SEGUNDOS
+	_falla = 6.0 if Probar.averia() != "" or Averia.pendiente(pedido, semilla) else lerpf(entre[0], entre[1], Pedido._dado(semilla, 9).randf())
+
+
+func _mover_averia(delta: float) -> void:
+	_falla -= delta
+	if _falla > 0.0:
+		return
+	if not _fallando:
+		_fallando = true
+		Averia.anotar(pedido, int(Guardado.leer("semilla")), false)
+	if fmod(-_falla, 1.4) < delta:
+		Sonido.sonar("palet_suelto", -4)
+		traspaleta._echar_polvo()
+
+
+func _averiar() -> void:
+	_falla = INF
+	_fallando = false
+	_soltar_dedos()
+	await Averia.abrir(self, "hidraulico", pedido)
+	_actualizar_marcadores()
+
+
 func _pulsar_accion() -> void:
+	if _fallando and -_falla > Ajustes.AVERIA_AVISO and traspaleta.palet == null and palet_en(traspaleta.punto_horquilla()):
+		_averiar()
+		return
 	_arreglando = _para_arreglar()
 	_pulsado = 0.0
 	if _arreglando == Vector2.INF:
@@ -719,6 +754,8 @@ func _trabajar(delta: float) -> void:
 	if en_sala:
 		return
 	_explica.tic(delta, _interfaz)
+	if _explica.cartel == null:
+		_mover_averia(delta)
 	_pisar_placas()
 	_barra.visible = false
 	_barra_film.visible = false
@@ -1162,6 +1199,8 @@ func _objetivo() -> Array[String]:
 func _que_toca() -> Array:
 	if en_sala:
 		return ["TU ALMACÉN, VACÍO. SAL AL MUELLE POR UN LADO", SALA + Vector2(1280 - _pared(545) - 30, 430)]
+	if _fallando and (-_falla < Ajustes.AVERIA_AVISO or fmod(-_falla, 6.0) < 2.0):
+		return ["LA HORQUILLA HACE UN RUIDO RARO...", Vector2.ZERO]
 	var llevado := traspaleta.palet
 	var delante: Palet = null if llevado else palet_en(traspaleta.punto_horquilla())
 	if llevado and llevado.tipo.placa:

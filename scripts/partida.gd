@@ -91,6 +91,14 @@ static func multa_policia(euros: float) -> void:
 		_contar_multa(0, 0, euros)
 
 
+## Paga ahora lo que pueda y lo demás lo debe. No se devuelve al repetir un viaje.
+static func pagar_o_deber(euros: float) -> void:
+	var de_bolsillo := minf(euros, Guardado.leer("dinero"))
+	Guardado.sumar("dinero", -de_bolsillo)
+	Guardado.sumar("deuda", euros - de_bolsillo)
+	Guardado.guardar()
+
+
 static func _contar_multa(bolsillo: float, deuda: float, cobro: float) -> void:
 	var m: Array = Guardado.leer("viaje_multas")
 	Guardado.escribir("viaje_multas", [m[0] + bolsillo, m[1] + deuda, m[2] + cobro])
