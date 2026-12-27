@@ -2,13 +2,18 @@ class_name PantallaMenu
 extends Control
 ## Base de las pantallas que se abren desde el menú: fondo, título y VOLVER.
 
+signal cerrada(a_jugar: bool)  ## Solo encima del juego
+signal comprado(id: String)
+
+var encima := false  ## Abierta desde la pausa, con el juego parado debajo
 var interfaz: Control
 var volver: Button
 var cuadro: Control  ## Aviso o pregunta abierta, si hay
 
 
 func montar(titulo: String) -> void:
-	Sonido.tocar("menu")
+	if not encima:
+		Sonido.tocar("menu")
 	var fondo := TextureRect.new()
 	fondo.texture = load("res://assets/fondos/menu.png")
 	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -37,6 +42,9 @@ func montar(titulo: String) -> void:
 
 
 func salir() -> void:
+	if encima:
+		cerrada.emit(false)
+		return
 	if Partida.a_la_tienda:
 		Partida.continuar(get_tree())
 		return

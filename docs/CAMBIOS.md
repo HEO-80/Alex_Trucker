@@ -8,6 +8,9 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 - Vueltas de 12 pedidos: ningún minijuego se repite hasta que han salido todos. Cada vuelta es más difícil y paga más
 - La tienda enseña el próximo pedido y marca lo que ayuda en él. Cada producto dice dónde se nota
 - Aviso al estrenar una mejora del camión
+- La tienda se abre desde la pausa a partir del pedido 3, con todo parado. Ya no está en el menú
+- Toro, dirección, frenos y suspensión se montan al volver al almacén
+- "Cómo se juega" en el menú y en la pausa. El menú dice CONTINUAR si hay partida
 - El mecánico habla y, en la carretera, llega con su furgoneta
 - Grietas, hoyos con tierra y con agua, y piedras, con sus dibujos
 - El toro ya no lo presta el jefe

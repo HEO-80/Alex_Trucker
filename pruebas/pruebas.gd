@@ -149,7 +149,29 @@ func _vueltas() -> void:
 
 func _tienda() -> void:
 	Guardado.escribir("pedido", 11.0)
+	Partida.a_la_tienda = true
 	_es("dice qué ayuda", Vueltas.consejo(), "Próximo pedido: carretera helada. Te ayudan: dirección, frenos y suspensión")
+	Partida.a_la_tienda = false
+	_es("a medias de un pedido, el siguiente", Vueltas.proximo(), 12)
+	Guardado.escribir("pedido", 2.0)
+	_es("en el pedido 2, cerrada", Partida.tienda_abierta(), false)
+	Guardado.escribir("pedido", 3.0)
+	_es("en el 3, cerrada hasta que la enseña el jefe", Partida.tienda_abierta(), false)
+	Guardado.escribir("tienda_presentada", true)
+	_es("y después, abierta", Partida.tienda_abierta(), true)
+	Guardado.escribir("tienda_presentada", false)
+	Guardado.escribir("pedido", 6.0)
+	_es("una partida que ya pasó del 3 la tiene abierta", Partida.tienda_abierta(), true)
+	Guardado.escribir("dinero", 5000.0)
+	Producto.uno("toro").comprar()
+	_es("el toro espera al almacén", [Partida.tiene("toro"), Producto.uno("toro").comprado(), Producto.uno("toro").comprar()], [false, true, false])
+	Producto.uno("herramientas").comprar()
+	_es("las herramientas, al momento", Partida.tiene("herramientas"), true)
+	Partida._montar_compras()
+	_es("al volver, el toro está montado", [Partida.tiene("toro"), Guardado.leer("por_montar")], [true, []])
+	Guardado.escribir("deuda", 0.0)
+	Guardado.escribir("pedido", 13.0)
+	_es("el almacén no se compra a medias de un pedido", Producto.uno("almacen").motivo(), "Termina antes el pedido")
 	for j: String in Ajustes.JUEGOS:
 		for id: String in Ajustes.JUEGOS[j].ayudan:
 			_es("%s: %s se vende" % [j, id], Producto.uno(id) != null and Producto.uno(id).disponible, true)
@@ -161,6 +183,7 @@ func _mejoras_camion() -> void:
 	for id: String in ["direccion", "frenos", "suspension"]:
 		_es("se compra " + id, Producto.uno(id).comprar(), true)
 	_es("cuestan", Guardado.leer("dinero"), 150.0)
+	Partida._montar_compras()
 	_es("aguanta más y paga más", [Partida.giro_suave() > antes[0], Partida.frenada_suave() > antes[1], Partida.paga_mejoras() > antes[2]], [true, true, true])
 
 
@@ -516,7 +539,7 @@ func _boton(n: Node, texto: String) -> Button:
 ## Se pulsa de verdad: tiene que salir el recibo con sus botones.
 func _boton_cobrar() -> void:
 	_nueva()
-	for d: Array in [["fase", "descarga"], ["cobro_explicado", true], ["tienda_avisada", true], ["explicacion", 4.0],
+	for d: Array in [["fase", "descarga"], ["cobro_explicado", true], ["pedido", 6.0], ["explicacion", 4.0],
 			["carga", [["estandar", 0, 0, 0, true, 0]]]]:
 		Guardado.escribir(d[0], d[1])
 	var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()

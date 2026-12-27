@@ -55,7 +55,7 @@ const POR_DEFECTO := {
 	## Lo que ya se ha explicado
 	"explicacion": 0.0,  # por cuál va en el almacén. 4: vistas todas
 	"cobro_explicado": false,
-	"tienda_avisada": false,
+	"tienda_presentada": false,  # el jefe ya la ha enseñado, al empezar el pedido 3
 	## Multiplica la inestabilidad de la carga. Menos de 1: se mueve menos.
 	"habilidad": 1.0,
 	"equilibrio": 0.0,  # palets dejados en su sitio, menos las caídas
@@ -67,6 +67,7 @@ const POR_DEFECTO := {
 	"deuda_puesta": false,  # la deuda solo nace una vez, aunque se repita el trayecto
 	"dinero": 0.0,
 	"compras": [],  # id de cada producto comprado
+	"por_montar": [],  # lo pagado que se monta al volver al almacén
 	## El móvil
 	"ultima_llamada": "",  # quién fue
 	"llamadas_oidas": {},  # id de la llamada -> veces que ha sonado

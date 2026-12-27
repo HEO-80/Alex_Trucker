@@ -14,6 +14,8 @@ var _flecha: Control
 
 func _ready() -> void:
 	montar("")
+	if encima:
+		volver.text = "SEGUIR"
 	_dinero = Contador.new("icono_moneda", 230)
 	interfaz.add_child(_dinero)
 	_dinero.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -84,7 +86,10 @@ func _pintar() -> void:
 		var p := productos[i]
 		var pie := p.motivo()
 		var color := Ui.ROJO if p.disponible else Color.WHITE
-		if p.comprado():
+		if p.por_montar():
+			pie = "SE MONTA EN EL ALMACÉN"
+			color = Ui.VERDE
+		elif p.comprado():
 			pie = "COMPRADO"
 			color = Ui.VERDE
 		elif p.consumible:
@@ -129,7 +134,7 @@ func _elegir(p: Producto) -> void:
 	elif p.pide_sin_deuda:
 		abrir(Ui.confirmar(interfaz, "DEJAR AL JEFE", _aviso_despedida(p), _comprar.bind(p)))
 	else:
-		abrir(Ui.confirmar(interfaz, p.nombre.to_upper(), p.explica() + "\n¿Comprar por %s?" % Ui.euros(p.cuesta()), _comprar.bind(p)))
+		abrir(Ui.confirmar(interfaz, p.nombre.to_upper(), p.explica() + p.cuando() + "\n¿Comprar por %s?" % Ui.euros(p.cuesta()), _comprar.bind(p)))
 
 
 ## Lo que se pierde y lo que se conserva, antes de decir que sí.
@@ -148,6 +153,7 @@ func _comprar(p: Producto) -> void:
 			Partida.a_la_tienda = false
 			Partida.continuar.call_deferred(get_tree())
 			return
+		comprado.emit(String(p.id))
 		_dinero.contar(antes, Guardado.leer("dinero"), Ui.euros)
 		_pintar()
 		_quitar_flecha()

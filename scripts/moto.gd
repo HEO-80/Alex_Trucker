@@ -503,7 +503,7 @@ func _pausar() -> void:
 	if estado == CORRE:
 		estado = PAUSA
 		_jugando(false)
-		_panel = Ui.cuadro(_interfaz, "PAUSA", [], Probar.al_pausar([["CONTINUAR", _pausar], ["DESDE EL PRINCIPIO", _otra], ["MENÚ", _menu]]))
+		_panel = Pausa.cuadro(self, _interfaz, _pausar, [["DESDE EL PRINCIPIO", _otra]], true, _reto)
 	elif estado == PAUSA:
 		_panel.queue_free()
 		estado = CORRE

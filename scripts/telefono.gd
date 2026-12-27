@@ -96,7 +96,8 @@ func _ready() -> void:
 func _montar_movil() -> void:
 	var alto := 226.0
 	var aparato := Ui.imagen("movil_bueno" if _bueno else "movil_viejo", Vector2(140, alto))
-	add_child(_movil)
+	if _movil.get_parent() == null:
+		add_child(_movil)
 	_movil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_movil.anchor_left = 1
 	_movil.anchor_right = 1
@@ -154,11 +155,25 @@ func sonar(l: Dictionary) -> void:
 	estado = SUENA
 	_tiempo = 0.0
 	_elegida = -1
-	var p := Llamadas.persona(l.quien)
-	_foto.texture = load("res://assets/sprites/%s.png" % (p.cara if _bueno else "cara_desconocido"))
-	_nombre.text = p.nombre if _bueno else "LLAMADA ENTRANTE"
+	_ensenar_quien(_bueno)
 	_timbre.play()
 	_pintar()
+
+
+func _ensenar_quien(si: bool) -> void:
+	var p := Llamadas.persona(llamada.quien)
+	_foto.texture = load("res://assets/sprites/%s.png" % (p.cara if si else "cara_desconocido"))
+	_nombre.text = p.nombre if si else "LLAMADA ENTRANTE"
+
+
+## Móvil nuevo, comprado a medio viaje. Si está sonando, ya dice quién es.
+func estrenar() -> void:
+	_bueno = true
+	for c in _movil.get_children():
+		c.queue_free()
+	_montar_movil()
+	if ocupado() and not llamada.is_empty():
+		_ensenar_quien(true)
 
 
 ## Un mensaje escrito: no hay que cogerlo.

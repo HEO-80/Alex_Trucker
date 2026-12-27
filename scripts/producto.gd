@@ -72,7 +72,19 @@ func es_rollo() -> bool:
 
 
 func comprado() -> bool:
-	return de_serie or (not consumible and String(id) in Guardado.leer("compras"))
+	return de_serie or por_montar() or (not consumible and String(id) in Guardado.leer("compras"))
+
+
+## Pagado, pero todavía sin montar: el camión y el toro están en el almacén.
+func por_montar() -> bool:
+	return String(id) in Guardado.leer("por_montar")
+
+
+## Cuándo empieza a funcionar, si no es al momento.
+func cuando() -> String:
+	if String(id) in Ajustes.SE_MONTA:
+		return "\nSe monta al volver al almacén."
+	return "\nVale desde el siguiente pedido." if Pedido.CAJAS.has(String(id)) else ""
 
 
 ## Por qué no se puede comprar ahora. Vacío si se puede.
@@ -83,7 +95,7 @@ func motivo() -> String:
 		return "Acaba el pedido %d" % Vueltas.ultimo()
 	if pide_sin_deuda and Guardado.leer("deuda") > 0:
 		return "Paga antes la deuda"
-	if pide_sin_deuda and Guardado.leer("fase") != "carga":
+	if pide_sin_deuda and not Partida.a_la_tienda:
 		return "Termina antes el pedido"
 	var falta: float = cuesta() - Guardado.leer("dinero")
 	return "Te faltan " + Ui.euros(falta) if falta > 0 else ""
@@ -105,8 +117,6 @@ func comprar() -> bool:
 	elif consumible:
 		Partida.dar_placa(String(id))
 	else:
-		Guardado.leer("compras").append(String(id))
-		if Ajustes.ESTRENOS.has(String(id)):
-			Guardado.leer("estrena").append(String(id))
+		Guardado.leer("por_montar" if String(id) in Ajustes.SE_MONTA else "compras").append(String(id))
 	Guardado.guardar()
 	return true

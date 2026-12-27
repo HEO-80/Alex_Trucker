@@ -74,6 +74,11 @@ var _txt_film: Label
 var cinta: Cinta  ## Por la que llegan las neveras, si hoy toca
 var _enflejadora := false
 var _retractiladora := false
+var _candado_film: Sprite2D
+var _puesto: Sprite2D  # el de los flejes
+enum Ensena { NADA, HABLA, FLECHA }  ## La tienda, la primera vez
+var _ensena := Ensena.NADA
+var _flecha_pausa: Control
 var _btn_girar: Control
 var _falla := INF  ## Segundos de carga que faltan para que el toro haga el ruido raro
 var _fallando := false  ## Ya lo hace: la próxima vez que se use, la horquilla no sube
@@ -272,6 +277,8 @@ func _process(delta: float) -> void:
 		var f := traspaleta.vel.length() / traspaleta.tipo.velocidad
 		_motor.volume_linear = move_toward(_motor.volume_linear, 0.22 + 0.25 * f if estado == Estado.JUGANDO else 0.0, delta)
 		_motor.pitch_scale = 0.85 + 0.3 * f
+	if estado == Estado.JUGANDO and pedido == Ajustes.PEDIDO_TIENDA and not descarga and not Guardado.leer("tienda_presentada") and not Probar.activa and not Partida.propio():
+		_presentar_tienda()
 
 
 ## Endereza el palet que lleva, o lo cruza. Con varios juntos no se puede.
@@ -435,12 +442,16 @@ func _persianas() -> Array[int]:
 
 
 func _poner_puestos() -> void:
-	_poner_objeto.call_deferred("enflejadora" if _enflejadora else "puesto_flejes", FLEJES_PUESTO, Vector2(118, 30), FLEJES_ESCALA)
+	_poner_puesto.call_deferred()
 	_poner_film()
 	if not descarga:
 		_txt_flejes = _poner_rollo("rollo_fleje", FLEJES + Vector2(-72, -8), 0.62)
 		_contar(_txt_flejes, flejes)
 	_poner_objeto.call_deferred("estante_placas", ESTANTE, Vector2(130, 30))
+
+
+func _poner_puesto() -> void:
+	_puesto = _poner_objeto("enflejadora" if _enflejadora else "puesto_flejes", FLEJES_PUESTO, Vector2(118, 30), FLEJES_ESCALA)
 
 
 func _poner_rollo(imagen: String, sitio: Vector2, tam: float) -> Label:
@@ -466,8 +477,27 @@ func _poner_film() -> void:
 	if film == 0 and not _retractiladora:
 		_txt_film.text = ""
 		var c := _sprite(load("res://assets/sprites/icono_candado.png"), FILM)
+		_candado_film = c
 		c.scale = Vector2.ONE * 40.0 / c.texture.get_width()
 		add_child(c)
+
+
+## Comprada a medio cargar: los palets vacíos se van y el rollo se aparta.
+func _cambiar_a_retractiladora() -> void:
+	_retractiladora = true
+	for o: Array in OBJETOS:
+		if o[0] == "pila_palets":
+			_solidos.erase(Rect2(o[1] - o[2] / 2, o[2]))
+	for s in _mundo.get_children():
+		if s is Sprite2D and s.texture.resource_path.ends_with("/pila_palets.png"):
+			s.queue_free()
+	if is_instance_valid(_candado_film):
+		_candado_film.queue_free()
+	if _txt_film:
+		_contar(_txt_film, film)
+		for c in [_txt_film, get_child(_txt_film.get_index() - 1)]:
+			c.position += Vector2(-30, 42)
+	_poner_retractiladora()
 
 
 func _poner_retractiladora() -> void:
@@ -1513,16 +1543,78 @@ func _ganar() -> void:
 	], Probar.al_acabar([["A LA CARRETERA", _seguir]]))
 
 
-func _botones_pausa() -> Array:
-	var lista := super()
-	if not descarga:
-		lista.insert(2, ["EXPLICACIONES", _repetir_explicaciones])
-	return lista
+## Cargando o descargando sin más, al salir de la tienda no hace falta cuenta atrás.
+func _cuadro_pausa() -> Control:
+	return Pausa.cuadro(self, _interfaz, _continuar, [], cinta != null or not muelle.is_empty())
 
 
-func _repetir_explicaciones() -> void:
-	_explica.reiniciar()
-	_continuar()
+func _pausar() -> void:
+	if _ensena == Ensena.HABLA:
+		return
+	if _ensena == Ensena.FLECHA:
+		_ensena = Ensena.NADA
+		_flecha_pausa.queue_free()
+		Guardado.escribir("tienda_presentada", true)
+		estado = Estado.JUGANDO
+		super()
+		_ensenar_carrito()
+		return
+	super()
+
+
+## Al empezar el pedido 3 el jefe habla de la tienda y una flecha dice dónde está.
+func _presentar_tienda() -> void:
+	_ensena = Ensena.HABLA
+	estado = Estado.PAUSA
+	_soltar_dedos()
+	var d := Dialogo.new([{"nombre": "JEFE", "cara": "jefe_cara_serio", "texto": "Con lo que has ahorrado, igual te interesa comprar algo. Tú verás."}])
+	_interfaz.add_child(d)
+	await d.terminado
+	d.queue_free()
+	_flecha_pausa = _flecha_que_bota("derecha", _btn_pausa.get_global_rect().get_center() - _interfaz.global_position + Vector2(-146, -40), _interfaz)
+	_ensena = Ensena.FLECHA
+
+
+func _flecha_que_bota(lado: String, sitio: Vector2, padre: Control) -> Control:
+	var f := Ayuda.flecha(lado, 80)
+	padre.add_child(f)
+	f.position = sitio
+	var va := Vector2.from_angle(Ayuda.GIROS[lado]) * -22
+	var bota := f.create_tween().set_loops()
+	bota.tween_property(f, "position", sitio + va, 0.35).set_trans(Tween.TRANS_SINE)
+	bota.tween_property(f, "position", sitio, 0.35).set_trans(Tween.TRANS_SINE)
+	return f
+
+
+## Dentro de la pausa: la flecha en el carrito y dos carteles, uno detrás de otro.
+func _ensenar_carrito() -> void:
+	var c := _panel
+	await get_tree().process_frame
+	for b: Button in c.get_meta("pie").get_children():
+		if b.text == "TIENDA":
+			_flecha_que_bota("izquierda", Vector2(b.get_global_rect().end.x - _interfaz.global_position.x + 26, b.get_global_rect().get_center().y - _interfaz.global_position.y - 40), c)
+	for texto: String in ["Aquí gastas tu dinero en mejorar", "Puedes entrar cuando quieras desde la pausa"]:
+		var cartel := Cartel.new(texto)
+		c.add_child(cartel)
+		cartel.position = Vector2(4, 4)
+		await get_tree().create_timer(4.0).timeout
+		if not is_instance_valid(c) or not c.is_inside_tree():
+			return
+		if texto.begins_with("Aquí"):
+			cartel.queue_free()
+
+
+## Lo que se compra desde la pausa y funciona al momento.
+func al_comprar(id: String) -> void:
+	match id:
+		"maquina_flejes":
+			_enflejadora = true
+			_puesto.queue_free()
+			_poner_puesto()
+		"retractiladora":
+			_cambiar_a_retractiladora()
+		"herramientas":
+			_herramientas = true
 
 
 func _fin_de_partida() -> void:

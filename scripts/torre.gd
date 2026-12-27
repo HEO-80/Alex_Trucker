@@ -378,6 +378,10 @@ func _seguir() -> void:
 	Partida.continuar(get_tree())
 
 
+func _cuadro_pausa() -> Control:
+	return Pausa.cuadro(self, _interfaz, _continuar, [], true, desde_menu)
+
+
 func _ir_al_menu() -> void:
 	maquina = ""
 	super()

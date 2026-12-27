@@ -92,7 +92,7 @@ static func abrir(escena: Node, p_tipo: String, pedido: int, p_viene := Callable
 	a.viene = p_viene
 	a.tipo = p_tipo
 	a.nivel = nivel_del(pedido)
-	a.process_mode = Node.PROCESS_MODE_ALWAYS
+	a.process_mode = Node.PROCESS_MODE_PAUSABLE  # la escena está parada, pero esto no
 	a.layer = 5
 	escena.process_mode = Node.PROCESS_MODE_DISABLED
 	escena.add_child(a)
@@ -456,7 +456,7 @@ func pausar() -> void:
 		_jugando = false
 		if is_instance_valid(_sonido):
 			_sonido.stream_paused = true
-		_cuadro = Ui.cuadro(_raiz, "PAUSA", [], Probar.al_pausar([["CONTINUAR", pausar], ["MENÚ", _menu]]))
+		_cuadro = Pausa.cuadro(self, _raiz, pausar, [], true, reto)
 	elif is_instance_valid(_cuadro) and _pausa.visible:
 		_cuadro.queue_free()
 		if is_instance_valid(_sonido):
@@ -465,8 +465,12 @@ func pausar() -> void:
 		_casillas[Vector2i(0, tubos.entrada)].grab_focus()
 
 
-func _menu() -> void:
-	get_tree().change_scene_to_file("res://escenas/menu.tscn")
+## Con las herramientas recién compradas, el líquido tarda más en salir.
+func al_comprar(id: String) -> void:
+	if id == "herramientas" and tubos.estado == Tuberias.ESPERA:
+		espera += Ajustes.AVERIA_HERRAMIENTAS
+	if get_parent().has_method("al_comprar"):
+		get_parent().al_comprar(id)
 
 
 func _input(evento: InputEvent) -> void:

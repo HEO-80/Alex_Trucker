@@ -85,6 +85,8 @@ const PALETS_FILM := 20  ## Palets que se envuelven con un rollo
 const FILM_AGUANTA := 0.04  ## Lo que le llega a uno con film. Con flejes, PRECINTADO_AGUANTA
 
 const ROTAS_CAIDA_PRECINTADO := 1  ## Cajas que se rompen si cae un palet precintado
+const PEDIDO_TIENDA := 3  ## En el que se abre la tienda
+const SE_MONTA: Array[String] = ["toro", "direccion", "frenos", "suspension"]  ## Lo que espera a volver al almacén
 const PEDIDO_FLEJES := 2  ## En el que se aprende a precintar
 
 # --- Herramientas ---

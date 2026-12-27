@@ -15,6 +15,8 @@ static func continuar(arbol: SceneTree) -> void:
 	if Probar.activa and Guardado.leer("fase") not in ["oficina", "final"]:
 		Probar.acabar()
 		return
+	if Guardado.leer("fase") == "carga":
+		_montar_compras()
 	var escena: String = ESCENAS.get(Guardado.leer("fase"), "intro")
 	if Guardado.leer("fase") == "descarga" and Pedido.especial(int(Guardado.leer("pedido"))) == "curling":
 		escena = "curling"
@@ -31,6 +33,22 @@ static func continuar(arbol: SceneTree) -> void:
 	if Guardado.leer("fase") == "carga" and load("res://scripts/encargo.gd").toca():
 		escena = "encargo"
 	arbol.change_scene_to_file("res://escenas/%s.tscn" % escena)
+
+
+## La tienda se abre en el pedido 3, cuando el jefe la enseña.
+static func tienda_abierta() -> bool:
+	var n: float = Guardado.leer("pedido")
+	return propio() or n > Ajustes.PEDIDO_TIENDA or (n == Ajustes.PEDIDO_TIENDA and Guardado.leer("tienda_presentada"))
+
+
+## En el almacén: lo que se ha comprado para el camión y el toro, a su sitio.
+static func _montar_compras() -> void:
+	for id: String in Guardado.leer("por_montar"):
+		Guardado.leer("compras").append(id)
+		if Ajustes.ESTRENOS.has(id):
+			Guardado.leer("estrena").append(id)
+	if Guardado.leer("por_montar"):
+		Guardado.escribir("por_montar", [])
 
 
 ## Si al llegar hay que meter el camión marcha atrás.
@@ -245,6 +263,7 @@ static func montar_almacen(tamano: String) -> void:
 	Guardado.escribir("almacen", tamano, false)
 	# Lo suyo se lo lleva: el móvil y el manos libres
 	Guardado.escribir("compras", Guardado.leer("compras").filter(Producto.es_de_alex), false)
+	Guardado.escribir("por_montar", [], false)
 	Guardado.escribir("caja", "carton", false)
 	Guardado.escribir("flejes", 0.0, false)
 	Guardado.escribir("film", 0.0, false)

@@ -79,9 +79,9 @@ static func _barajar(semilla: int, ultimo_juego: String) -> Array:
 
 # --- Lo que se enseña --------------------------------------------------------
 
-## El pedido para el que se compra: el que está por cargar o en la carretera, o el siguiente.
+## El pedido para el que se compra: después de cobrar, el que viene; a medias de uno, el siguiente.
 static func proximo() -> int:
-	return int(Guardado.leer("pedido")) + int(Guardado.leer("fase") == "descarga")
+	return int(Guardado.leer("pedido")) + int(not Partida.a_la_tienda)
 
 
 ## Los productos que se notan en él.

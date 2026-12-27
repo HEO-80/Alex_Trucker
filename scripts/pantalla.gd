@@ -26,7 +26,7 @@ func _process(_delta: float) -> void:
 		var v := DisplayServer.window_get_size()
 		if (v.y > v.x) != _girado:
 			_girado = not _girado
-			get_tree().paused = _girado
+			get_tree().paused = _girado or Pausa.abierta
 			AudioServer.set_bus_mute(0, _girado)
 	if _limpio:
 		_poner(0.0)

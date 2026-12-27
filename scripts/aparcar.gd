@@ -416,15 +416,7 @@ func _pausar() -> void:
 	if estado == CONDUCE:
 		estado = PAUSA
 		_jugando(false)
-		var botones := [["CONTINUAR", _pausar]]
-		if _reto:
-			botones.append(["DESDE EL PRINCIPIO", _otra])
-		else:
-			botones.append(["QUE LO APARQUE OTRO (%s)" % Ui.euros(Ajustes.APARCAR_EUROS_OTRO), func() -> void:
-				_panel.queue_free()
-				_acabar(true)])
-		botones.append(["MENÚ", func() -> void: get_tree().change_scene_to_file("res://escenas/menu.tscn")])
-		_panel = Ui.cuadro(_interfaz, "PAUSA", [], Probar.al_pausar(botones))
+		_panel = Pausa.cuadro(self, _interfaz, _pausar, [["DESDE EL PRINCIPIO", _otra]] if _reto else [], true, _reto)
 	elif estado == PAUSA:
 		_panel.queue_free()
 		estado = CONDUCE

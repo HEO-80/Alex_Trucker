@@ -40,6 +40,7 @@ var _del_jefe := {}  # la suya que está sin coger
 var _vez := 0  # las veces que ha llamado el jefe con lo mismo
 var _espera_otra := 0.0
 var _propina := {}
+var _manos_tarde := false  # manos libres comprado con la policía detrás: vale desde la próxima llamada
 var _buzon := {}  # la llamada que está en el contestador
 var _espera_buzon := 0.0
 var _por_policia := false  # la sirena ha cortado la llamada
@@ -728,8 +729,16 @@ func _perder() -> void:
 		["REINTENTAR", func() -> void: get_tree().reload_current_scene()], ["MENÚ", _al_menu]]))
 
 
-func _botones_pausa() -> Array:
-	return [["CONTINUAR", _pausar], ["CONTROLES", _ver_controles], ["MENÚ", _al_menu]]
+func _cuadro_pausa() -> Control:
+	return Pausa.cuadro(self, _interfaz, _pausar)
+
+
+## Lo que se compra desde la pausa y funciona al momento.
+func al_comprar(id: String) -> void:
+	if id == "movil_bueno":
+		telefono.estrenar()
+	elif id == "manos_libres" and persecucion.activa():
+		_manos_tarde = true
 
 
 func _objetivo() -> Array[String]:
@@ -823,7 +832,9 @@ func _mover_movil(delta: float) -> void:
 		return
 	var tranquilo := _tranquilo(not _del_jefe.is_empty())
 	telefono.tic(tranquilo, delta)
-	var en_la_mano := telefono.hablando() and not Partida.tiene("manos_libres")
+	if not telefono.ocupado():
+		_manos_tarde = false
+	var en_la_mano := telefono.hablando() and (_manos_tarde or not Partida.tiene("manos_libres"))
 	camion.manejo = Ajustes.GIRO_HABLANDO if en_la_mano else 1.0
 	persecucion.tic(en_la_mano, delta)
 	_dar_alto()

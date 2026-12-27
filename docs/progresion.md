@@ -258,6 +258,10 @@ Una vez por vuelta, al llegar al destino, hay que meter el camión de culo en el
 
 Botón RETOS del menú. Cada uno sale cuando ya se ha jugado una vez. Cuentan para el récord, pero no dan dinero ni méritos.
 
+## Cómo se juega
+
+**Hecho.** Ocho páginas con capturas del juego, en el menú y en la pausa. Se pasan con el dedo, con las flechas o con los botones. No sale solo.
+
 ## El cobro y la deuda
 
 **Hecho.** Se cobra una vez, al descargar. La rapidez cuenta solo en el viaje. La mitad del cobro va a la deuda, en cada viaje. Las multas que no se pueden pagar la aumentan. La primera vez, el jefe explica cada línea. En el pedido 1 las cajas rotas no se descuentan, porque los flejes se explican en el 2.
@@ -275,6 +279,13 @@ Botón RETOS del menú. Cada uno sale cuando ya se ha jugado una vez. Cuentan pa
 Cada palet paga 42 € en el primer pedido y 6 € más en cada uno, hasta 120 €.
 
 ## La tienda
+
+**Dónde está.** En la pausa, a partir del pedido 3, y después de cada cobro. Al empezar ese pedido el jefe la enseña, con una flecha y dos carteles. En la introducción y en los retos sueltos no hay.
+
+- Mientras está abierta se para todo. Al cerrarla se sigue donde se estaba, con cuenta atrás de 3 segundos en la carretera y en los minijuegos.
+- **Al momento** funcionan la máquina de flejes, la retractiladora, las herramientas, el móvil bueno, el manos libres y el contestador. **Al volver al almacén**, dirección, frenos, suspensión y toro. **En el pedido siguiente**, las cajas.
+- El manos libres comprado con la policía detrás no salva de esa llamada.
+- El almacén solo se compra entre dos pedidos.
 
 **Hecho.** Cada ficha dice para qué sirve, si se puede comprar y, si no, por qué. Siempre pide confirmar. Arriba sale el próximo pedido y qué ayuda en él, y esos productos llevan el borde amarillo. Al estrenar una mejora del camión, el viaje empieza con un aviso. Casi todo lo comprado hace que cada pedido pague más; las cajas, solo si se usan.
 

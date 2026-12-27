@@ -322,7 +322,7 @@ func _pausar() -> void:
 	elif estado != FIN:
 		_antes = estado
 		estado = PAUSA
-		_panel = Ui.cuadro(_interfaz, "PAUSA", [], Probar.al_pausar([["CONTINUAR", _pausar], ["CONTROLES", _ver_controles], ["MENÚ", _cobro._menu]]))
+		_panel = Pausa.cuadro(self, _interfaz, _pausar)
 
 
 func _ver_controles(texto_boton := "CONTINUAR") -> void:

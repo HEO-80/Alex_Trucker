@@ -498,13 +498,13 @@ func _pausar() -> void:
 	if estado == Estado.JUGANDO:
 		estado = Estado.PAUSA
 		_soltar_dedos()
-		_panel = Ui.cuadro(_interfaz, "PAUSA", [], Probar.al_pausar(_botones_pausa()))
+		_panel = _cuadro_pausa()
 	elif estado == Estado.PAUSA:
 		_continuar()
 
 
-func _botones_pausa() -> Array:
-	return [["CONTINUAR", _continuar], ["CONTROLES", _ver_controles], ["MENÚ", _ir_al_menu]]
+func _cuadro_pausa() -> Control:
+	return Pausa.cuadro(self, _interfaz, _continuar)
 
 
 func _ver_controles(texto_boton := "CONTINUAR") -> void:

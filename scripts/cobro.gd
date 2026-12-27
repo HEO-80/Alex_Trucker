@@ -33,29 +33,20 @@ func entregado(pedido: int, c: Dictionary) -> void:
 	nivel._panel = Ui.cuadro(interfaz, "PEDIDO %d ENTREGADO" % pedido, c.filas, [["COBRAR", _ver.bind(c)]], c.estrellas, false)
 
 
-## La primera vez el jefe explica el recibo y, al salir, se enseña la tienda. Cuando ya
+## La primera vez el jefe explica el recibo. Cuando ya
 ## se puede comprar el almacén, la tienda va primero.
 func _ver(c: Dictionary) -> void:
 	nivel._panel.queue_free()
 	var explica: bool = not Guardado.leer("cobro_explicado")
 	Guardado.escribir("cobro_explicado", true)
 	var botones := [["SIGUIENTE PEDIDO", seguir], ["TIENDA", tienda], ["MENÚ", _menu]]
-	if not Guardado.leer("tienda_avisada"):
-		botones = [["CONTINUAR", _avisar_tienda]]
+	if not Partida.tienda_abierta():
+		botones.remove_at(1)
 	elif Partida.puede_irse():
 		botones = [["TU ALMACÉN", _al_almacen], ["SIGUIENTE PEDIDO", seguir], ["MENÚ", _menu]]
 	if Probar.activa and Probar.actual.id != "cobro":
 		botones = Probar.al_acabar(botones)
 	nivel._panel = Recibo.mostrar(interfaz, "COBRO", c, explica, botones)
-
-
-func _avisar_tienda() -> void:
-	Guardado.escribir("tienda_avisada", true)
-	nivel._panel.queue_free()
-	if not Partida.tiene("maquina_flejes"):
-		Partida.producto_senalado = "maquina_flejes"
-	nivel._panel = Ui.cuadro(interfaz, "MEJORAS", [], [["IR A LA TIENDA", tienda]], -1, false)
-	Ui.poner_mensaje(nivel._panel, "Con tu dinero puedes mejorar el almacén\npara trabajar más rápido y mejor.")
 
 
 func _al_almacen() -> void:

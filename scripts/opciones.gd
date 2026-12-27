@@ -30,6 +30,8 @@ func _ready() -> void:
 	borrar.modulate.a = 0.4 if borrar.disabled else 1.0
 	pie.add_child(borrar)
 	_btn_borrar = borrar
+	if encima:
+		pie.remove_child(borrar)  # con la partida abierta, no
 	columna.add_child(pie)
 	if Partida.tiene("contestador"):
 		_btn_maquina = Ui.boton("", 420)
@@ -39,8 +41,9 @@ func _ready() -> void:
 		_btn_maquina.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		columna.add_child(_btn_maquina)
 		_pintar_contestador()
-	FilaVolumen.enlazar([musica, efectos], volver, ver if not ver.disabled else borrar)
-	borrar.focus_neighbor_top = efectos.barra.get_path()
+	FilaVolumen.enlazar([musica, efectos], volver, ver if not ver.disabled or encima else borrar)
+	if not encima:
+		borrar.focus_neighbor_top = efectos.barra.get_path()
 	musica.barra.grab_focus()
 
 

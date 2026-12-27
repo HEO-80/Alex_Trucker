@@ -580,14 +580,14 @@ func _pausar() -> void:
 		estado = Estado.PAUSA
 		for b: BotonTactil in _botones.values():
 			b.soltar()
-		_cuadro = Ui.cuadro(_interfaz, "PAUSA", [], Probar.al_pausar(_botones_pausa()))
+		_cuadro = _cuadro_pausa()
 	elif estado == Estado.PAUSA:
 		estado = Estado.CONDUCIENDO
 		_cuadro.queue_free()
 
 
-func _botones_pausa() -> Array:
-	return [["CONTINUAR", _pausar], ["CONTROLES", _ver_controles], ["SALTAR", _al_almacen], ["MENÚ", _al_menu]]
+func _cuadro_pausa() -> Control:
+	return Pausa.cuadro(self, _interfaz, _pausar, [["SALTAR", _al_almacen]], true, true)
 
 
 func _al_menu() -> void:

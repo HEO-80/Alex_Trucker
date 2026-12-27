@@ -22,13 +22,18 @@ func _ready() -> void:
 	Ui.ajustar_a_zona_segura(_interfaz)
 	Sonido.tocar("menu")
 	_salir.visible = not OS.has_feature("web")
-	_jugar.pressed.connect(_ir.bind("partidas"))
+	var jugar: BaseButton = _jugar
+	if not Guardado.lista().is_empty():
+		_jugar.visible = false
+		jugar = Ui.boton("CONTINUAR", 330)
+		_interfaz.add_child(jugar)
+	jugar.pressed.connect(_ir.bind("partidas"))
 	_salir.pressed.connect(func() -> void: get_tree().quit())
-	var botones: Array[BaseButton] = [_jugar]
-	var lista := [["TIENDA", "tienda", "icono_carrito"], ["ESTADÍSTICAS", "estadisticas", "icono_grafico"],
+	var botones: Array[BaseButton] = [jugar]
+	var lista := [["CÓMO SE JUEGA", "como_se_juega", ""], ["ESTADÍSTICAS", "estadisticas", "icono_grafico"],
 			["OPCIONES", "opciones", "icono_engranaje"], ["CRÉDITOS", "creditos", ""]]
 	if load("res://scripts/retos.gd").hay():
-		lista.insert(0, ["RETOS", "retos", "icono_trofeo"])
+		lista.insert(1, ["RETOS", "retos", "icono_trofeo"])
 	for b in lista:
 		var boton := Ui.boton(b[0], 330)
 		if b[2] != "":
@@ -59,7 +64,7 @@ func _ready() -> void:
 		_interfaz.add_child(pruebas)
 		pruebas.position = Vector2(16, 12)
 	_arrancar_camion()
-	_jugar.grab_focus()
+	jugar.grab_focus()
 
 
 func _ir(escena: String) -> void:

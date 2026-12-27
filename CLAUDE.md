@@ -107,6 +107,8 @@ Scripts que hay que conocer:
 - `medidor_camion.gd`: cuánto se puede girar y frenar sin que la carga sufra. Usa los mismos valores que el daño.
 - `pista_moto.gd` (el recorrido), `motorista.gd` (la física, sin gráficos), `suelo_moto.gd` y `moto.gd`: el paquete urgente. Si cambia el recorrido, la prueba dice si los dos caminos siguen llegando.
 - `patio.gd` (giros, choques y obrero, sin gráficos), `aparcar.gd` y `volante.gd`: marcha atrás. Los patios están en `Ajustes.APARCAR`; si cambia uno, hay que rehacer su plan en `pruebas/piloto_aparcar.gd`.
+- `pausa.gd`: la pausa de toda la partida y la tienda encima del juego. Lo que funcione al momento de comprarlo se pone en `al_comprar()` de cada escena; lo que espera al almacén, en `Ajustes.SE_MONTA`.
+- `como_se_juega.gd`: las páginas de ayuda. Sus capturas están en `assets/ayuda/`.
 - `vueltas.gd`: qué minijuego toca en cada pedido, en qué vuelta va y qué ayuda en él.
 - `encargo.gd`: lo que dice el jefe al volver al almacén, con las frases en `datos/encargos.json`.
 - `carga_viaje.gd`: el daño de la carga en la carretera.
