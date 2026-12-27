@@ -103,6 +103,7 @@ Scripts que hay que conocer:
 - `pantalla.gd`: F9 oculta los marcadores, solo en pruebas. Para el juego con el móvil en vertical.
 - `cinta.gd`: las neveras que llegan. `curling.gd`: la descarga del 14. `cobro.gd`: bronca, recibo y paso a la tienda, para los dos.
 - `tuberias.gd`: el puzle de la avería, sin gráficos. `averia.gd`: se abre encima y para la escena. `Averia.toca()` dice si hay una en el pedido. `retos.gd`: los retos sueltos del menú.
+- `pista_moto.gd` (el recorrido), `motorista.gd` (la física, sin gráficos), `suelo_moto.gd` y `moto.gd`: el paquete urgente. Si cambia el recorrido, la prueba dice si los dos caminos siguen llegando.
 - `carga_viaje.gd`: el daño de la carga en la carretera.
 - `probar.gd` y `menu_pruebas.gd`: el menú de PRUEBAS (F1), solo en versiones de depuración que no sean web. Usa otra partida con `Guardado.apartar()`. Un minijuego nuevo se añade en `Probar.LISTA`; sus botones de pausa y de final pasan por `Probar.al_pausar()` y `Probar.al_acabar()`.
 - `mando.gd`: los botones del mando y los nombres de tecla o botón de los carteles. No se escribe "ESPACIO" a mano: `Mando.tecla()`.

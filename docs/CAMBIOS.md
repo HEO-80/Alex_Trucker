@@ -4,8 +4,11 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 27-12-2026, falta que Héctor lo pruebe
 
+- El paquete urgente: el pedido 7 es una contrarreloj en moto, con récord y silueta. Sustituye al muelle lleno de ese pedido
+- En la moto: una montaña que se puede subir para tirarse desde la cima
+- En la moto: caballitos, vueltas enteras, tirabuzones, y barro y agua que salpican
 - La avería: puzle de tubos para arreglar el toro, el motor o el frío del camión, o pagar al mecánico
-- Botón RETOS en el menú, con La Torre y La avería y sus récords
+- Botón RETOS en el menú, con La Torre, La avería y El paquete urgente, y sus récords
 - El jefe llama siempre que cambia la entrega, aunque haya un coche pegado todo el rato
 - En el pedido 1 no se descuentan las cajas rotas
 - Menú de PRUEBAS: se entra directo en 18 minijuegos, con una partida aparte. Botón en el menú y F1. Solo en Godot y en el APK de pruebas

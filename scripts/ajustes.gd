@@ -179,7 +179,7 @@ const MENEO_TRISTE := 1.12
 const PEDIDOS_TRISTE := 2  ## Los que dura
 
 # --- La parte 1: lo que tiene cada pedido, además de lo de antes ---
-const ESPECIALES := {4: "muelle", 6: "cambio", 7: "muelle", 8: "contrarreloj", 9: "rivales", 11: "muelle",
+const ESPECIALES := {4: "muelle", 6: "cambio", 7: "moto", 8: "contrarreloj", 9: "rivales", 11: "muelle",
 	12: "neveras", 13: "helada", 14: "curling"}
 const ULTIMO_PEDIDO := 14  ## Al acabarlo se puede comprar el almacén. Después, pedidos sueltos
 const PEDIDO_TORO_PRESTADO := 11  ## Este se hace con el toro, aunque no se haya comprado
@@ -315,6 +315,39 @@ const AVERIAS: Array[Dictionary] = [
 	{"id": "media", "nombre": "MEDIA", "desde": 8, "lado": 5, "camino": [7, 11], "cambios": 5, "tapadas": 0.45, "bloques": 2, "rapidos": 0.0, "lentos": 0.12, "espera": 38.0, "paso": 3.0},
 	{"id": "dificil", "nombre": "DIFÍCIL", "desde": 11, "lado": 6, "camino": [9, 14], "cambios": 6, "tapadas": 0.45, "bloques": 4, "rapidos": 0.22, "lentos": 0.1, "espera": 50.0, "paso": 2.8},
 ]
+
+# --- El paquete urgente: la moto ---
+const MOTO_TIEMPO := 90.0  ## Segundos para llegar
+const MOTO_VELOCIDAD := 620.0  ## Px/s en llano
+const MOTO_ACELERACION := 520.0
+const MOTO_FRENADA := 900.0
+const MOTO_GRAVEDAD := 850.0  ## Poca, para volar más
+const MOTO_INCLINA := 3.4  ## Radianes por segundo, en el aire
+const MOTO_VOLTEA := 12.0  ## Hasta cuánto llega si se deja pulsado: da la vuelta entera
+const MOTO_SEGUNDOS_TIRABUZON := 0.65  ## Lo que tarda. Si se cae antes de acabar, al suelo
+const MOTO_CABALLITO := [1.7, 2.6]  ## Radianes por segundo que sube y que baja la rueda
+const MOTO_CABALLITO_BIEN := 0.3  ## Desde aquí cuenta
+const MOTO_CABALLITO_TOPE := 1.15  ## Más, y se cae hacia atrás
+const MOTO_EUROS_PIRUETA := 15.0  ## Por cada vuelta o tirabuzón
+const MOTO_EUROS_CABALLITO := 2.0  ## Por segundo a una rueda
+const MOTO_EUROS_ESTILO := 120.0  ## Lo más que se cobra por hacer el cabra loca
+const MOTO_AYUDA := 1.0  ## Lo que se endereza sola si no se toca nada
+const MOTO_TORCIDA := 0.8  ## Radianes que puede ir torcida al caer. Más, al suelo
+const MOTO_BIEN := 0.3  ## Con menos, bien caída: empujón
+const MOTO_EMPUJON := 90.0  ## Px/s de regalo
+const MOTO_SEGUNDOS_CAIDA := 2.2  ## En el suelo. Con lo que tarda en coger velocidad, unos 3
+const MOTO_VUELVE := 220.0  ## Velocidad al levantarse
+const MOTO_GOLPES := 3  ## Los que rompen el paquete
+const MOTO_GOLPE_FUERTE := 700.0  ## Px/s contra el suelo para abollarlo
+const MOTO_CHARCO := 230.0  ## Hasta cuánto frena el barro
+const MOTO_AGUA := 430.0  ## Y el agua
+const MOTO_TOPE := 250.0  ## Más despacio, un tronco o una roca solo paran
+const MOTO_PAGO := 260.0  ## Por llegar a tiempo
+const MOTO_EUROS_SEGUNDO := 4.0  ## Por cada uno que sobra
+const MOTO_EUROS_PAQUETE := 45.0  ## Por cada golpe que no se ha llevado, hasta dos
+const MOTO_EUROS_SALTO := 3.0  ## Por cada salto bien caído
+const MOTO_ESTRELLA := 8.0  ## Segundos que tienen que sobrar para la tercera estrella
+const MOTO_TARDE := 90.0  ## Lo que se cobra por entregarlo tarde o roto
 
 # --- El reto de la torre ---
 const TORRE_SEGUNDOS := 60.0  ## Para llevarla de A a B

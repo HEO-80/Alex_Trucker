@@ -14,7 +14,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var de_verdad := Guardado.ruta
 	Guardado.ruta = RUTA
-	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]]:
+	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["LA MOTO", _moto]]:
 		_grupo = g[0]
 		_nueva()
 		g[1].call()
@@ -288,6 +288,40 @@ func _tuberias() -> void:
 	t.soltar()
 	t.correr(1.5)
 	_es("lo que tiene líquido no se mueve", t.cambiar(t.camino[0], t.camino[-1]), false)
+
+
+## El piloto de pruebas llega por los dos caminos, y el de arriba ahorra entre 8 y 15 s.
+func _moto() -> void:
+	var pista := PistaMoto.new()
+	var tarda := {}
+	for arriesga: bool in [false, true]:
+		var m := Motorista.new(pista)
+		var p := PilotoMoto.new(m, arriesga)
+		var pasos := 0
+		while m.estado != Motorista.LLEGA and pasos < 60 * 120:
+			var k := p.mandos()
+			m.mover(k[0], k[1], k[2], 1 / 60.0)
+			pasos += 1
+		tarda[arriesga] = pasos / 60.0
+		_es("%s: llega" % ("arriesgado" if arriesga else "fácil"), m.estado == Motorista.LLEGA and not m.roto() and tarda[arriesga] < Ajustes.MOTO_TIEMPO, true)
+	print("   fácil %.1f s, arriesgado %.1f s" % [tarda[false], tarda[true]])
+	_es("el arriesgado gana de 8 a 15 s", tarda[false] - tarda[true] > 8 and tarda[false] - tarda[true] < 15, true)
+	var quieto := Motorista.new(pista)
+	quieto.golpes = Ajustes.MOTO_GOLPES
+	_es("a los tres golpes se rompe", quieto.roto(), true)
+	Guardado.escribir("pedido", 7.0)
+	Guardado.escribir("fase", "carga")
+	Guardado.escribir("deuda", 1000.0)
+	Guardado.escribir("dinero", 0.0)
+	Guardado.escribir("suelo_pedido", 6.0)
+	_es("el 7 es la moto", Pedido.especial(7), "moto")
+	_es("el 4 y el 11 siguen con muelle lleno", [Pedido.especial(4), Pedido.especial(11)], ["muelle", "muelle"])
+	var c := Partida.acabar_moto(10.4, 1, 10, false)
+	var total := Ajustes.MOTO_PAGO + 10 * Ajustes.MOTO_EUROS_SEGUNDO + Ajustes.MOTO_EUROS_PAQUETE + 10 * Ajustes.MOTO_EUROS_SALTO
+	_es("cobra la moto", [c.total, Guardado.leer("dinero") + 1000.0 - Guardado.leer("deuda")], [total, total])
+	_es("pasa al 8, en el mismo almacén", [Guardado.leer("pedido"), Guardado.leer("fase"), Guardado.leer("suelo_pedido")], [8.0, "carga", 6.0])
+	Guardado.escribir("pedido", 7.0)
+	_es("tarde, poco", Partida.acabar_moto(0, 3, 9, true).total, Ajustes.MOTO_TARDE)
 
 
 func _averias() -> void:

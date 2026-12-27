@@ -29,6 +29,7 @@ const LISTA: Array[Dictionary] = [
 	{"id": "helada", "nombre": "CARRETERA HELADA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "helada"},
 	{"id": "curling", "nombre": "CURLING DE NEVERAS", "estado": HECHO, "escena": "curling", "fase": "descarga", "especial": "curling"},
 	{"id": "cobro", "nombre": "COBRO Y TIENDA", "estado": HECHO, "escena": "pantalla_1", "fase": "descarga"},
+	{"id": "moto", "nombre": "EL PAQUETE URGENTE", "estado": HECHO, "escena": "moto", "fase": "carga", "especial": "moto"},
 	{"id": "averia", "nombre": "LA AVERÍA", "estado": HECHO, "escena": "viaje", "fase": "viaje",
 		"elige": ["¿QUÉ FALLA?", [["HIDRÁULICO DEL TORO", "hidraulico"], ["MOTOR DEL CAMIÓN", "motor"], ["FRÍO DEL CAMIÓN", "frio"]]],
 		"elige2": ["¿CÓMO DE DIFÍCIL?", [["FÁCIL", 0], ["MEDIA", 1], ["DIFÍCIL", 2]]]},

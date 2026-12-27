@@ -58,6 +58,8 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `42_camiones_muelle.png.jpg` | Sí | Traseras de los tres camiones y rampa del muelle |
 | `43_oficina_jefe.png,.jpg` | Sí | Fondo de la despedida. El camión nuevo ya sale por la ventana |
 | `44_tuberias.png.jpeg` | En parte | Tubos, cruce, válvula y manómetro de la avería. No es la que se pidió: ver "Faltan" |
+| `45_moto.png,.jpeg` | Sí | El paquete urgente. El charco, también en la avería. La roca, en la carretera |
+| `46_fondo_campo.png,.jpeg` | Sí | Fondo del paquete urgente. Se repite en espejo |
 
 ## Faltan
 

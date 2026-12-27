@@ -93,6 +93,11 @@ const POR_DEFECTO := {
 	"averia_explicada": false,
 	"averia_jugada": false,  # ya se puede repetir desde el menú
 	"record_averia": {"facil": 0.0, "media": 0.0, "dificil": 0.0},  # segundos. 0: ninguno
+	## El paquete urgente
+	"moto_presentada": false,  # ya se ha visto el diálogo
+	"moto_jugada": false,
+	"record_moto": 0.0,  # segundos. 0: ninguno
+	"moto_fantasma": [],  # la mejor carrera: x, y y ángulo por cien, 10 veces por segundo
 	## Estadísticas acumuladas
 	"llamadas_cogidas": 0.0,
 	"multas": 0.0,

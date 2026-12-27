@@ -21,6 +21,8 @@ static func continuar(arbol: SceneTree) -> void:
 		escena = "curling"
 	if Guardado.leer("fase") == "carga" and Pedido.cajas_compradas().size() > 1 and not Pedido.de_neveras(int(Guardado.leer("pedido"))):
 		escena = "cajas"
+	if Guardado.leer("fase") == "carga" and Pedido.especial(int(Guardado.leer("pedido"))) == "moto":
+		escena = "moto"
 	if Guardado.leer("fase") == "carga" and _retos() > int(Guardado.leer("torre_ofrecida")):
 		escena = "torre"
 		Torre.desde_menu = false
@@ -258,11 +260,29 @@ static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) ->
 	# En el primero todavía no se han explicado los flejes: el jefe riñe, pero no descuenta
 	var perdona: bool = Guardado.leer("pedido") <= Ajustes.PEDIDO_SIN_DESCUENTO and rotas > 0
 	var descuento := 0.0 if perdona else roundf(rotas * Ajustes.EUROS_CAJA_ROTA * parte_rotas)
-	var apuntes: Array = Guardado.leer("apuntes")
-	var suelto := 0.0
-	for a: Array in apuntes:
-		suelto += a[1]
-	var total := maxf(0.0, pago + extra + mejoras + rapidez - descuento + suelto)
+	var neveras := Pedido.de_neveras(int(Guardado.leer("pedido")))
+	var lineas := [
+		["%d %s" % [palets, "neveras entregadas" if neveras else "palets entregados"], pago, "Por cada palet que llega, cobras.", true],
+		["Pedido de nivel %d (+%d %%)" % [nivel() + 1, tanto_por_ciento()], extra, "Por tus méritos te encargan pedidos que pagan más.", true],
+		["Rapidez: te %s %d s" % ["ha sobrado" if segundos == 1 else "han sobrado", segundos], rapidez, "Si llegas pronto, te doy un extra.", true],
+		["%d %s" % [rotas, ("nevera rota" if neveras else "caja rota") if rotas == 1 else ("neveras rotas" if neveras else "cajas rotas")] + (": en el primer pedido no se pagan" if perdona else ""), -descuento, "Caja rota, caja que pagas. Precinta los palets.", true],
+	]
+	if mejoras > 0.0:
+		lineas.insert(2, ["Tus compras (+%d %%)" % roundi(paga_mejoras() * 100), mejoras, "Con mejor material, el cliente paga más.", true])
+	if extra == 0.0:
+		lineas.remove_at(1)
+	return _repartir(lineas)
+
+
+## Suma las líneas y lo que haya apuntado, y separa lo de la deuda.
+static func _repartir(lineas: Array) -> Dictionary:
+	for a: Array in Guardado.leer("apuntes"):
+		lineas.append([a[0], a[1], "", true])
+	Guardado.escribir("apuntes", [], false)
+	var total := 0.0
+	for l: Array in lineas:
+		total += l[1]
+	total = maxf(0.0, total)
 	var debia: float = Guardado.leer("deuda")
 	var a_deuda := minf(roundf(total * Ajustes.PARTE_DEUDA), debia)
 	var antes: float = Guardado.leer("dinero")
@@ -270,21 +290,7 @@ static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) ->
 	Guardado.sumar("dinero", total - a_deuda)
 	Guardado.sumar("deuda", -a_deuda)
 	Guardado.guardar()
-	var neveras := Pedido.de_neveras(int(Guardado.leer("pedido")))
-	var lineas := [
-		["%d %s" % [palets, "neveras entregadas" if neveras else "palets entregados"], pago, "Por cada palet que llega, cobras.", true],
-		["Pedido de nivel %d (+%d %%)" % [nivel() + 1, tanto_por_ciento()], extra, "Por tus méritos te encargan pedidos que pagan más.", true],
-		["Rapidez: te %s %d s" % ["ha sobrado" if segundos == 1 else "han sobrado", segundos], rapidez, "Si llegas pronto, te doy un extra.", true],
-		["%d %s" % [rotas, ("nevera rota" if neveras else "caja rota") if rotas == 1 else ("neveras rotas" if neveras else "cajas rotas")] + (": en el primer pedido no se pagan" if perdona else ""), -descuento, "Caja rota, caja que pagas. Precinta los palets.", true],
-		["Total del viaje", total, "Esto es lo que has ganado.", false],
-	]
-	for a: Array in apuntes:
-		lineas.insert(lineas.size() - 1, [a[0], a[1], "", true])
-	Guardado.escribir("apuntes", [], false)
-	if mejoras > 0.0:
-		lineas.insert(2, ["Tus compras (+%d %%)" % roundi(paga_mejoras() * 100), mejoras, "Con mejor material, el cliente paga más.", true])
-	if extra == 0.0:
-		lineas.remove_at(1)
+	lineas.append(["Total del viaje", total, "Esto es lo que has ganado.", false])
 	if debia > 0:
 		var parte := "la mitad" if Ajustes.PARTE_DEUDA == 0.5 else "%d %%" % roundi(Ajustes.PARTE_DEUDA * 100)
 		lineas.append(["Pago de la deuda (%s)" % parte, -a_deuda, "De cada viaje, una parte es para lo que me debes.", true])
@@ -403,6 +409,31 @@ static func _a_cero() -> void:
 		Guardado.escribir(clave, false, false)
 	if propio():
 		Guardado.escribir("placas", [], false)  # se vuelve a su muelle
+
+
+## El paquete urgente entregado. `mal`: tarde o roto. Pasa al pedido siguiente; el
+## almacén donde se cargará sigue siendo el mismo, porque no se ha llevado ningún camión.
+static func acabar_moto(sobra: float, golpes: int, saltos: int, mal: bool, estilo := 0.0) -> Dictionary:
+	var lineas := [["Paquete entregado", Ajustes.MOTO_PAGO, "", true],
+		["Rapidez: %d s" % int(sobra), int(sobra) * Ajustes.MOTO_EUROS_SEGUNDO, "", true],
+		["Paquete sin un golpe" if golpes == 0 else "Paquete abollado: %d de %d" % [golpes, Ajustes.MOTO_GOLPES], maxi(0, Ajustes.MOTO_GOLPES - 1 - golpes) * Ajustes.MOTO_EUROS_PAQUETE, "", true],
+		["Saltos bien caídos: %d" % saltos, saltos * Ajustes.MOTO_EUROS_SALTO, "", true]]
+	if estilo > 0:
+		lineas.append(["Por hacer el cabra loca", estilo, "", true])
+	if mal:
+		lineas = [["Paquete roto" if golpes >= Ajustes.MOTO_GOLPES else "Paquete entregado tarde", Ajustes.MOTO_TARDE, "", true]]
+	var c := _repartir(lineas)
+	var meritos := 0 if mal else 1 + int(golpes == 0)
+	Guardado.sumar("meritos", meritos)
+	puntuar(0 if mal else Ajustes.PUNTOS_VIAJE + int(sobra) * Ajustes.PUNTOS_SEGUNDO)
+	Guardado.sumar("pedido", 1)
+	_sentir()
+	Guardado.escribir("semilla", float(randi() % 1000000), false)
+	_a_cero()
+	Guardado.guardar()
+	c.filas = [["Méritos", "+%d" % meritos, "icono_trofeo"]]
+	c.estrellas = 1 + int(golpes == 0) + int(sobra >= Ajustes.MOTO_ESTRELLA)
+	return c
 
 
 ## Despido o accidente grave: se pierde la carga y se vuelve a empezar este pedido.

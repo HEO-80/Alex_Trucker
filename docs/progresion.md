@@ -18,6 +18,7 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Novia, amigos y ánimo de Alex | Hecho |
 | Reto de La Torre | Hecho |
 | La avería, puzle de tubos | Hecho |
+| El paquete urgente, en moto | Hecho |
 | Versión web | Hecho. Falta probarla en un móvil de verdad |
 | Versión Android | A medias: APK de pruebas sin instalar. Falta la clave de firma |
 | Méritos y barra de meta | Hecho |
@@ -67,7 +68,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | 4 | Muelle lleno |
 | 5 | Al acabar, reto de La Torre |
 | 6 | El jefe cambia la entrega |
-| 7 | Muelle lleno con más camiones |
+| 7 | El paquete urgente: contrarreloj en moto |
 | 8 | Contrarreloj. La policía da el alto: si se para, no se llega a tiempo. Mientras persigue, no hay tráfico |
 | 9 | Camiones de la competencia que cierran el paso |
 | 10 | Al acabar, reto de La Torre |
@@ -217,6 +218,20 @@ Un puzle de tubos. Se descubren las tapas, se cambian piezas de sitio (no se gir
 | Fácil | 4x4 | 4, y siempre la primera vez | 28 s |
 | Media | 5x5, con barreras | 8 | 38 s |
 | Difícil | 6x6, con barreras y tubos rápidos | 11 | 50 s |
+
+## El paquete urgente
+
+Pedido 7. El jefe manda a Alex en moto por el campo con un paquete. No hay que cargar ni descargar.
+
+- 90 segundos. Vista de lado, con cuestas, rampas, troncos, rocas, barro y agua. El recorrido es siempre el mismo.
+- En el aire se inclina la moto. Caer con las dos ruedas da un empujón de velocidad; caer torcido, unos 3 segundos en el suelo.
+- En cuatro sitios hay dos caminos: por la rampa, rápido, se va por arriba. Despacio, por la hondonada. Con el bot, 85 s por abajo y 72 por arriba.
+- El tercero es una montaña: se sube, se salta el barranco de la cima y se baja por la ladera. Por abajo se pasa por delante, entre barro.
+- **Cabra loca:** caballito inclinando atrás en el suelo (si se pasa, se cae); vuelta entera dejando pulsado inclinar en el aire; tirabuzón frenando en el aire. Hay cuatro rampas grandes para hacerlo. A una rueda se pasa por encima de troncos y rocas. Paga 15 € por pirueta y 2 por segundo de caballito, hasta 120.
+- El paquete se rompe al tercer golpe. Ovejas y gallinas se apartan solas.
+- Se cobran 260 €, 4 por segundo que sobra, 45 por cada golpe evitado (hasta dos) y 3 por salto bien caído. Hasta 2 méritos.
+- Si se rompe o no se llega, se repite o se entrega así y se cobran 90 €.
+- Se guarda la mejor carrera y al repetir sale su silueta.
 
 ## Los retos
 

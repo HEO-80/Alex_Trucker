@@ -6,7 +6,7 @@ var _lista := GridContainer.new()
 
 ## Si ya hay alguno para enseñar el botón en el menú.
 static func hay() -> bool:
-	return Guardado.actual >= 0 and ["torre_jugada", "averia_jugada"].any(func(c: String) -> bool: return Guardado.leer(c))
+	return Guardado.actual >= 0 and ["torre_jugada", "averia_jugada", "moto_jugada"].any(func(c: String) -> bool: return Guardado.leer(c))
 
 
 func _ready() -> void:
@@ -33,6 +33,9 @@ func _poner() -> void:
 		_reto("LA AVERÍA", "   ".join(Ajustes.AVERIAS.map(func(a: Dictionary) -> String:
 			var s: float = Guardado.leer("record_averia")[a.id]
 			return "%s: %s" % [a.nombre.capitalize(), "%.1f s" % s if s > 0 else "-"])), "tubo_cruce", _averia)
+	if Guardado.leer("moto_jugada"):
+		var s: float = Guardado.leer("record_moto")
+		_reto("EL PAQUETE URGENTE", "Récord: %s" % ("%.1f s" % s if s > 0 else "-"), "paquete", _moto)
 	if _lista.get_child_count():
 		_lista.get_child(0).grab_focus()
 
@@ -61,6 +64,11 @@ func _torre() -> void:
 	Torre.desde_menu = true
 	Torre.maquina = ""
 	get_tree().change_scene_to_file("res://escenas/torre.tscn")
+
+
+func _moto() -> void:
+	load("res://scripts/moto.gd").desde_menu = true
+	get_tree().change_scene_to_file("res://escenas/moto.tscn")
 
 
 func _averia() -> void:
