@@ -44,8 +44,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_montar_movil()
-	_coger = _boton("icono_coger", "E", -262, coger)
-	_colgar = _boton("icono_colgar", "Q", -142, colgar)
+	_coger = _boton("icono_coger", "inclinar_derecha", -262, coger)
+	_colgar = _boton("icono_colgar", "inclinar_izquierda", -142, colgar)
 	# Lo que dice, arriba
 	_panel = Ui.panel(0.86)
 	add_child(_panel)
@@ -116,11 +116,11 @@ func _montar_movil() -> void:
 	_nombre.position = Vector2(-20, 154) if _bueno else Vector2(-20, alto - 8)
 
 
-func _boton(icono: String, tecla: String, x: float, al_tocar: Callable) -> BotonTactil:
+func _boton(icono: String, accion: String, x: float, al_tocar: Callable) -> BotonTactil:
 	var b := BotonTactil.crear(icono, Vector2(112, 112))
 	b.poner_en(self, 1.0, Vector2(x, -262))
 	if not Ui.tactil:
-		b.letrero(tecla)
+		b.letrero("", accion)
 	b.tocado.connect(al_tocar)
 	return b
 
@@ -317,7 +317,9 @@ func _poner_opciones(lista: Array) -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.custom_minimum_size = Vector2(390, 96)
 		b.size = b.custom_minimum_size
-		var t := Ui.texto(lista[i].texto if Ui.tactil else "%d. %s" % [i + 1, lista[i].texto], 24)
+		var t := Ui.texto(lista[i].texto, 24)
+		if not Ui.tactil:
+			Mando.rotular(t, str(i), ". " + lista[i].texto)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -344,15 +346,15 @@ func contestar(i: int) -> void:
 	_pintar()
 
 
-func _unhandled_key_input(evento: InputEvent) -> void:
+func _unhandled_input(evento: InputEvent) -> void:
 	if not evento.is_pressed() or evento.is_echo() or not is_visible_in_tree():
 		return
 	if evento.is_action_pressed("inclinar_derecha"):
 		coger()
 	elif evento.is_action_pressed("inclinar_izquierda"):
 		colgar()
-	elif evento is InputEventKey:
-		var n := numero(evento)
+	else:
+		var n := Mando.respuesta(evento)
 		if n >= 0:
 			contestar(n)
 

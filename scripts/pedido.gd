@@ -36,6 +36,8 @@ static func _dado(semilla: int, para: int) -> RandomNumberGenerator:
 static func especial(n: int) -> String:
 	if Partida.propio():
 		return ""
+	if Probar.activa:
+		return Probar.especial()
 	if n > Ajustes.ULTIMO_PEDIDO:
 		return "muelle" if (n - Ajustes.ULTIMO_PEDIDO) % Ajustes.MUELLE_LLENO_CADA == 0 else ""
 	return Ajustes.ESPECIALES.get(n, "")
@@ -125,7 +127,10 @@ static func muelle(n: int, cuantos: int) -> Array[int]:
 	if especial(n) != "muelle":
 		return r
 	var trae := Ajustes.MUELLE_LLENO_PALETS if cuantos <= Ajustes.PALETS_TRASPALETA else Ajustes.MUELLE_LLENO_PALETS_TORO
-	match [4, 7, 11].find(n) if n <= Ajustes.ULTIMO_PEDIDO else n % 3:
+	var cual := [4, 7, 11].find(n) if n <= Ajustes.ULTIMO_PEDIDO else n % 3
+	if Probar.activa:
+		cual = 0 if n <= 4 else (1 if n <= 7 else 2)
+	match cual:
 		0: r.assign([-trae, cuantos, 0])
 		1: r.assign([-trae, cuantos, -trae])
 		2: r.assign([-trae, cuantos, clampi(Ajustes.SITIOS_ALMACEN + trae - cuantos, 1, Ajustes.MUELLE_LLENO_SEGUNDO)])
@@ -181,10 +186,11 @@ static func camino(n: int, semilla: int) -> Dictionary:
 	var cruces := {}  # casilla -> lados por los que sale otra carretera
 	var nieve := helado(n)
 	var largo := Ajustes.CAMINO_CURLING if especial(n) == "curling" else mini(Ajustes.CAMINO_BASE + n * Ajustes.CAMINO_PASO, Ajustes.CAMINO_MAX)
+	largo = Probar.largo_camino(largo)
 	var deriva := 0
 	var ramales := {}  # casilla -> lados por los que sale o entra un desvío
 	var desvios := []
-	var cortadas := 0 if nieve else int(n >= Ajustes.PEDIDO_PIQUETES) + int(n >= Ajustes.PEDIDO_DOS_PIQUETES)
+	var cortadas := 0 if nieve else Probar.piquetes(int(n >= Ajustes.PEDIDO_PIQUETES) + int(n >= Ajustes.PEDIDO_DOS_PIQUETES))
 	var vuelta := 0
 	_tramo(celdas, adelante, 5)
 	while celdas.size() < largo or desvios.size() < cortadas:
@@ -312,6 +318,8 @@ static func cruzados(n: int, semilla: int, cuantos: int) -> Array[bool]:
 
 
 static func cambio(n: int, semilla: int) -> String:
+	if Probar.activa:
+		return Probar.cambio()
 	var d := _dado(semilla, 9)
 	var suelto := n > Ajustes.ULTIMO_PEDIDO and d.randf() < Ajustes.PROB_CAMBIO
 	if especial(n) != "cambio" and not suelto:

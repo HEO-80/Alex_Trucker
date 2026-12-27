@@ -1,0 +1,248 @@
+class_name Probar
+## El menú de pruebas: entra directo en cualquier minijuego, con todo preparado. Solo en
+## Godot y en el APK de pruebas. Usa una partida aparte (Guardado.apartar): la del jugador
+## no se toca. Los minijuegos son los de siempre: aquí solo se dice cuál toca.
+
+const RUTA := "user://pruebas.json"
+const HECHO := "HECHO"
+const A_MEDIAS := "A MEDIAS"
+const SIN_HACER := "SIN HACER"
+## `especial`: el de Ajustes.ESPECIALES. `elige`: lo que se pregunta antes de entrar.
+## `camino`: casillas que necesita como poco para que dé tiempo a que pase lo suyo.
+const LISTA: Array[Dictionary] = [
+	{"id": "intro", "nombre": "INTRODUCCIÓN CON EL JEFE", "estado": HECHO, "escena": "intro", "fase": "intro"},
+	{"id": "trayecto", "nombre": "PRIMER TRAYECTO", "estado": HECHO, "escena": "trayecto", "fase": "intro"},
+	{"id": "traspaleta", "nombre": "ALMACÉN CON LA TRASPALETA", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
+	{"id": "toro", "nombre": "ALMACÉN CON EL TORO", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
+	{"id": "viaje", "nombre": "VIAJE DE ENTREGA NORMAL", "estado": HECHO, "escena": "viaje", "fase": "viaje"},
+	{"id": "piquete", "nombre": "VIAJE CON PIQUETE", "estado": HECHO, "escena": "viaje", "fase": "viaje"},
+	{"id": "llamadas", "nombre": "VIAJE CON LLAMADAS", "estado": HECHO, "escena": "viaje", "fase": "viaje", "camino": 24,
+		"elige": ["¿QUIÉN LLAMA?", [["JEFE", "jefe"], ["NOVIA", "novia"], ["AMIGO", "amigo"], ["VECINA", "vecina"], ["VENDEDOR", "comercial"]]]},
+	{"id": "cambio", "nombre": "EL JEFE CAMBIA LA ENTREGA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "cambio", "camino": Ajustes.CAMINO_MAX,
+		"elige": ["¿QUÉ CAMBIA?", [["OBRAS", "obras"], ["MÁS TARDE", "espera"], ["OTRA DIRECCIÓN", "direccion"]]]},
+	{"id": "policia", "nombre": "PERSECUCIÓN DE LA POLICÍA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "contrarreloj", "camino": 28},
+	{"id": "rivales", "nombre": "CAMIONES DE LA COMPETENCIA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "rivales", "camino": 24},
+	{"id": "muelle", "nombre": "MUELLE LLENO", "estado": HECHO, "escena": "pantalla_1", "fase": "carga", "especial": "muelle"},
+	{"id": "torre_traspaleta", "nombre": "TORRE CON LA TRASPALETA", "estado": HECHO, "escena": "torre", "fase": "carga"},
+	{"id": "torre_toro", "nombre": "TORRE CON EL TORO", "estado": HECHO, "escena": "torre", "fase": "carga"},
+	{"id": "neveras", "nombre": "CARGA DE NEVERAS", "estado": HECHO, "escena": "pantalla_1", "fase": "carga", "especial": "neveras"},
+	{"id": "helada", "nombre": "CARRETERA HELADA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "helada"},
+	{"id": "curling", "nombre": "CURLING DE NEVERAS", "estado": HECHO, "escena": "curling", "fase": "descarga", "especial": "curling"},
+	{"id": "cobro", "nombre": "COBRO Y TIENDA", "estado": HECHO, "escena": "pantalla_1", "fase": "descarga"},
+	{"id": "despedida", "nombre": "DESPEDIDA Y CONTINUARÁ", "estado": HECHO, "escena": "oficina", "fase": "carga"},
+]
+const DIFICULTADES := [1, 5, 10, 14]  ## Como en ese pedido
+const DINEROS := [0, 1000, 50000]
+const ESPERA_LLAMADA := 1500.0
+const NEVERAS_HELADA := 8  ## Las que lleva el camión, apiladas
+
+# Las opciones, mientras el juego está abierto
+static var dificultad := 1
+static var dinero := 0
+static var todo_comprado := false
+static var sin_limite := false
+
+static var activa := false  ## Se está jugando una prueba
+static var actual := {}  ## Cuál: una de LISTA
+static var elegido := ""  ## Quién llama o qué cambia
+
+static var _semilla := 0.0
+static var _vistas: Variant = null  # las ayudas que ya había visto en su partida
+
+
+## En la versión web y en la que se publica, no.
+static func se_puede() -> bool:
+	return OS.is_debug_build() and not OS.has_feature("web")
+
+
+# --- Entrar y salir ----------------------------------------------------------
+
+## Al abrir el menú de pruebas: desde aquí se guarda todo aparte.
+static func entrar() -> void:
+	activa = false
+	Partida.a_la_tienda = false
+	Partida.producto_senalado = ""
+	if _vistas == null:
+		_vistas = Ayuda.vistas.duplicate()
+	Guardado.apartar(RUTA)
+
+
+## Al volver al menú principal: otra vez con la partida del jugador.
+static func salir() -> void:
+	activa = false
+	if _vistas != null:
+		Ayuda.vistas = _vistas
+		_vistas = null
+		Partida.a_la_tienda = false
+		Partida.producto_senalado = ""
+	Guardado.recuperar()
+
+
+static func volver() -> void:
+	_arbol().change_scene_to_file("res://escenas/menu_pruebas.tscn")
+
+
+static func lanzar(prueba: Dictionary, p_elegido := "") -> void:
+	actual = prueba
+	elegido = p_elegido
+	_semilla = float(randi() % 1000000)
+	repetir()
+
+
+## Desde el principio y con lo mismo: los mismos palets y el mismo camino.
+static func repetir() -> void:
+	entrar()
+	activa = true
+	Ayuda.vistas = {}
+	_preparar()
+	Torre.desde_menu = true
+	Torre.maquina = {"torre_traspaleta": "traspaleta", "torre_toro": "toro"}.get(actual.id, "")
+	var arbol := _arbol()
+	if actual.id == "cobro":
+		Ayuda.vistas["descarga%d" % dificultad] = true
+	arbol.change_scene_to_file("res://escenas/%s.tscn" % actual.escena)
+	if actual.id == "cobro":
+		await arbol.scene_changed
+		arbol.current_scene._ganar()  # ya está todo descargado
+
+
+static func _arbol() -> SceneTree:
+	return Engine.get_main_loop()
+
+
+# --- La partida --------------------------------------------------------------
+
+static func _preparar() -> void:
+	Guardado.nueva_partida("PRUEBAS")
+	var pon := func(clave: String, valor: Variant) -> void: Guardado.escribir(clave, valor, false)
+	pon.call("fase", actual.fase)
+	pon.call("pedido", float(dificultad))
+	pon.call("semilla", _semilla)
+	pon.call("dinero", float(dinero))
+	if actual.id not in ["intro", "trayecto"]:  # ahí nace la deuda
+		pon.call("deuda", float(Ajustes.DEUDA_INICIAL))
+		pon.call("deuda_puesta", true)
+	var compras := []
+	if todo_comprado:
+		for p in Producto.en_venta():
+			if p.disponible and not p.consumible and not p.de_serie and not p.pide_sin_deuda:
+				compras.append(String(p.id))
+		pon.call("caja", "plastico")
+		pon.call("film", float(Ajustes.PALETS_FILM))
+	if actual.id == "traspaleta":
+		compras.erase("toro")
+	elif actual.id in ["toro", "torre_toro"] and "toro" not in compras:
+		compras.append("toro")
+	pon.call("compras", compras)
+	if actual.id == "toro":
+		pon.call("equilibrio", Ajustes.EQUILIBRIO_NIVELES[-1])  # lleva hasta tres palets
+	# El almacén en el que está: donde descargó el pedido de antes o donde va a descargar
+	var aqui: int = dificultad if actual.fase == "descarga" else dificultad - 1
+	pon.call("suelo_pedido", float(aqui))
+	pon.call("suelo_semilla", _semilla)
+	if actual.fase in ["viaje", "descarga"]:
+		pon.call("carga", _carga())
+		pon.call("pedido_limite", 300.0)
+		pon.call("pedido_usado", 200.0)
+		pon.call("pedido_sobra", 100.0)
+	if actual.fase == "descarga":
+		pon.call("viaje_sobra", 40.0)
+		pon.call("pedido_rotas", float(_carga().reduce(func(a: int, c: Array) -> int: return a + c[5], 0)))
+	if actual.id == "despedida":
+		pon.call("deuda", 0.0)
+		pon.call("pedido", float(Ajustes.ULTIMO_PEDIDO + 1))
+		Partida.montar_almacen("pequeno")
+	Guardado.guardar()
+
+
+## Lo que lleva el camión: seis palets, alguno sin precintar, o neveras apiladas.
+static func _carga() -> Array:
+	var ids: Array[String] = []
+	if actual.id in ["helada", "curling"]:
+		ids.resize(NEVERAS_HELADA)
+		ids.fill("nevera")
+	else:
+		for t in Pedido.palets(dificultad, int(_semilla), false):
+			ids.append(String(t.id))
+	var carga := []
+	var suelo := Ajustes.PALETS_TRASPALETA
+	for i in ids.size():
+		var suelto := ids[i] == "nevera" or i % 2 == 1 and ids[i] != "pesado"
+		@warning_ignore("integer_division")
+		var fila := i % suelo / 2
+		@warning_ignore("integer_division")
+		var piso := i / suelo
+		var rotas := 1 if actual.id == "cobro" and i % 2 else 0
+		carga.append([ids[i], 2 * (i % 2), fila, piso, not suelto, rotas, false, false])
+	return carga
+
+
+# --- Lo que preguntan los minijuegos -----------------------------------------
+
+static func especial() -> String:
+	return actual.get("especial", "")
+
+
+static func cambio() -> String:
+	return elegido if actual.id == "cambio" else ""
+
+
+## Quién tiene que llamar, o nada si da igual.
+static func quien_llama() -> String:
+	return elegido if activa and actual.id == "llamadas" else ""
+
+
+## Aquí el móvil suena aunque el pedido sea de los primeros.
+static func suena() -> bool:
+	return activa and actual.id in ["llamadas", "cambio"]
+
+
+## Con un coche pegado podría no sonar en todo el viaje. En una prueba de llamadas, pasado
+## un rato suena igual. `pasados`: px desde donde tenía que sonar.
+static func ya_toca(pasados: float) -> bool:
+	return suena() and pasados > ESPERA_LLAMADA
+
+
+static func largo_camino(casillas: int) -> int:
+	return maxi(casillas, actual.get("camino", 0)) if activa else casillas
+
+
+static func piquetes(cuantos: int) -> int:
+	return maxi(1, cuantos) if activa and actual.id == "piquete" else cuantos
+
+
+## Lo que corre el reloj.
+static func pasa(delta: float) -> float:
+	return 0.0 if activa and sin_limite else delta
+
+
+# --- Los botones de más ------------------------------------------------------
+
+static func _botones() -> Array:
+	return [["REPETIR", repetir], ["VOLVER A PRUEBAS", volver]]
+
+
+static func al_pausar(botones: Array) -> Array:
+	return botones + _botones() if activa else botones
+
+
+## Se gane o se pierda, en vez de seguir con el pedido.
+static func al_acabar(botones: Array) -> Array:
+	return _botones() if activa else botones
+
+
+## Donde el juego pasaría a la parte siguiente.
+static func acabar() -> void:
+	var escena := _arbol().current_scene
+	if escena.has_node("FinPrueba"):
+		return
+	escena.process_mode = Node.PROCESS_MODE_DISABLED
+	var capa := CanvasLayer.new()
+	capa.name = "FinPrueba"
+	capa.layer = 20
+	capa.process_mode = Node.PROCESS_MODE_ALWAYS
+	escena.add_child(capa)
+	var raiz := Control.new()
+	capa.add_child(raiz)
+	Ui.ajustar_a_zona_segura(raiz)
+	Ui.cuadro(raiz, "FIN DE LA PRUEBA", [], _botones(), -1, false)

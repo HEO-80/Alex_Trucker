@@ -33,7 +33,7 @@ func _init(p_nivel: Node2D) -> void:
 ## Por cuál va, o -1 si ya no hay más.
 func paso() -> int:
 	var n := int(Guardado.leer("explicacion"))
-	return -1 if nivel.descarga or nivel.cinta or n >= ACABADAS or (n == FLEJES and nivel.pedido < Ajustes.PEDIDO_FLEJES) else n
+	return -1 if nivel.descarga or nivel.cinta or n >= ACABADAS or (n == FLEJES and nivel.pedido < Ajustes.PEDIDO_FLEJES and not Probar.activa) else n
 
 
 func tic(delta: float, interfaz: Control) -> void:

@@ -30,7 +30,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Diálogos en bocadillo, con cara y placa. Alex a la derecha; los demás, a la izquierda. Sin voces.
 
 **Controles**
-- Primero móvil, en horizontal. Todo se maneja con táctil y con teclado.
+- Primero móvil, en horizontal. Todo se maneja con táctil, con teclado y con mando.
 - El camión va hacia el lado de la pantalla que se pulsa.
 - Antes de cada parte salen el objetivo y los controles, y el tiempo no corre.
 
@@ -101,6 +101,8 @@ Scripts que hay que conocer:
 - `pantalla.gd`: F9 oculta los marcadores, solo en pruebas. Para el juego con el móvil en vertical.
 - `cinta.gd`: las neveras que llegan. `curling.gd`: la descarga del 14. `cobro.gd`: bronca, recibo y paso a la tienda, para los dos.
 - `carga_viaje.gd`: el daño de la carga en la carretera.
+- `probar.gd` y `menu_pruebas.gd`: el menú de PRUEBAS (F1), solo en versiones de depuración que no sean web. Usa otra partida con `Guardado.apartar()`. Un minijuego nuevo se añade en `Probar.LISTA`; sus botones de pausa y de final pasan por `Probar.al_pausar()` y `Probar.al_acabar()`.
+- `mando.gd`: los botones del mando y los nombres de tecla o botón de los carteles. No se escribe "ESPACIO" a mano: `Mando.tecla()`.
 - `sonido.gd`: todo el audio pasa por aquí.
 
 Un producto se puede comprar con `disponible = true`, que se pone cuando ya hace algo. `parte` dice en qué parte se vende; con -1 no sale.

@@ -71,7 +71,7 @@ func abrir(c: Control) -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
-	if evento.is_action_pressed("pausa"):
+	if evento.is_action_pressed("pausa") or evento.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if cuadro:
 			cuadro.queue_free()

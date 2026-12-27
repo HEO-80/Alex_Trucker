@@ -119,7 +119,7 @@ func _process(delta: float) -> void:
 # Sin tratar: así los botones (Saltar) se quedan con su propia pulsación.
 func _unhandled_input(evento: InputEvent) -> void:
 	var toca: bool = evento is InputEventScreenTouch and evento.pressed
-	if toca or evento.is_action_pressed("horquilla"):
+	if toca or evento.is_action_pressed("horquilla") or evento.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()
 		avanzar()
 

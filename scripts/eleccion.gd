@@ -55,7 +55,9 @@ func _preguntar(linea: Dictionary, opciones: Array) -> int:
 	pila.offset_top = -286
 	pila.offset_bottom = -286
 	for i in opciones.size():
-		var b := Ui.boton(opciones[i] if Ui.tactil else "%d. %s" % [i + 1, opciones[i]], 860)
+		var b := Ui.boton(opciones[i], 860)
+		if not Ui.tactil:
+			Mando.rotular(b, str(i), ". " + opciones[i])
 		b.add_theme_font_size_override("font_size", 32)
 		b.pressed.connect(elegida.emit.bind(i))
 		pila.add_child(b)
@@ -65,9 +67,8 @@ func _preguntar(linea: Dictionary, opciones: Array) -> int:
 	return await elegida
 
 
-func _unhandled_key_input(evento: InputEvent) -> void:
-	if evento is InputEventKey and evento.pressed and not evento.echo:
-		var n := Telefono.numero(evento)
-		if n >= 0 and n < _botones.size():
-			get_viewport().set_input_as_handled()
-			elegida.emit(n)
+func _unhandled_input(evento: InputEvent) -> void:
+	var n := Mando.respuesta(evento)
+	if n >= 0 and n < _botones.size():
+		get_viewport().set_input_as_handled()
+		elegida.emit(n)

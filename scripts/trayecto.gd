@@ -231,7 +231,7 @@ func _lado_pedido() -> Vector2:
 	for lado: String in Ayuda.GIROS:
 		if _botones[lado].pulsado:
 			v += Vector2.from_angle(Ayuda.GIROS[lado])
-	return v.snappedf(0.01).limit_length() if v.length() > 0.3 else Vector2.ZERO
+	return Mando.a_ocho(v).snappedf(0.01).limit_length()
 
 
 ## Si ese lado es el de la carretera aquí o en la curva que llega. Con dos flechas a la
@@ -414,21 +414,22 @@ func _avisar(pide: Vector2, sigue: bool, delta: float) -> void:
 	elif _tapon > 0.8:
 		aviso = "adelanta"
 	_aviso.visible = aviso != ""
-	var tecla := "" if Ui.tactil else "  (o %s)" % TECLAS[lado]
+	var flecha := "PALANCA " + Mando.hacia(lado) if Mando.activo else "FLECHA " + lado.to_upper()
+	var tecla := "" if Ui.tactil or Mando.activo else "  (o %s)" % TECLAS[lado]
 	match aviso:
 		"acelera":
-			_txt_aviso.text = "MANTÉN PULSADA LA FLECHA %s%s" % [lado.to_upper(), tecla]
+			_txt_aviso.text = "MANTÉN %sLA %s%s" % ["" if Mando.activo else "PULSADA ", flecha, tecla]
 		"frena":
-			_txt_aviso.text = "VIENE UNA CURVA. FRENA: " + ("BOTÓN FRENAR" if Ui.tactil else "ESPACIO")
+			_txt_aviso.text = "VIENE UNA CURVA. FRENA: " + ("BOTÓN FRENAR" if Ui.tactil else Mando.tecla("horquilla"))
 		"gira":
-			_txt_aviso.text = "GIRA: PULSA LA FLECHA %s%s" % [lado.to_upper(), tecla]
+			_txt_aviso.text = "GIRA: %s%s%s" % ["" if Mando.activo else "PULSA LA ", flecha, tecla]
 		"sigue":
-			_txt_aviso.text = "SIGUE POR AQUÍ: FLECHA %s%s" % [lado.to_upper(), tecla]
+			_txt_aviso.text = "SIGUE POR AQUÍ: %s%s" % [flecha, tecla]
 		"vuelve":
-			_txt_aviso.text = "LA CARRETERA ESTÁ POR AQUÍ: FLECHA %s" % lado.to_upper()
+			_txt_aviso.text = "LA CARRETERA ESTÁ POR AQUÍ: %s" % flecha
 		"adelanta":
 			var otro := _lado_del_angulo(_direccion(recorrido + 60) - PI / 2)
-			_txt_aviso.text = "ADELANTA: FLECHAS %s Y %s A LA VEZ" % [lado.to_upper(), otro.to_upper()]
+			_txt_aviso.text = ("ADELANTA: PALANCA ENTRE %s Y %s" if Mando.activo else "ADELANTA: FLECHAS %s Y %s A LA VEZ") % [lado.to_upper(), otro.to_upper()]
 	# Se ilumina el botón que toca
 	for b: String in Ayuda.GIROS:
 		_botones[b].pintar(b == lado and aviso in ["acelera", "gira", "sigue", "vuelve"])
@@ -545,7 +546,7 @@ func _montar_interfaz() -> void:
 	_botones = BotonTactil.cruz(_interfaz)
 	_botones.frenar = BotonTactil.crear("icono_frenar", Vector2(130, 130))
 	_botones.frenar.poner_en(_interfaz, 1.0, Vector2(-142, -142))
-	_botones.frenar.letrero("FRENAR" if Ui.tactil else "ESPACIO")
+	_botones.frenar.letrero("FRENAR", "" if Ui.tactil else "horquilla")
 
 	_aviso = Ui.panel()
 	_aviso.visible = false
@@ -579,7 +580,7 @@ func _pausar() -> void:
 		estado = Estado.PAUSA
 		for b: BotonTactil in _botones.values():
 			b.soltar()
-		_cuadro = Ui.cuadro(_interfaz, "PAUSA", [], _botones_pausa())
+		_cuadro = Ui.cuadro(_interfaz, "PAUSA", [], Probar.al_pausar(_botones_pausa()))
 	elif estado == Estado.PAUSA:
 		estado = Estado.CONDUCIENDO
 		_cuadro.queue_free()

@@ -44,6 +44,8 @@ func _ver(c: Dictionary) -> void:
 		botones = [["CONTINUAR", _avisar_tienda]]
 	elif Partida.puede_irse():
 		botones = [["TU ALMACÉN", _al_almacen], ["SIGUIENTE PEDIDO", seguir], ["MENÚ", _menu]]
+	if Probar.activa and Probar.actual.id != "cobro":
+		botones = Probar.al_acabar(botones)
 	nivel._panel = Recibo.mostrar(interfaz, "COBRO", c, explica, botones)
 
 

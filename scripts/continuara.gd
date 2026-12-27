@@ -50,7 +50,7 @@ func _ready() -> void:
 	pie.offset_top = -118
 	pie.offset_bottom = -20
 	var todos: Array[Control] = []
-	for b in [["SEGUIR JUGANDO", _seguir], ["RETO DE LA TORRE", _torre], ["MENÚ", _menu]]:
+	for b: Array in Probar.al_acabar([["SEGUIR JUGANDO", _seguir], ["RETO DE LA TORRE", _torre], ["MENÚ", _menu]]):
 		var boton := Ui.boton(b[0], 370 if b[0] != "MENÚ" else 240)
 		boton.pressed.connect(b[1])
 		pie.add_child(boton)

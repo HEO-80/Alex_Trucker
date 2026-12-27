@@ -451,7 +451,7 @@ func _physics_process(delta: float) -> void:
 		_mover_movil(delta)
 	if estado != Estado.CONDUCIENDO:
 		return
-	tiempo = maxf(0, tiempo - delta)
+	tiempo = maxf(0, tiempo - Probar.pasa(delta))
 	_contar_inmune(delta)
 	_marcar()
 	if tiempo <= 0:
@@ -622,8 +622,8 @@ func _accidente_grave() -> void:
 		await get_tree().create_timer(0.04).timeout
 	_camara.offset = Vector2.ZERO
 	await get_tree().create_timer(1.2).timeout
-	_cuadro = Ui.game_over(_interfaz, "GAME OVER", "Accidente grave: has perdido toda la carga.\nHay que repetir el pedido.", [
-		["REPETIR PEDIDO", func() -> void: Partida.continuar(get_tree())], ["MENÚ", _al_menu]])
+	_cuadro = Ui.game_over(_interfaz, "GAME OVER", "Accidente grave: has perdido toda la carga.\nHay que repetir el pedido.", Probar.al_acabar([
+		["REPETIR PEDIDO", func() -> void: Partida.continuar(get_tree())], ["MENÚ", _al_menu]]))
 
 
 func _ha_llegado() -> bool:
@@ -679,8 +679,8 @@ func _perder() -> void:
 	Partida.devolver_multas()
 	Partida.tarde()
 	Partida.anotar(0, carga.rotas)
-	_cuadro = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], [
-		["REINTENTAR", func() -> void: get_tree().reload_current_scene()], ["MENÚ", _al_menu]])
+	_cuadro = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], Probar.al_acabar([
+		["REINTENTAR", func() -> void: get_tree().reload_current_scene()], ["MENÚ", _al_menu]]))
 
 
 func _botones_pausa() -> Array:
@@ -707,7 +707,7 @@ func _clave_ayuda() -> String:
 ## Cuándo suena. Los sitios se eligen igual para todos, para no delatar a quien llama.
 func _planear_llamadas() -> void:
 	# Con el alto de la policía o el hielo ya hay bastante
-	if pedido < Ajustes.PEDIDO_LLAMADAS or nevada or Pedido.especial(pedido) == "contrarreloj":
+	if (pedido < Ajustes.PEDIDO_LLAMADAS and not Probar.suena()) or nevada or Pedido.especial(pedido) == "contrarreloj":
 		return
 	var largo := _s_accidente - recorrido
 	_timbres.append(recorrido + (900.0 if Guardado.leer("novia_prisa") else randf_range(900.0, maxf(1000.0, largo * 0.3))))
@@ -790,7 +790,7 @@ func _mover_movil(delta: float) -> void:
 		return
 	if not telefono.ocupado() and (not _del_jefe.is_empty() or (not _timbres.is_empty() and recorrido > _timbres[0] - 1200)):
 		_despejar()
-	if telefono.ocupado() or not tranquilo or _hay_lio():
+	if telefono.ocupado() or not tranquilo or (_hay_lio() and not (_timbres and Probar.ya_toca(recorrido - _timbres[0]))):
 		return
 	if not _del_jefe.is_empty():
 		if _espera_otra <= 0:

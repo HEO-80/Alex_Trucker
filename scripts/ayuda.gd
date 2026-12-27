@@ -1,6 +1,6 @@
 class_name Ayuda
 ## Pantalla de objetivo y controles. Sale antes de cada parte y desde la pausa.
-## Enseña las teclas en PC y los gestos en el móvil.
+## Enseña las teclas o los botones del mando en PC y los gestos en el móvil.
 
 const GIROS := {"derecha": 0.0, "abajo": PI / 2, "izquierda": PI, "arriba": -PI / 2}
 const FLECHAS := ["arriba", "abajo", "izquierda", "derecha"]
@@ -46,15 +46,16 @@ static func mostrar(padre: Node, titulo: String, objetivo: String, filas: Array,
 static func controles_trayecto() -> Array:
 	if Ui.tactil:
 		return [[FLECHAS, "El camión va hacia ese lado"], [["FRENAR"], "Frenar"]]
-	return [[FLECHAS + ["WASD"], "El camión va hacia ese lado"], [["ESPACIO"], "Frenar"], [["ESC"], "Pausa"]]
+	return [[FLECHAS + [Mando.tecla("moverse")], "El camión va hacia ese lado"], [[Mando.tecla("horquilla")], "Frenar"], [[Mando.tecla("pausa")], "Pausa"]]
 
 
 static func controles_almacen() -> Array:
 	if Ui.tactil:
 		return [[FLECHAS, "Moverse. También arrastrando el dedo"], [["SUBIR / BAJAR"], "Coger y soltar el palet"], [["GIRAR"], "Endereza un palet cruzado"],
 			[["INCLINAR"], "Mantén y desliza: endereza la carga"]]
-	return [[FLECHAS + ["WASD"], "Moverse"], [["ESPACIO"], "Coger y soltar el palet"],
-		[["Q", "E"], "Enderezar la carga"], [["R"], "Girar un palet cruzado"], [["ESC"], "Pausa"]]
+	return [[FLECHAS + [Mando.tecla("moverse")], "Moverse"], [[Mando.tecla("horquilla")], "Coger y soltar el palet"],
+		[[Mando.tecla("inclinar_izquierda"), Mando.tecla("inclinar_derecha")], "Enderezar la carga"],
+		[[Mando.tecla("girar")], "Girar un palet cruzado"], [[Mando.tecla("pausa")], "Pausa"]]
 
 
 static func _tecla(nombre: String) -> Control:

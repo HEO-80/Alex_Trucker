@@ -30,6 +30,8 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Parte 2, mediano, grande y puerto | Pendiente |
 | Camiones de la competencia | Hecho, versión sencilla |
 | Neveras, carretera helada y curling | Hecho, versión sencilla |
+| Mando | Hecho. Falta probarlo a mano |
+| Menú de PRUEBAS, con los 18 minijuegos. No sale en lo que se publica | Hecho |
 | Final: "Continuará" y pedidos sueltos | Hecho |
 | Montar el palet caja a caja | Pendiente |
 | Online | Pendiente |

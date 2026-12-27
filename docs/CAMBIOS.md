@@ -4,6 +4,11 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 27-12-2026, falta que Héctor lo pruebe
 
+- Menú de PRUEBAS: se entra directo en 18 minijuegos, con una partida aparte. Botón en el menú y F1. Solo en Godot y en el APK de pruebas
+- La explicación del jefe en el primer cobro se quedaba parada con el ratón, el dedo o Intro
+- El botón elegido se ve en amarillo, y en la lista de partidas se da la vuelta al llegar al final
+- Se juega entero con mando. Los carteles dicen el botón del mando o la tecla, según lo que se use
+- El botón COBRAR no hacía nada en el almacén: arreglado, con su prueba automática
 - En el contrarreloj la carretera se despeja durante la persecución: a veces no había forma de escapar
 - Al repetir un viaje perdido ya no se vuelven a cobrar sus golpes y multas
 - Palets cruzados desde el pedido 3: se giran con Girar o la R. Cargados así ocupan el doble y se mueven más en el viaje

@@ -105,6 +105,7 @@ static var actual := -1  ## La partida en juego, o -1 si no hay ninguna
 static var _ajustes := {}
 static var _datos := {}
 static var _bloqueado := false
+static var _apartada := []  # la partida del jugador, mientras se usa el menú de pruebas
 
 
 static func leer(clave: String) -> Variant:
@@ -163,6 +164,34 @@ static func borrar_partida() -> void:
 		return
 	partidas.remove_at(actual)
 	elegir(partidas.size() - 1)
+
+
+# --- Pruebas -----------------------------------------------------------------
+
+## Deja la partida del jugador como está, sin escribir en ella, y empieza en blanco en
+## otro archivo. Con recuperar() se vuelve.
+static func apartar(otra: String) -> void:
+	lista()
+	if _apartada.is_empty():
+		_apartada = [ruta, partidas, actual, _ajustes, _datos, _bloqueado]
+	ruta = otra
+	partidas = []
+	actual = -1
+	_ajustes = _apartada[3].duplicate(true)
+	_datos = POR_DEFECTO.duplicate(true)
+	_bloqueado = false
+
+
+static func recuperar() -> void:
+	if _apartada.is_empty():
+		return
+	ruta = _apartada[0]
+	partidas = _apartada[1]
+	actual = _apartada[2]
+	_ajustes = _apartada[3]
+	_datos = _apartada[4]
+	_bloqueado = _apartada[5]
+	_apartada = []
 
 
 # --- Disco -------------------------------------------------------------------

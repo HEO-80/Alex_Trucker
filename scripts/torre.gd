@@ -300,7 +300,7 @@ func _que_toca() -> Array:
 	if fase == Fase.APILAR:
 		if Ui.tactil:
 			return ["TOCA PARA SOLTAR LA CAJA", Vector2.ZERO]
-		return ["ESPACIO: SOLTAR LA CAJA" + ("     INTRO: ME PLANTO" if torre.cuantas() >= Ajustes.TORRE_MINIMO else ""), Vector2.ZERO]
+		return [Mando.tecla("horquilla") + ": SOLTAR LA CAJA" + ("     %s: ME PLANTO" % Mando.tecla("plantarse") if torre.cuantas() >= Ajustes.TORRE_MINIMO else ""), Vector2.ZERO]
 	return ["LLEVA LA TORRE HASTA B Y FRENA", B - Vector2(0, 60)]
 
 
@@ -418,6 +418,8 @@ func _ver_mandos(si: bool) -> void:
 
 func _input(evento: InputEvent) -> void:
 	if evento is InputEventKey and evento.pressed and not evento.echo and evento.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		plantarse()
+	elif evento is InputEventJoypadButton and evento.pressed and evento.button_index == Mando.PLANTARSE:
 		plantarse()
 	super(evento)
 

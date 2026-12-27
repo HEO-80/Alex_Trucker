@@ -101,9 +101,11 @@ func _resumen() -> void:
 		fila.get_child(-1).add_theme_color_override("font_color", Ui.ROJO)
 	columna.add_child(fila)
 	columna.add_child(Ui.fila("estrella", "Puntos", "+%d" % _puntos))
-	var b := Ui.boton("A DESCARGAR", 360)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	b.pressed.connect(_boton)
-	columna.add_child(b)
-	b.grab_focus()
+	for par: Array in Probar.al_acabar([["A DESCARGAR", _boton]]):
+		var b := Ui.boton(par[0], 360)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.pressed.connect(par[1])
+		columna.add_child(b)
+		if par[0] != "VOLVER A PRUEBAS":
+			b.grab_focus()
 	Sonido.sonar("cajas_rotas" if rotas else "puntos")

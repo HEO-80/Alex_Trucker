@@ -14,12 +14,16 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var de_verdad := Guardado.ruta
 	Guardado.ruta = RUTA
-	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje]]:
+	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas]]:
 		_grupo = g[0]
 		_nueva()
 		g[1].call()
 	_grupo = "APILAR"
 	await _apilar()
+	_grupo = "BOTÓN COBRAR"
+	await _boton_cobrar()
+	_grupo = "EL JEFE EXPLICA EL COBRO"
+	await _explica_cobro()
 	_limpiar()
 	Guardado.ruta = de_verdad
 	print("\n%d bien, %d mal" % [_bien, _mal])
@@ -234,6 +238,114 @@ func _almacen(compras: Array) -> Node:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	return n
+
+
+## Jugar una prueba no cambia nada de la partida del jugador, ni en memoria ni en el disco.
+func _menu_pruebas() -> void:
+	_nueva()
+	Guardado.escribir("dinero", 88.0)
+	Guardado.leer("record_torre").traspaleta = 9.0
+	Guardado.guardar()
+	Guardado.sumar("puntos", 5)  # sin escribir todavía
+	var ruta := Guardado.ruta
+	var archivo := FileAccess.get_md5(ruta)
+	var antes := JSON.stringify([Guardado.partidas, Guardado.actual])
+	for p in Probar.LISTA:
+		Probar.entrar()
+		Probar.actual = p
+		Probar.activa = true
+		Probar._preparar()
+		_es(p.id + ": otra partida", Guardado.ruta != ruta and Guardado.leer("nombre") == "PRUEBAS", true)
+		_es(p.id + ": existe su escena", ResourceLoader.exists("res://escenas/%s.tscn" % p.escena), true)
+		Guardado.leer("record_torre").traspaleta = 30.0
+		Guardado.sumar("dinero", 1000)
+		Guardado.guardar()
+		Probar.salir()
+	_es("la partida, igual", JSON.stringify([Guardado.partidas, Guardado.actual]), antes)
+	_es("el archivo, igual", FileAccess.get_md5(ruta), archivo)
+	_es("y se sigue guardando en el suyo", Guardado.ruta, ruta)
+	DirAccess.remove_absolute(Probar.RUTA)
+
+
+func _mando() -> void:
+	for accion: String in Mando.BOTONES:
+		var e := InputEventJoypadButton.new()
+		e.button_index = Mando.BOTONES[accion]
+		e.pressed = true
+		_es("%s tiene botón" % accion, e.is_action_pressed(accion), true)
+	_es("la palanca algo torcida va recta", Mando.a_ocho(Vector2(0.9, 0.4)), Vector2.RIGHT)
+	_es("a medias, en diagonal", Mando.a_ocho(Vector2(0.7, -0.7)).is_equal_approx(Vector2(1, -1).normalized()), true)
+	_es("suelta, no se mueve", Mando.a_ocho(Vector2(0.1, 0.2)), Vector2.ZERO)
+
+
+func _boton(n: Node, texto: String) -> Button:
+	for b: Button in n.find_children("*", "Button", true, false):
+		if b.text == texto and not b.is_queued_for_deletion():
+			return b
+	return null
+
+
+## Se pulsa de verdad: tiene que salir el recibo con sus botones.
+func _boton_cobrar() -> void:
+	_nueva()
+	for d: Array in [["fase", "descarga"], ["cobro_explicado", true], ["tienda_avisada", true], ["explicacion", 4.0],
+			["carga", [["estandar", 0, 0, 0, true, 0]]]]:
+		Guardado.escribir(d[0], d[1])
+	var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
+	add_child(n)
+	await get_tree().process_frame
+	n._ganar()
+	await get_tree().create_timer(1.5).timeout
+	var b := _boton(n, "COBRAR")
+	_es("sale el botón", b != null, true)
+	if b:
+		b.pressed.emit()
+	await get_tree().create_timer(5.0).timeout
+	_es("al pulsarlo se quita", _boton(n, "COBRAR") == null, true)
+	_es("y se puede seguir", _boton(n, "SIGUIENTE PEDIDO") != null and _boton(n, "TIENDA") != null, true)
+	n.queue_free()
+
+
+## Como lo manda Godot: el ratón y, a la vez, el toque. Directo a la pantalla, porque sin
+## ventana los eventos normales no llegan.
+func _clic(donde: Vector2) -> void:
+	for baja: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = donde
+		e.global_position = donde
+		e.pressed = baja
+		var t := InputEventScreenTouch.new()
+		t.position = donde
+		t.pressed = baja
+		get_viewport().push_input(t, true)
+		get_viewport().push_input(e, true)
+		await get_tree().process_frame
+
+
+## La primera vez se pasa tocando en medio de la pantalla, encima del recibo.
+func _explica_cobro() -> void:
+	_nueva()
+	var capa := CanvasLayer.new()
+	add_child(capa)
+	var padre := Control.new()
+	padre.mouse_filter = Control.MOUSE_FILTER_IGNORE  # como la interfaz del juego
+	capa.add_child(padre)
+	padre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var pulsado := [false]
+	var c := Partida.cobrar(5, 40.0, 3)
+	Recibo.mostrar(padre, "COBRO", c, true, [["CONTINUAR", func() -> void: pulsado[0] = true]])
+	var medio := get_viewport().get_visible_rect().size / 2
+	for i in 60:
+		if _boton(padre, "CONTINUAR"):
+			break
+		await _clic(medio)
+	_es("se llega al final a clics", _boton(padre, "CONTINUAR") != null, true)
+	if _boton(padre, "CONTINUAR"):
+		await get_tree().process_frame
+		await _clic(_boton(padre, "CONTINUAR").get_global_rect().get_center())
+		_es("y el botón se puede tocar", pulsado[0], true)
+	capa.queue_free()
 
 
 func _apilar() -> void:

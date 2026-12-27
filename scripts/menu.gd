@@ -18,6 +18,7 @@ var _tiempo := 0.0
 
 
 func _ready() -> void:
+	Probar.salir()
 	Ui.ajustar_a_zona_segura(_interfaz)
 	Sonido.tocar("menu")
 	_salir.visible = not OS.has_feature("web")
@@ -51,6 +52,12 @@ func _ready() -> void:
 		b.focus_entered.connect(func() -> void: b.self_modulate = Color(1.2, 1.2, 1.2))
 		b.focus_exited.connect(func() -> void: b.self_modulate = Color.WHITE)
 		b.mouse_entered.connect(b.grab_focus)
+	if Probar.se_puede():
+		var pruebas := Ui.boton("PRUEBAS", 200)
+		pruebas.add_theme_font_size_override("font_size", 32)
+		pruebas.pressed.connect(Probar.volver)
+		_interfaz.add_child(pruebas)
+		pruebas.position = Vector2(16, 12)
 	_arrancar_camion()
 	_jugar.grab_focus()
 

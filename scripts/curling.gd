@@ -121,7 +121,7 @@ func _montar_interfaz() -> void:
 		_botones[lado] = b
 	var lanza := BotonTactil.crear("nevera", Vector2(190, 130))
 	lanza.poner_en(_interfaz, 1.0, Vector2(-202, -142))
-	lanza.letrero("LANZAR" if Ui.tactil else "ESPACIO")
+	lanza.letrero("LANZAR", "" if Ui.tactil else "horquilla")
 	lanza.tocado.connect(lanzar)
 	_botones.lanzar = lanza
 	# La barra de fuerza, encima del botón
@@ -258,7 +258,7 @@ func _dibujar() -> void:
 	_c_puntos.poner(str(puntos()))
 	_c_quedan.poner(str(quedan))
 	_caja_pista.visible = estado == APUNTA
-	_pista.text = "APUNTA CON LAS FLECHAS Y LANZA" + ("" if Ui.tactil else " CON ESPACIO")
+	_pista.text = "APUNTA CON %s Y LANZA" % ("LA PALANCA" if Mando.activo else "LAS FLECHAS") + ("" if Ui.tactil else " CON " + Mando.tecla("horquilla"))
 	for b: BotonTactil in _botones.values():
 		b.visible = estado == APUNTA
 		b.pintar(false)
@@ -322,7 +322,7 @@ func _pausar() -> void:
 	elif estado != FIN:
 		_antes = estado
 		estado = PAUSA
-		_panel = Ui.cuadro(_interfaz, "PAUSA", [], [["CONTINUAR", _pausar], ["CONTROLES", _ver_controles], ["MENÚ", _cobro._menu]])
+		_panel = Ui.cuadro(_interfaz, "PAUSA", [], Probar.al_pausar([["CONTINUAR", _pausar], ["CONTROLES", _ver_controles], ["MENÚ", _cobro._menu]]))
 
 
 func _ver_controles(texto_boton := "CONTINUAR") -> void:
@@ -331,6 +331,6 @@ func _ver_controles(texto_boton := "CONTINUAR") -> void:
 	estado = PAUSA
 	if is_instance_valid(_panel):
 		_panel.queue_free()
-	var filas := [[["izquierda", "derecha"], "Apuntar"], [["LANZAR" if Ui.tactil else "ESPACIO"], "Lanzar con la fuerza de la barra"]]
+	var filas := [[["izquierda", "derecha"], "Apuntar"], [["LANZAR" if Ui.tactil else Mando.tecla("horquilla")], "Lanzar con la fuerza de la barra"]]
 	_panel = Ayuda.mostrar(_interfaz, "PEDIDO %d: CURLING DE NEVERAS" % pedido,
 		"OBJETIVO: lanza las %d neveras a las dianas.\nCada punto son %s. Puedes empujar las que ya están." % [_rotas.size(), Ui.euros(Ajustes.CURLING_EUROS)], filas, texto_boton, _pausar)

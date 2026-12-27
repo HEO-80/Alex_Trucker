@@ -21,6 +21,7 @@ func _escribir(padre: Control, cuadro: Control, c: Dictionary, explica: bool, bo
 	var columna: VBoxContainer = cuadro.get_meta("columna")
 	var pie: Control = cuadro.get_meta("pie")
 	var centro: Control = cuadro.get_child(1)
+	var filtros := _dejar_pasar(cuadro)
 	columna.add_theme_constant_override("separation", 5)
 	columna.custom_minimum_size.x = 640
 	var meta := Meta.new(640)
@@ -55,6 +56,20 @@ func _escribir(padre: Control, cuadro: Control, c: Dictionary, explica: bool, bo
 	Ui.encerrar_foco(todos)
 	todos[0].grab_focus()
 	set_process_unhandled_input(false)
+	for f: Control in filtros:
+		f.mouse_filter = filtros[f]
+
+
+## Mientras salen las líneas, los toques atraviesan el cuadro: son para el bocadillo del
+## jefe y para darse prisa. Devuelve cómo estaba cada uno.
+static func _dejar_pasar(cuadro: Control) -> Dictionary:
+	var antes := {}
+	var todos := cuadro.find_children("*", "Control", true, false)
+	todos.append(cuadro)
+	for c: Control in todos:
+		antes[c] = c.mouse_filter
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return antes
 
 
 static func _cifra(n: float, con_signo: bool) -> String:
@@ -65,5 +80,5 @@ static func _cifra(n: float, con_signo: bool) -> String:
 
 ## Al tocar, las líneas que faltan salen de golpe.
 func _unhandled_input(evento: InputEvent) -> void:
-	if (evento is InputEventScreenTouch and evento.pressed) or evento.is_action_pressed("horquilla"):
+	if (evento is InputEventScreenTouch and evento.pressed) or evento.is_action_pressed("horquilla") or evento.is_action_pressed("ui_accept"):
 		_prisa = true

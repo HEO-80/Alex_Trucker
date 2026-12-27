@@ -47,4 +47,7 @@ func _cambiar_figuras(i: int) -> void:
 
 
 func _empezar() -> void:
+	if Probar.activa:
+		Probar.acabar()
+		return
 	get_tree().change_scene_to_file.call_deferred("res://escenas/trayecto.tscn")

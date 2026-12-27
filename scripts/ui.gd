@@ -67,12 +67,12 @@ static func boton(contenido: String, ancho := 260.0) -> Button:
 	var normal := _estilo_boton("boton_vacio", 0)
 	var pulsado := _estilo_boton("boton_vacio_pulsado", 4)
 	var foco := _estilo_boton("boton_vacio", 0)
-	foco.modulate_color = Color(1.25, 1.25, 1.25)
+	foco.modulate_color = Color(1.25, 1.25, 1.25) if tactil else Color(1.9, 1.6, 0.75)  # con mando o teclado hay que ver cuál es
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", foco)
 	b.add_theme_stylebox_override("pressed", pulsado)
 	b.add_theme_stylebox_override("hover_pressed", pulsado)
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new() if tactil else foco)
 	return b
 
 

@@ -1,7 +1,7 @@
 extends Node
 ## Autoload Pantalla. En el móvil en vertical para el juego: la página web enseña
 ## "Gira el móvil" (herramientas/web/plantilla.html). Y, solo en la versión de pruebas,
-## F9 quita los marcadores y los botones para grabar vídeos.
+## F9 quita los marcadores y los botones para grabar vídeos y F1 abre el menú de pruebas.
 
 const SE_QUEDAN := ["Dialogo", "Eleccion", "Telefono"]  ## Lo que se ve aunque se oculte lo demás
 
@@ -12,6 +12,13 @@ var _limpio := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 100  # después de que cada uno se pinte
+	Mando.preparar()
+
+
+func _input(evento: InputEvent) -> void:
+	if Mando.cambia(evento):
+		for t: Control in get_tree().get_nodes_in_group("teclas"):
+			Mando.repasar(t)
 
 
 func _process(_delta: float) -> void:
@@ -29,6 +36,13 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 	if OS.is_debug_build() and evento is InputEventKey and evento.pressed and not evento.echo and evento.physical_keycode == KEY_F9:
 		_limpio = not _limpio
 		_poner(0.0 if _limpio else 1.0)
+
+
+	var escena := get_tree().current_scene
+	if Probar.se_puede() and evento is InputEventKey and evento.pressed and not evento.echo and evento.physical_keycode == KEY_F1:
+		# Desde el menú principal o para salir de una prueba. En una partida, no
+		if Probar.activa or (escena and escena.scene_file_path == "res://escenas/menu.tscn"):
+			Probar.volver()
 
 
 func _poner(alfa: float) -> void:

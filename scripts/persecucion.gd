@@ -85,7 +85,7 @@ func _vigilar(con_movil: bool, delta: float) -> void:
 		_visto = 0
 		return
 	if _lejos(cerca) < Ajustes.POLICIA_AVISO:
-		aviso = "¡PATRULLA CERCA! CUELGA" + ("" if Ui.tactil else ": Q")
+		aviso = "¡PATRULLA CERCA! CUELGA" + ("" if Ui.tactil else ": " + Mando.tecla("inclinar_izquierda"))
 	_visto = _visto + delta if _lejos(cerca) < Ajustes.POLICIA_VE else 0.0
 	if _visto >= Ajustes.SEGUNDOS_VISTO:
 		_empezar(cerca)

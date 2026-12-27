@@ -408,7 +408,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_medidor.visible = false
 	if not _tiempo_parado():
-		tiempo = maxf(tiempo - delta, 0)
+		tiempo = maxf(tiempo - Probar.pasa(delta), 0)
 	_actualizar_marcadores()
 	_guiar()
 	if tiempo <= 0:
@@ -425,7 +425,7 @@ func _guiar() -> void:
 	if peligro and Ui.tactil:
 		_pista.text = "¡SE INCLINA! DESLIZA INCLINAR A LA " + ("IZQUIERDA" if e > 0 else "DERECHA")
 	elif peligro:
-		_pista.text = "¡SE INCLINA! MANTÉN PULSADA LA " + ("Q" if e > 0 else "E")
+		_pista.text = "¡SE INCLINA! MANTÉN %s " % ("PULSADO" if Mando.activo else "PULSADA LA") + Mando.tecla("inclinar_izquierda" if e > 0 else "inclinar_derecha")
 	_pista.add_theme_color_override("font_color", Ui.ROJO if peligro else Ui.AMARILLO)
 	_flecha.visible = toca[1] != Vector2.ZERO
 	_flecha.position = toca[1] + Vector2(0, 8 * sin(Time.get_ticks_msec() / 160.0))
@@ -438,7 +438,7 @@ func _un_solo_cartel(_ahora: bool) -> void:
 
 ## "PULSA ESPACIO..." o "TOCA SUBIR / BAJAR...".
 func _con_horquilla(para: String) -> String:
-	return ("TOCA SUBIR / BAJAR " if Ui.tactil else "PULSA ESPACIO ") + para
+	return ("TOCA SUBIR / BAJAR " if Ui.tactil else "PULSA %s " % Mando.tecla("horquilla")) + para
 
 
 func _al_caer_carga(p: Palet, rotas: int) -> void:
@@ -482,7 +482,7 @@ func _perder() -> void:
 	Partida.tarde()
 	Partida.anotar(0, cajas_rotas)
 	_fin_de_partida()
-	_panel = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], [["REINTENTAR", _repetir], ["MENÚ", _ir_al_menu]])
+	_panel = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], Probar.al_acabar([["REINTENTAR", _repetir], ["MENÚ", _ir_al_menu]]))
 
 
 func _fin_de_partida() -> void:
@@ -498,7 +498,7 @@ func _pausar() -> void:
 	if estado == Estado.JUGANDO:
 		estado = Estado.PAUSA
 		_soltar_dedos()
-		_panel = Ui.cuadro(_interfaz, "PAUSA", [], _botones_pausa())
+		_panel = Ui.cuadro(_interfaz, "PAUSA", [], Probar.al_pausar(_botones_pausa()))
 	elif estado == Estado.PAUSA:
 		_continuar()
 
@@ -627,8 +627,8 @@ func _montar_interfaz() -> void:
 	_btn_horquilla = _boton_tactil("SUBIR / BAJAR", 1.0 if Ui.tactil else 0.0, -136.0 if Ui.tactil else -12.0)
 	_btn_inclinar = _boton_tactil("INCLINAR", 1.0, -12.0)
 	if not Ui.tactil:
-		_letrero_tecla(_btn_horquilla, "ESPACIO")
-		_letrero_tecla(_btn_inclinar, "Q / E")
+		_letrero_tecla(_btn_horquilla, "horquilla")
+		_letrero_tecla(_btn_inclinar, "inclinar")
 	var icono := TextureRect.new()
 	icono.texture = load("res://assets/sprites/icono_horquilla.png")
 	_centrar_icono(_btn_horquilla, icono, Rect2(56, 8, 68, 68))
@@ -695,8 +695,9 @@ func _boton_tactil(contenido: String, x: float, y: float) -> Control:
 	return p
 
 
-func _letrero_tecla(b: Control, tecla: String) -> void:
-	var t := Ui.texto(tecla, 26, Ui.AMARILLO, 10)
+func _letrero_tecla(b: Control, accion: String) -> void:
+	var t := Ui.texto("", 26, Ui.AMARILLO, 10)
+	Mando.rotular(t, accion)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.add_child(t)
 	t.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)

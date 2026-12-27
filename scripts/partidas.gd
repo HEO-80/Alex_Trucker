@@ -18,6 +18,7 @@ func _ready() -> void:
 func _ensenar_lista() -> void:
 	var columna := ventana("ELIGE TU PARTIDA", 900)
 	var lista := Guardado.lista()
+	var todos: Array[Control] = [volver]
 	for i in lista.size():
 		var p: Dictionary = lista[i]
 		var b := Ui.boton("%s   PEDIDO %d: %s   %s PUNTOS" % [p.nombre, p.pedido, FASES.get(p.fase, ""), Ui.miles(p.puntos)], 840)
@@ -26,6 +27,7 @@ func _ensenar_lista() -> void:
 			Guardado.elegir(i)
 			Partida.continuar(get_tree()))
 		columna.add_child(b)
+		todos.append(b)
 		if i == Guardado.actual:
 			b.grab_focus.call_deferred()
 	if lista.size() < Guardado.MAX_PARTIDAS:
@@ -34,6 +36,8 @@ func _ensenar_lista() -> void:
 			columna.get_parent().get_parent().queue_free()
 			_pedir_nombre())
 		columna.add_child(nueva)
+		todos.append(nueva)
+	Ui.encerrar_foco(todos)
 
 
 func _pedir_nombre() -> void:
@@ -53,6 +57,11 @@ func _pedir_nombre() -> void:
 	for estilo in ["normal", "focus"]:
 		_nombre.add_theme_stylebox_override(estilo, Ui.estilo_imagen("placa_contador", Vector4(26, 26, 26, 26), Vector4(26, 6, 26, 6)))
 	_nombre.text_submitted.connect(func(_t: String) -> void: _empezar())
+	# El cuadro de texto no escucha el mando: la A empieza
+	_nombre.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_A:
+			_nombre.accept_event()
+			_empezar())
 	columna.add_child(_nombre)
 	var pie := CenterContainer.new()
 	var b := Ui.boton("EMPEZAR", 300)
@@ -64,6 +73,8 @@ func _pedir_nombre() -> void:
 
 
 func _empezar() -> void:
+	if _nombre.text.strip_edges() == "" and Mando.activo:
+		_nombre.text = "ALEX"  # con el mando no se puede escribir
 	if _nombre.text.strip_edges() == "":
 		_nombre.edit()
 		return

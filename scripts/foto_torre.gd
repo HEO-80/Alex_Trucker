@@ -61,8 +61,8 @@ func _ready() -> void:
 	pie.add_theme_constant_override("separation", 24)
 	columna.add_child(pie)
 	var todos: Array[Control] = []
-	for par: Array in [["OTRA VEZ", otra], ["SEGUIR", seguir]]:
-		var b := Ui.boton(par[0], 270)
+	for par: Array in Probar.al_acabar([["OTRA VEZ", otra], ["SEGUIR", seguir]]):
+		var b := Ui.boton(par[0], 270 if par[0].length() < 13 else 340)
 		b.pressed.connect(par[1])
 		pie.add_child(b)
 		todos.append(b)

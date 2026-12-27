@@ -47,7 +47,9 @@ static func elegir(hay_piquete: bool) -> Dictionary:
 		if l.has("cambio") or (l.get("efecto", "") == "desvio" and not hay_piquete) or not _toca(l):
 			continue
 		pueden.get_or_add(l.quien, []).append(l)
-	if Guardado.leer("novia_prisa") and pueden.has("novia"):
+	if Probar.quien_llama() != "":
+		pueden = {Probar.quien_llama(): pueden[Probar.quien_llama()]} if pueden.has(Probar.quien_llama()) else {}
+	elif Guardado.leer("novia_prisa") and pueden.has("novia"):
 		pueden = {"novia": pueden.novia}
 	elif pueden.size() > 1:
 		pueden.erase(Guardado.leer("ultima_llamada"))

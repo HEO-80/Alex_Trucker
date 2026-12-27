@@ -13,6 +13,9 @@ static var producto_senalado := ""  ## El que marca la flecha al abrir la tienda
 ## Antes de cargar se eligen las cajas, si hay más de una clase.
 static func continuar(arbol: SceneTree) -> void:
 	a_la_tienda = false
+	if Probar.activa and Guardado.leer("fase") not in ["oficina", "final"]:
+		Probar.acabar()
+		return
 	var escena: String = ESCENAS.get(Guardado.leer("fase"), "intro")
 	if Guardado.leer("fase") == "descarga" and Pedido.especial(int(Guardado.leer("pedido"))) == "curling":
 		escena = "curling"
@@ -341,7 +344,7 @@ static func acabar_descarga(palets: int, apilados: int, rotas: int, sobra: float
 		["%s: %d" % ["Neveras" if Pedido.de_neveras(int(Guardado.leer("pedido"))) else "Palets", palets], "+%d" % (palets * Ajustes.PUNTOS_PALET)],
 		["Palets apilados: %d" % apilados, "+%d" % (apilados * Ajustes.PUNTOS_APILADO)],
 		["Segundos: %d" % int(sobra), "+%d" % (int(sobra) * Ajustes.PUNTOS_SEGUNDO)],
-		["Cajas rotas: %d" % rotas, str(rotas * Ajustes.PUNTOS_CAJA_ROTA)],
+		["Rotas al descargar: %d" % rotas, str(rotas * Ajustes.PUNTOS_CAJA_ROTA)],
 	]
 	var total := puntos_almacen(palets, apilados, rotas) + int(sobra) * Ajustes.PUNTOS_SEGUNDO
 	if batido:

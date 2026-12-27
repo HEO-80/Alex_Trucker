@@ -62,6 +62,7 @@ var _txt_puertas := {}  # puerta -> su rótulo
 var en_sala := false  ## Alex está en su almacén y no en el muelle
 
 var _explica: Explicaciones
+var _cobro: Cobro  ## Guardado aquí: si no, se borra y el botón COBRAR no hace nada
 var _pulsado := 0.0  # segundos con el botón apretado
 var flejes := 0  ## Palets que se pueden precintar. Se descuentan al acabar de cargar
 var _herramientas := false
@@ -287,7 +288,7 @@ func _montar_girar() -> void:
 	_centrar_icono(_btn_girar, icono, Rect2(56, 8, 68, 68))
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if not Ui.tactil:
-		_letrero_tecla(_btn_girar, "R")
+		_letrero_tecla(_btn_girar, "girar")
 	_btn_girar.visible = false
 
 
@@ -1002,8 +1003,8 @@ func _contar_caida() -> void:
 	_actualizar_marcadores()
 	Partida.game_over(cajas_rotas)
 	await get_tree().create_timer(1.4).timeout
-	_panel = Ui.game_over(_interfaz, "¡DESPEDIDO!", "Se te ha caído la carga %d veces.\nHay que repetir el pedido." % Ajustes.MAX_CAIDAS, [
-		["REPETIR PEDIDO", _seguir], ["MENÚ", _ir_al_menu]])
+	_panel = Ui.game_over(_interfaz, "¡DESPEDIDO!", "Se te ha caído la carga %d veces.\nHay que repetir el pedido." % Ajustes.MAX_CAIDAS, Probar.al_acabar([
+		["REPETIR PEDIDO", _seguir], ["MENÚ", _ir_al_menu]]))
 
 
 func _vuelve_por_cinta(_p: Palet) -> bool:
@@ -1170,7 +1171,7 @@ func _que_toca() -> Array:
 			return [_con_horquilla("PARA COGERLA"), Vector2.ZERO]
 		return ["VE A POR UNA PLACA", _placa_libre() - Vector2(0, 150)]
 	if _para_arreglar() != Vector2.INF:
-		return ["MANTÉN PULSADO %s PARA ARREGLARLO" % ("EL BOTÓN" if Ui.tactil else "ESPACIO"), Vector2.ZERO]
+		return ["MANTÉN PULSADO %s PARA ARREGLARLO" % ("EL BOTÓN" if Ui.tactil else Mando.tecla("horquilla")), Vector2.ZERO]
 	var suelto := llevado if llevado else delante
 	if not descarga and cinta == null and suelto and not suelto.tipo.placa and not suelto.precintado and suelto.casilla.x < 0:
 		if flejes == 0 and _junto_a(FLEJES):
@@ -1178,7 +1179,7 @@ func _que_toca() -> Array:
 		if film == 0 and _junto_a(FILM):
 			return ["EL FILM SE COMPRA EN LA TIENDA", Vector2.ZERO]
 	if llevado and llevado.girado and not descarga:
-		return ["VA CRUZADO: TOCA GIRAR" if Ui.tactil else "VA CRUZADO: PULSA R PARA GIRARLO", Vector2.ZERO]
+		return ["VA CRUZADO: TOCA GIRAR" if Ui.tactil else "VA CRUZADO: PULSA %s PARA GIRARLO" % Mando.tecla("girar"), Vector2.ZERO]
 	if llevado and para_juntar():
 		return [_con_horquilla("PARA COGER OTRO MÁS"), Vector2.ZERO]
 	if llevado and not llevado.precintado and llevado.tipo.se_rompe() and _avisa_flejes() and (muelle.is_empty() or puerta_que_conviene() == 1):
@@ -1437,11 +1438,11 @@ func _ganar() -> void:
 	estado = Estado.FIN
 	_fin_de_partida()
 	if descarga:
-		var cobro := Cobro.new(self, _interfaz)
-		var parte := await cobro.broncas(cajas_rotas)
+		_cobro = Cobro.new(self, _interfaz)
+		var parte := await _cobro.broncas(cajas_rotas)
 		var c := Partida.acabar_descarga(tipos.size(), apilados(), cajas_rotas, tiempo, tiempo_total, parte)
 		await get_tree().create_timer(0.8).timeout
-		cobro.entregado(pedido, c)
+		_cobro.entregado(pedido, c)
 		return
 	Sonido.sonar("claxon")
 	var nuestros := palets.filter(func(p: Palet) -> bool: return muelle.is_empty() or (p.casilla.x >= 0 and p.puerta == 1))
@@ -1463,7 +1464,7 @@ func _ganar() -> void:
 	if cinta:
 		_panel = Ui.cuadro(_interfaz, "¡CAMIÓN CARGADO!", [
 			["Neveras cargadas", str(nuestros.size()), "nevera"], ["Neveras rotas", str(cajas_rotas), "nevera_rota"],
-			["Puntos", "+%d" % ganados, "estrella"]], [["A LA CARRETERA", _seguir]])
+			["Puntos", "+%d" % ganados, "estrella"]], Probar.al_acabar([["A LA CARRETERA", _seguir]]))
 		return
 	_panel = Ui.cuadro(_interfaz, "¡CAMIÓN CARGADO!", [
 		["Palets precintados", str(nuestros.size() - sueltos), "cajas_enflejadas"],
@@ -1471,7 +1472,7 @@ func _ganar() -> void:
 		["Queda fleje para" if flejes else "Sin fleje: compra un rollo", "%d palets" % flejes, "rollo_fleje"],
 		["Cajas rotas", str(cajas_rotas), "icono_caja_rota"],
 		["Puntos", "+%d" % ganados, "estrella"],
-	], [["A LA CARRETERA", _seguir]])
+	], Probar.al_acabar([["A LA CARRETERA", _seguir]]))
 
 
 func _botones_pausa() -> Array:
