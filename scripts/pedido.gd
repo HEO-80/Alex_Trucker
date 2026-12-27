@@ -389,6 +389,8 @@ static func cruces_camino(n: int, semilla: int, desde: float, hasta: float) -> A
 static func trafico(n: int, semilla: int, largo: float, vuelta: bool) -> Array:
 	var d := _dado(semilla, 6 if vuelta else 5)
 	var hueco := maxf(1000.0, 2300.0 - 120.0 * n) if vuelta else maxf(1700.0, 3600.0 - 180.0 * n)
+	if especial(n) == "cambio":
+		hueco *= 1.8  # carretera tranquila, para que el jefe pueda llamar
 	var policia := _dado(semilla, 11 if vuelta else 10)
 	var lista := []
 	var s := d.randf_range(300, 900) if vuelta else 2600.0

@@ -243,6 +243,15 @@ func _sitio_suelo(i: int, de: int) -> Vector2:
 
 
 ## El motor del toro sube con la velocidad y se calla en pausa y al acabar.
+func _un_solo_cartel(ahora: bool) -> void:
+	if estado == Estado.FIN:
+		return
+	var explica := _explica.cartel != null and not (ahora and _pista.text != "")
+	if _explica.cartel:
+		_explica.cartel.visible = explica
+	_titulo.visible = not explica and _pista.text != ""
+
+
 func _process(delta: float) -> void:
 	if _motor:
 		var f := traspaleta.vel.length() / traspaleta.tipo.velocidad

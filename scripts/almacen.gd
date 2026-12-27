@@ -55,8 +55,6 @@ var _titulo: Control
 var _pista: Label  ## Lo que toca hacer ahora
 var _flecha := Sprite2D.new()  ## Señala dónde
 var _c_tiempo: Contador
-var _c_puntos: Contador
-var _c_dinero: Contador
 var _c_palets: Contador
 var _c_rotas: Contador
 var _c_caidas: Contador  ## Palets caídos en este pedido
@@ -423,6 +421,7 @@ func _guiar() -> void:
 	var e := traspaleta.equilibrio
 	var peligro := traspaleta.palet != null and absf(e) >= Ajustes.EQUILIBRIO_CUIDADO
 	_pista.text = toca[0]
+	_un_solo_cartel(peligro or toca[1] == Vector2.ZERO)
 	if peligro and Ui.tactil:
 		_pista.text = "¡SE INCLINA! DESLIZA INCLINAR A LA " + ("IZQUIERDA" if e > 0 else "DERECHA")
 	elif peligro:
@@ -430,6 +429,11 @@ func _guiar() -> void:
 	_pista.add_theme_color_override("font_color", Ui.ROJO if peligro else Ui.AMARILLO)
 	_flecha.visible = toca[1] != Vector2.ZERO
 	_flecha.position = toca[1] + Vector2(0, 8 * sin(Time.get_ticks_msec() / 160.0))
+
+
+## Nunca dos carteles a la vez: el que explica o el de abajo. `ahora`: hay algo que pulsar.
+func _un_solo_cartel(_ahora: bool) -> void:
+	pass
 
 
 ## "PULSA ESPACIO..." o "TOCA SUBIR / BAJAR...".
@@ -610,15 +614,12 @@ func _montar_interfaz() -> void:
 
 	# Pequeños y a los lados: el centro es del camión
 	_c_tiempo = _contador("icono_tiempo", 134, 0.0, Vector2(4, 4))
-	_c_dinero = _contador("icono_moneda", 134, 0.0, Vector2(4, 48))
-	_c_puntos = _contador("estrella", 134, 0.0, Vector2(4, 92))
-	_contador("icono_trofeo", 92, 0.0, Vector2(4, 136)).poner(str(int(Guardado.leer("meritos"))))
 	if Partida.cara_animo() != "":
-		_anclar(Ui.imagen(Partida.cara_animo(), Vector2(40, 40)), 0.0, 0.0, Vector2(98, 137))
-	_c_palets = _contador("icono_palet", 112, 1.0, Vector2(-4, 106))
+		_anclar(Ui.imagen(Partida.cara_animo(), Vector2(40, 40)), 0.0, 0.0, Vector2(142, 5))
+	_c_palets = _contador("nevera" if not tipos.is_empty() and tipos[0].id == &"nevera" else "icono_palet", 112, 1.0, Vector2(-4, 106))
 	_c_rotas = _contador("icono_caja_rota", 112, 1.0, Vector2(-4, 150))
 	_c_caidas = _contador("icono_palet_caido", 112, 1.0, Vector2(-4, 194))
-	_txt_estado = _marcador("CARGA:", 0.0, Vector2(4, 180))
+	_txt_estado = _marcador("CARGA:", 0.0, Vector2(4, 48))
 
 	# En el móvil, la cruz de flechas a la izquierda y los otros dos, uno sobre otro a la derecha
 	if Ui.tactil:
@@ -716,12 +717,12 @@ func _actualizar_marcadores() -> void:
 	@warning_ignore("integer_division")
 	_c_tiempo.poner("%02d:%02d" % [s / 60, s % 60])
 	_c_tiempo.color(Ui.ROJO if tiempo < Ajustes.AVISO_TIEMPO else Color.WHITE)
-	_c_puntos.poner(str(puntos()))
-	_c_dinero.poner(Ui.euros(Guardado.leer("dinero")))
 	_c_palets.poner("%d/%d" % [palets_cargados(), por_cargar()])
 	_c_rotas.poner(str(cajas_rotas))
+	_c_rotas.visible = cajas_rotas > 0
 	var caidas := int(Guardado.leer("pedido_caidas"))
 	_c_caidas.poner("%d/%d" % [caidas, Ajustes.MAX_CAIDAS])
+	_c_caidas.visible = caidas > 0
 	_c_caidas.color(Ui.ROJO if caidas >= Ajustes.MAX_CAIDAS - 1 else Color.WHITE)
 	var e := absf(traspaleta.equilibrio)
 	var texto := "OK"

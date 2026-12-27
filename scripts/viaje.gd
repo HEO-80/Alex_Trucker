@@ -12,7 +12,6 @@ var _semilla := 0
 var _sin_choque := 0.0  # segundos que quedan sin poder recibir otro golpe
 var _c_tiempo: Contador
 var _c_metros: Contador
-var _c_rotas: Contador
 var _c_dinero: Contador
 var _c_kmh: Contador
 var _dolor := 0.0  # segundos que queda a la vista el aviso del golpe
@@ -288,16 +287,18 @@ func _montar_interfaz() -> void:
 	super()
 	_c_tiempo = _contador("icono_tiempo", 176, 4)
 	_c_metros = _contador("flecha_ruta", 200, 66)
-	_c_dinero = _contador("icono_moneda", 200, 128)
-	_c_rotas = _contador("icono_caja_rota", 150, 190)
-	_c_kmh = _contador("icono_acelerar", 200, 252)
+	_c_kmh = _contador("icono_acelerar", 200, 128)
+	# Estos dos salen solo unos segundos, cuando cambian. Las cajas rotas se ven en la carga
+	_c_dinero = _contador("icono_moneda", 200, 190)
+	_c_dinero.visible = false
 	_c_dinero.poner(Ui.euros(Guardado.leer("dinero")))
-	_c_meritos = _contador("icono_trofeo", 150, 314)
+	_c_meritos = _contador("icono_trofeo", 150, 252)
+	_c_meritos.visible = false
 	_c_meritos.poner(str(int(Guardado.leer("meritos"))))
 	if Partida.cara_animo() != "":
 		var cara := Ui.imagen(Partida.cara_animo(), Vector2(56, 56))
 		_interfaz.add_child(cara)
-		cara.position = Vector2(162, 315)
+		cara.position = Vector2(184, 6)
 	telefono = Telefono.new()
 	_interfaz.add_child(telefono)
 	telefono.acabada.connect(_al_colgar)
@@ -340,11 +341,23 @@ func _marcar() -> void:
 	_c_tiempo.poner("%02d:%02d" % [s / 60, s % 60])
 	_c_tiempo.color(Ui.ROJO if tiempo < Ajustes.AVISO_TIEMPO else Color.WHITE)
 	_c_metros.poner("%d m" % maxi(0, int((_s_accidente - recorrido) / 10.0)))
-	_c_rotas.poner(str(carga.rotas))
+	_ver_un_rato(_c_dinero, "dinero")
+	_ver_un_rato(_c_meritos, "meritos")
 	var e := carga.estado()
 	_txt_carga.text = ["OK", "CUIDADO", "PELIGRO"][e]
 	_txt_carga.add_theme_color_override("font_color", [Ui.VERDE, Ui.AMARILLO, Ui.ROJO][e])
 	_c_kmh.poner("%d km/h" % roundi(absf(camion.vel) / Ajustes.CAMION_VELOCIDAD * Ajustes.CAMION_KMH))
+
+
+## Un contador que solo sale cuando cambia su dato.
+func _ver_un_rato(c: Contador, dato: String) -> void:
+	var ahora: float = Guardado.leer(dato)
+	if not c.has_meta("antes"):
+		c.set_meta("antes", ahora)
+	elif c.get_meta("antes") != ahora:
+		c.set_meta("antes", ahora)
+		c.set_meta("hasta", Time.get_ticks_msec() + 4000)
+	c.visible = Time.get_ticks_msec() < c.get_meta("hasta", 0)
 
 
 # --- Carreteras cortadas -----------------------------------------------------
@@ -580,6 +593,9 @@ func _avisar(pide: Vector2, sigue: bool, delta: float) -> void:
 			_txt_aviso.text = "CARRETERA CORTADA: DA LA VUELTA"
 		else:
 			_txt_aviso.text = "¡CARRETERA CORTADA! OTRO CAMINO: " + _salidas(c)
+	# Un cartel cada vez: con alguien hablando, solo lo urgente
+	if telefono.fondo() > 90 and _dolor <= 0 and persecucion.aviso == "":
+		_aviso.visible = false
 
 
 ## Las cajas saltan por los aires y se pierde el pedido.
@@ -694,6 +710,31 @@ func _planear_llamadas() -> void:
 		_timbres.append(recorrido + largo * randf_range(0.6, 0.72))
 
 
+## Coches que se acercan de frente o que tiene al lado, y cruces a la vista.
+func _hay_lio() -> bool:
+	var frente := Vector2.from_angle(camion.rumbo)
+	if coches.any(func(c: Coche) -> bool:
+		var d := c.position - camion.position
+		return d.length() < (Ajustes.LLAMADA_DE_FRENTE if not c.ida and d.dot(frente) > 0 and not c.es_policia() else Ajustes.LLAMADA_AL_LADO)):
+		return true
+	return [0.0, 300.0].any(func(d: float) -> bool: return mapa.letra(Carretera.casilla_en(_ida.sample_baked(recorrido + d))) in ["┼", "├", "┤", "┬", "┴", "O", "o"])
+
+
+## Hay una llamada esperando: quita los coches que aún no se ven y el de delante acelera,
+## para que llegue un rato sin tráfico. Las patrullas se quedan.
+func _despejar() -> void:
+	for c: Coche in coches.duplicate():
+		if c.es_rival():
+			continue
+		var d := c.position - camion.position
+		if d.length() > 950:
+			if not c.es_policia():
+				coches.erase(c)
+				c.queue_free()
+		elif c.ida and d.dot(c.rumbo()) > 0:
+			c.velocidad = Ajustes.TRAFICO_VELOCIDAD_IDA * 1.8  # el de delante se va
+
+
 ## Recta, sin piquete cerca, sin nadie cruzando y sin policía detrás.
 func _tranquilo(otra_vez: bool) -> bool:
 	if persecucion.activa() or _desvio > CERCA:
@@ -742,7 +783,9 @@ func _mover_movil(delta: float) -> void:
 	if not _buzon.is_empty() and _espera_buzon <= 0 and not telefono.ocupado() and not persecucion.activa():
 		_abrir_buzon()
 		return
-	if telefono.ocupado() or not tranquilo:
+	if not telefono.ocupado() and (not _del_jefe.is_empty() or (not _timbres.is_empty() and recorrido > _timbres[0] - 1200)):
+		_despejar()
+	if telefono.ocupado() or not tranquilo or _hay_lio():
 		return
 	if not _del_jefe.is_empty():
 		if _espera_otra <= 0:

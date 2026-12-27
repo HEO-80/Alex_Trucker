@@ -115,6 +115,8 @@ const HUECO_BACHES_MIN := 800.0
 # --- El móvil (las frases están en datos/llamadas.json) ---
 const PEDIDO_LLAMADAS := 3  ## Desde este pedido llaman en la carretera
 const LLAMADAS_DOS := 28  ## Casillas de camino desde las que puede haber dos llamadas
+const LLAMADA_DE_FRENTE := 700.0  ## No suena con un coche de frente más cerca que esto, en px
+const LLAMADA_AL_LADO := 380.0  ## Ni con otro al lado
 const SEGUNDOS_TIMBRE := 7.0  ## Lo que suena si no se coge
 const LETRAS_LLAMADA := 32.0  ## Por segundo, mientras hablan
 const SEGUNDOS_LEER := 1.8  ## Al acabar de hablar, antes de que se cuelgue solo
