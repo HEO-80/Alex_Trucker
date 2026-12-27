@@ -7,8 +7,9 @@
 script = ExtResource("1")
 id = &"direccion"
 nombre = "Dirección"
-descripcion = "Gira antes al aparcar, con la competencia y en el hielo."
-precio = 250
+descripcion = "Deja de irse a un lado y gira más cerrado."
+precio = 90
+precios = Array[int]([90, 220, 420])
 foto = ExtResource("2")
 disponible = true
 de_serie = false

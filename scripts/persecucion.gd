@@ -3,7 +3,7 @@ extends Control
 ## La policía: ve el móvil en la mano, persigue y, si para o lo alcanza, multa.
 ## Si Alex aguanta unos segundos sin que lo vea, se ha escapado.
 
-const ViajeEscena := preload("res://scripts/viaje.gd")
+const TrayectoEscena := preload("res://scripts/trayecto.gd")
 
 signal multa(doble: bool)  ## Ha parado o lo ha alcanzado
 signal fuga
@@ -15,7 +15,7 @@ var ultima: Patrulla  ## La que lo acaba de parar
 var alto := false  ## Le ha dado el alto por la prisa, no por el móvil
 var aviso := ""  ## Lo que hay que enseñar arriba
 
-var _viaje: ViajeEscena
+var _viaje: TrayectoEscena
 var _visto := 0.0  # segundos viéndole con el móvil
 var _tiempo := 0.0
 var _perdida := 0.0  # segundos sin verlo
@@ -155,7 +155,7 @@ func _perseguir(delta: float) -> void:
 	if not huyendo and _tiempo > Ajustes.SEGUNDOS_DECIDIR and camion.vel > 60:
 		huyendo = true
 	# Parar por las buenas
-	_quieto = _quieto + delta if absf(camion.vel) < 12 else 0.0
+	_quieto = _quieto + delta if camion.vel < 12 else 0.0
 	if _quieto > 0.5 and (not huyendo or d < 260):
 		_atrapar()
 		return
@@ -188,7 +188,7 @@ func _frenazo(d: float) -> void:
 	_antes = vel
 	if huyendo and _frenando > 130.0 and d < 300.0 and patrulla.parada <= 0:
 		_frenando = 0.0
-		patrulla.aturdir(Ajustes.POLICIA_FRENAZO[int(Partida.tiene("frenos"))])
+		patrulla.aturdir(Ajustes.POLICIA_FRENAZO[Partida.pieza("frenos")])
 
 
 ## Choque entre los dos. Con fuerza y dándole por detrás, es una embestida.

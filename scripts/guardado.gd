@@ -6,7 +6,7 @@ class_name Guardado
 ## números, con decimales. Las partidas antiguas lo reciben solas. Si un dato cambia de
 ## nombre o de significado, sube VERSION y conviértelo en _migrar().
 
-const VERSION := 6
+const VERSION := 7
 const MAX_PARTIDAS := 4
 ## Comunes a todas las partidas. Sonido: de 0 a 1
 const AJUSTES := {
@@ -282,7 +282,23 @@ static func _migrar(leido: Dictionary, version: int) -> Dictionary:
 		for p in leido.partidas:
 			if p is Dictionary:
 				_devolver_material(p)
+	if version < 7 and leido.get("partidas") is Array:
+		for p in leido.partidas:
+			if p is Dictionary:
+				_compensar(p)
 	return leido
+
+
+## Las partidas que sufrieron el camión que no obedecía: dinero de una vez. Y quien tenía las
+## mejoras de antes, que eran de un solo nivel, se queda con el segundo.
+static func _compensar(p: Dictionary) -> void:
+	if p.get("fase", "intro") != "intro":
+		p["dinero"] = float(p.get("dinero", 0.0)) + Ajustes.EUROS_COMPENSA
+	for lista: String in ["compras", "por_montar"]:
+		if p.get(lista) is Array:
+			for id: String in ["direccion", "frenos", "suspension"]:
+				if id in p[lista]:
+					p[lista].append(id)
 
 
 ## El material ya no se compra: se devuelve lo que quedaba de los rollos, empezados

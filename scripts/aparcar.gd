@@ -198,8 +198,8 @@ func _montar_interfaz() -> void:
 
 func _empezar() -> void:
 	patio = Patio.new(nivel())
-	if Partida.tiene("direccion") and not _reto:
-		patio.rapidez = Ajustes.DIRECCION_VOLANTE
+	if not _reto:
+		patio.rapidez = Ajustes.DIRECCION_VOLANTE[Partida.pieza("direccion")]
 	tiempo = 0.0
 	_rotas = 0
 	if not _reto and not Probar.activa:  # lo que ya llevaba si se salió a medias

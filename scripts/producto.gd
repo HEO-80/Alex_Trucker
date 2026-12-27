@@ -5,6 +5,7 @@ extends Resource
 @export var id: StringName
 @export var nombre := ""
 @export var precio := 0  ## Euros del juego
+@export var precios: Array[int] = []  ## Las piezas del camión: lo que cuesta cada nivel
 @export var descripcion := ""  ## Para qué sirve
 @export var foto: Texture2D
 ## Solo si ya hace algo en el juego. Si no, sale con candado y "Próximamente".
@@ -48,18 +49,30 @@ static func es_de_alex(p_id: String) -> bool:
 ## La frase de la ficha, con lo que se cobra de más por tenerlo.
 func explica() -> String:
 	var mas: float = Ajustes.MEJORAS.get(String(id), 0.0)
-	return descripcion + (" Cobras un %d%% más." % roundi(mas * 100) if mas > 0 else "")
+	return descripcion + (" Cobras un %d%% más%s." % [roundi(mas * 100), " por nivel" if precios else ""] if mas > 0 else "")
+
+
+## Los niveles pagados de una pieza, montados o no.
+func nivel() -> int:
+	return Guardado.leer("compras").count(String(id)) + Guardado.leer("por_montar").count(String(id))
+
+
+func precio_normal() -> int:
+	return precio if precios.is_empty() else precios[mini(nivel(), precios.size() - 1)]
 
 
 ## El precio con la oferta que haya.
 func cuesta() -> float:
 	var oferta := Llamadas.oferta()
+	var normal := precio_normal()
 	if oferta == "fleje" and id == &"fleje":
-		return roundf(precio * (1.0 - Ajustes.DESCUENTO_FLEJE))
-	return roundf(precio * (1.0 - Ajustes.DESCUENTO_TIENDA)) if oferta == "tienda" else float(precio)
+		return roundf(normal * (1.0 - Ajustes.DESCUENTO_FLEJE))
+	return roundf(normal * (1.0 - Ajustes.DESCUENTO_TIENDA)) if oferta == "tienda" else float(normal)
 
 
 func comprado() -> bool:
+	if precios:
+		return nivel() >= precios.size()
 	return de_serie or por_montar() or (not consumible and String(id) in Guardado.leer("compras"))
 
 

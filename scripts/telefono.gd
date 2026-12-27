@@ -119,7 +119,7 @@ func _montar_movil() -> void:
 
 func _boton(icono: String, accion: String, x: float, al_tocar: Callable) -> BotonTactil:
 	var b := BotonTactil.crear(icono, Vector2(112, 112))
-	b.poner_en(self, 1.0, Vector2(x, -262))
+	b.poner_en(self, 1.0, Vector2(x, -290))
 	if not Ui.tactil:
 		b.letrero("", accion)
 	b.tocado.connect(al_tocar)

@@ -1,67 +1,81 @@
 class_name CamionReparto
 extends Node2D
-## El camión de los trayectos. Gira de verdad, pero se dibuja con la vista más
-## parecida a su dirección. La posición es el centro del camión en el suelo.
+## El camión de los trayectos. Va siempre hacia donde apunta el morro y el morro solo lo
+## mueve el jugador: nada lo lleva por el carril. La posición es su centro en el suelo.
 
 const RADIO := 32.0
-const GIRO_PARADO := 0.4  # algo gira aunque esté parado, para salir de un borde
 const LARGO := 58.0  # de su centro a los círculos de choque de delante y detrás
-## Por octavos de vuelta desde la derecha: imagen, reflejada y altura del suelo en ella
+## Imagen, si va reflejada, altura del suelo en ella y el ángulo que se ve, en grados
 const VISTAS := [
-	["reparto_lado", false, 0.80], ["reparto_diagonal_abajo", false, 0.68],
-	["reparto_abajo", false, 0.60], ["reparto_diagonal_abajo", true, 0.68],
-	["reparto_lado", true, 0.80], ["reparto_diagonal_arriba", true, 0.66],
-	["reparto_arriba", false, 0.59], ["reparto_diagonal_arriba", false, 0.66],
+	["lado", false, 0.80, 0.0], ["diagonal_abajo", false, 0.68, 34.0],
+	["abajo", false, 0.60, 90.0], ["diagonal_abajo", true, 0.68, 146.0],
+	["lado", true, 0.80, 180.0], ["diagonal_arriba", true, 0.66, -146.0],
+	["arriba", false, 0.59, -90.0], ["diagonal_arriba", false, 0.66, -34.0],
 ]
 
 var carretera: Carretera
-var rumbo := 0.0
+var rumbo := 0.0  ## Radianes. Libre: cualquier ángulo
 var vel := 0.0
+var volante := 0.0  ## -1 izquierda, 1 derecha
 var manejo := 1.0  ## Cuánto obedece al volante. Menos de 1 con el móvil en la mano
 
 var hielo := false  ## Derrapa: tarda en ir hacia donde mira
 var agarre := Ajustes.HIELO_AGARRE:
 	set(v):
-		agarre = v * (Ajustes.DIRECCION_AGARRE if Partida.tiene("direccion") else 1.0)
+		agarre = v * Ajustes.DIRECCION_AGARRE[Partida.pieza("direccion")]
 
 var _marcha := INF  # hacia dónde se mueve de verdad, con hielo
 var _nuevo := Partida.propio()  # el que le regala el jefe
-var _direccion := Ajustes.DIRECCION_GIRO if Partida.tiene("direccion") else 1.0
-var _frenos := Ajustes.FRENOS_FRENADA if Partida.tiene("frenos") else 1.0
-var _dibujo := Sprite2D.new()
-var _vista := -1
+var _radio: float = Ajustes.DIRECCION_RADIO[Partida.pieza("direccion")]
+var _se_va: float = 0.0 if Partida.propio() else Ajustes.DIRECCION_SE_VA[Partida.pieza("direccion")]
+var _frenos: float = Ajustes.FRENOS_FRENADA[Partida.pieza("frenos")]
+var _fino := Partida.camion_fino()  # ni da tirones ni tarda tanto en coger velocidad
+var _tiron := 0.0  # segundos que le quedan al tirón de arrancar
+var _parado := 0.0  # segundos parado con el freno puesto, antes de ir marcha atrás
+var _dibujo: Vista
 
 
 func _ready() -> void:
-	_dibujo.scale = Palet.MEDIA_ESCALA
-	_dibujo.centered = false
+	var lista: Array[Array] = []
+	for v: Array in VISTAS:
+		lista.append([load("res://assets/sprites/%s_%s.png" % ["nuevo" if _nuevo else "reparto", v[0]]), v[1], v[2], v[3]])
+	_dibujo = Vista.new(lista)
 	add_child(_dibujo)
 	dibujar()
 
 
-## `gas`: va hacia `objetivo` (ángulo en pantalla). `atras`: frena y, parado, recula.
-func conducir(gas: bool, freno: bool, atras: bool, objetivo: float, delta: float) -> void:
-	var suelo := carretera.suelo_en(position)
-	var maxima: float = {Carretera.Suelo.CALZADA: Ajustes.CAMION_VELOCIDAD, Carretera.Suelo.ARCEN: Ajustes.CAMION_VELOCIDAD_ARCEN,
-		Carretera.Suelo.FUERA: Ajustes.CAMION_VELOCIDAD_HIERBA}[suelo]
+## `giro`: -1 izquierda, 1 derecha, siempre las del camión. `atras`: frena y, ya parado,
+## va marcha atrás.
+func conducir(gas: bool, freno: bool, atras: bool, giro: float, delta: float) -> void:
+	var maxima := Ajustes.CAMION_VELOCIDAD * (1.0 if en_calzada() else Ajustes.CAMION_CAMPO)
 	var frenada := Ajustes.CAMION_FRENADA * (Ajustes.HIELO_FRENADA if hielo else 1.0) * _frenos
-	if freno:
+	var acelera := Ajustes.CAMION_ACELERACION * (Ajustes.CAMION_FINO if _fino else 1.0)
+	if freno or (atras and vel > 0):
 		vel = move_toward(vel, 0, frenada * delta)
+		_parado = 0.0
 	elif atras:
-		if vel > 0:
-			vel = move_toward(vel, 0, frenada * delta)
-		else:
-			vel = move_toward(vel, -Ajustes.CAMION_MARCHA_ATRAS, Ajustes.CAMION_ACELERACION * delta)
+		_parado += delta
+		if _parado > Ajustes.CAMION_ESPERA_ATRAS:
+			vel = move_toward(vel, -Ajustes.CAMION_MARCHA_ATRAS, acelera * delta)
 	elif gas:
-		vel = move_toward(vel, maxima, (Ajustes.CAMION_ACELERACION if vel < maxima else Ajustes.CAMION_FRENADA) * delta)
+		_parado = 0.0
+		if absf(vel) < 2.0 and _tiron <= 0 and not _fino:
+			_tiron = Ajustes.CAMION_TIRON
+		if vel < maxima:
+			vel = move_toward(vel, maxima, (frenada if vel < 0 else acelera * _fuerza_tiron()) * delta)
 	else:
+		_parado = 0.0
 		vel = move_toward(vel, 0, Ajustes.CAMION_ROCE * delta)
 	if vel > maxima:
-		vel = move_toward(vel, maxima, Ajustes.CAMION_FRENADA * delta)
+		vel = move_toward(vel, maxima, Ajustes.CAMION_FRENA_HIERBA * delta)
+	_tiron = maxf(0.0, _tiron - delta)
 
-	if gas:
-		var giro := clampf(angle_difference(rumbo, objetivo) * 5.0, -1, 1)
-		rumbo = wrapf(rumbo + giro * giro_maximo() * delta, -PI, PI)
+	giro = clampf(giro, -1, 1)
+	volante = move_toward(volante, giro, Ajustes.CAMION_VOLANTE * (1.5 if absf(giro) < absf(volante) else 1.0) * delta)
+	var gira := volante * giro_maximo() * signf(vel)
+	if giro == 0.0 and volante == 0.0 and vel > 0:
+		gira = Ajustes.CAMION_SE_VA * _se_va * vel / Ajustes.CAMION_VELOCIDAD
+	rumbo = wrapf(rumbo + gira * delta, -PI, PI)
 
 	# Se puede salir de la carretera, pero no del mapa
 	var zona := carretera.limites()
@@ -73,31 +87,35 @@ func conducir(gas: bool, freno: bool, atras: bool, objetivo: float, delta: float
 	dibujar()
 
 
-## Radianes por segundo, girando a tope a esta velocidad.
+## Al arrancar da un empujón, se queda y sigue.
+func _fuerza_tiron() -> float:
+	var va := 1.0 - _tiron / Ajustes.CAMION_TIRON
+	return 1.0 if _tiron <= 0 else (2.4 if va < 0.35 else 0.1 if va < 0.75 else 1.2)
+
+
+func en_calzada() -> bool:
+	return carretera.suelo_en(position) == Carretera.Suelo.CALZADA
+
+
+## Radianes por segundo con el volante a tope, a esta velocidad. Parado no gira; despacio
+## gira cerrado y rápido, más abierto.
 func giro_maximo() -> float:
-	return lerpf(Ajustes.CAMION_GIRO, Ajustes.CAMION_GIRO_RAPIDO, absf(vel) / Ajustes.CAMION_VELOCIDAD) * clampf(absf(vel) / 80.0, GIRO_PARADO, 1) * manejo * _direccion
+	var v := absf(vel)
+	var radio := lerpf(Ajustes.CAMION_RADIO[0], Ajustes.CAMION_RADIO[1], pow(v / Ajustes.CAMION_VELOCIDAD, 1.5)) * _radio
+	return v / radio * manejo
 
 
 func dibujar() -> void:
-	var octavo := posmod(roundi(rumbo / (PI / 4)), 8)
-	# Con un poco de margen, para que no parpadee entre dos vistas
-	if _vista < 0 or absf(angle_difference(rumbo, _vista * PI / 4)) > PI / 8 + 0.07:
-		_vista = octavo
-	var v: Array = VISTAS[_vista]
-	_dibujo.texture = load("res://assets/sprites/%s.png" % (v[0].replace("reparto", "nuevo") if _nuevo else v[0]))
-	_dibujo.flip_h = v[1]
-	var t := _dibujo.texture.get_size()
-	_dibujo.offset = Vector2(-t.x / 2, -t.y * v[2])
+	_dibujo.mirar(rumbo)
+	var va := 1.0 - _tiron / Ajustes.CAMION_TIRON
+	_dibujo.position = Vector2.from_angle(rumbo) * -sin(va * TAU) * 5.0 if _tiron > 0 else Vector2.ZERO
 
 
-## Se abren las puertas. La imagen es más ancha por detrás: casa por el morro.
+## Se abren las puertas.
 func romper_carga() -> void:
 	rumbo = 0
-	_vista = 0
 	dibujar()
-	var antes := _dibujo.texture.get_size()
-	_dibujo.texture = load("res://assets/sprites/reparto_accidente.png")
-	_dibujo.offset.x = antes.x / 2 - _dibujo.texture.get_width()
+	_dibujo.cambiar(load("res://assets/sprites/reparto_accidente.png"))
 
 
 func circulos() -> PackedVector2Array:

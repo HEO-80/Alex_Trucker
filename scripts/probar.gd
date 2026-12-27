@@ -35,6 +35,7 @@ const LISTA: Array[Dictionary] = [
 	{"id": "averia", "nombre": "LA AVERÍA", "estado": HECHO, "escena": "viaje", "fase": "viaje",
 		"elige": ["¿QUÉ FALLA?", [["HIDRÁULICO DEL TORO", "hidraulico"], ["MOTOR DEL CAMIÓN", "motor"], ["FRÍO DEL CAMIÓN", "frio"]]],
 		"elige2": ["¿CÓMO DE DIFÍCIL?", [["FÁCIL", 0], ["MEDIA", 1], ["DIFÍCIL", 2]]]},
+	{"id": "pista", "nombre": "PISTA: TOCAR EL CAMIÓN", "estado": HECHO, "escena": "pista", "fase": "viaje"},
 	{"id": "despedida", "nombre": "DESPEDIDA Y CONTINUARÁ", "estado": HECHO, "escena": "oficina", "fase": "carga"},
 ]
 const DIFICULTADES := [1, 6, 12, 24, 36, 48]  ## Como en ese pedido. Desde el 13 son las otras vueltas
@@ -138,7 +139,8 @@ static func _preparar() -> void:
 	if todo_comprado:
 		for p in Producto.en_venta():
 			if p.disponible and not p.consumible and not p.de_serie and not p.pide_sin_deuda:
-				compras.append(String(p.id))
+				for i in maxi(1, p.precios.size()):
+					compras.append(String(p.id))
 		pon.call("caja", "plastico")
 	if actual.id == "traspaleta":
 		compras.erase("toro")

@@ -69,6 +69,7 @@ func sacudir(fuerza: float) -> int:
 			continue
 		var f := fuerza * _vuelta * _tipo(i).inestabilidad * _tipo(i).caja.fragilidad
 		if carga[i][0] == "nevera":
+			f *= Ajustes.REFRIGERACION[Partida.pieza("refrigeracion")]
 			f *= 1.0 - 0.09 * (i * 3 % 7)  # no todas van igual de sujetas: no se rompen a la vez
 		if cruzado(carga[i]):
 			f *= Ajustes.CRUZADO_MENEO

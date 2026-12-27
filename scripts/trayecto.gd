@@ -22,10 +22,10 @@ const CORTES := [
 	[Vector2i(10, 4), Vector2i.RIGHT, 400.0], [Vector2i(10, 4), Vector2i.DOWN, 400.0],
 ]
 const ZOOM := 0.85
-const CERCA := 190.0  ## Px hasta la ruta: más lejos, el camión va a su aire
+const CERCA := 190.0  ## Px hasta la ruta: más lejos, va campo a través
 const MITAD_CARRIL := 44.0  ## De la mitad del carril a la línea del centro
 const CARRIL := 88.0  ## Del centro de un carril al de al lado
-const TECLAS := {"arriba": "W", "abajo": "S", "izquierda": "A", "derecha": "D"}
+const DA_LA_VUELTA := 2.2  ## Radianes: si lo que hay que girar pasa de esto, va al revés
 const CAJAS := ["caja_suelta", "caja_abierta", "caja_rota", "caja_suelta", "caja_rota", "caja_abierta", "caja_suelta", "caja_rota"]
 
 var nevada := false  ## Carretera helada
@@ -36,7 +36,7 @@ var coches: Array[Coche] = []
 var recorrido := 0.0
 
 var _ida: Curve2D
-var _conos: Array[Vector2] = []
+var _conos: Array[Sprite2D] = []
 var _s_curva := 0.0
 var _s_accidente := 0.0
 var _aviso_dado := {"acelera": false, "frena": false, "gira": false}
@@ -55,12 +55,12 @@ var _pitido: AudioStreamPlayer
 var _chirrido := false
 var _frenando := false
 var _desvio := 0.0  # px hasta la ruta
-var _adelanta := false  # va por el carril contrario
-var _libre := 0.0  # segundos con sitio para volver a su carril
-var _media_vuelta := false  # aquí atrás es dar la vuelta, no marcha atrás
+var _lateral := 0.0  # px a la izquierda del centro de su carril
 var _muros: Array[Vector2] = []  # lo que corta la carretera
+var _solidos: Array[Rect2] = []  # edificios y vallas: lo que ocupan en el suelo
 var _tapon := 0.0  # segundos detrás de un coche lento
 var _perdido := 0.0  # segundos sin avanzar por la ruta
+var _mejor := 0.0  # hasta dónde ha llegado
 
 
 func _ready() -> void:
@@ -102,8 +102,7 @@ func _ready() -> void:
 		var lado := Vector2(c[1])
 		for i in 5:
 			var p: Vector2 = Carretera.centro(c[0]) + lado * c[2] + lado.orthogonal() * (i - 2) * 38
-			_conos.append(p)
-			_mundo.add_child(_imagen("cono", p, 0.85))
+			_poner_cono(p)
 
 	_camara.zoom = Vector2.ONE * ZOOM
 	_camara.position = _punto_camara()
@@ -126,8 +125,8 @@ func _ruta_trafico() -> Array[Vector2i]:
 	return mapa.ruta_completa()
 
 
-## Lo que pide el jugador, antes de mover el camión. Aquí viaje.gd cambia de camino.
-func _al_pedir(_pide: Vector2) -> void:
+## Antes de mover el camión. Aquí viaje.gd mira por dónde ha tirado y cambia de camino.
+func _elegir_camino() -> void:
 	pass
 
 
@@ -144,9 +143,18 @@ func _golpe(_fuerza: float) -> void:
 	pass
 
 
+## El camión ha embestido a la patrulla.
+func embestida(_fuerza: float) -> void:
+	pass
+
+
+func cerca_del_final() -> bool:
+	return false
+
+
 ## El accidente espera a que no haya coches en pantalla.
 func _ha_llegado() -> bool:
-	return recorrido >= _s_accidente and (_sin_trafico() or recorrido > _s_accidente + 1500)
+	return recorrido >= _s_accidente and _desvio < CERCA and (_sin_trafico() or recorrido > _s_accidente + 1500)
 
 
 func _final() -> void:
@@ -196,28 +204,41 @@ func _physics_process(delta: float) -> void:
 	_mover_trafico(delta)
 	if estado != Estado.CONDUCIENDO:
 		return
-	var pide := _lado_pedido()
-	_al_pedir(pide)
-	var freno: bool = Input.is_action_pressed("horquilla") or _botones.frenar.pulsado
-	_desvio = camion.position.distance_to(_ida.sample_baked(recorrido))
-	var sigue := pide != Vector2.ZERO and _desvio < CERCA and _es_la_ruta(pide)
-	# Campo a través se puede dar la vuelta; en la carretera, atrás es marcha atrás
-	var atras := pide != Vector2.ZERO and not sigue and _desvio < CERCA and absf(angle_difference(camion.rumbo, pide.angle())) > 2.3 and not _media_vuelta
-	_frenando = freno or atras
-	# Pulsando hacia donde va la carretera, el camión toma la curva por su carril
-	_elegir_carril(sigue, delta)
-	var s := recorrido + 50 + absf(camion.vel) * 0.2
-	var punto := _ida.sample_baked(s) + (_izquierda(s) * CARRIL if _adelanta else Vector2.ZERO)
-	var objetivo := (punto - camion.position).angle() if sigue else pide.angle()
+	_elegir_camino()
+	var m := mandos()
+	_medir_desvio()
+	_frenando = m[1] or (m[2] and camion.vel > 0)
 	var antes := camion.position
-	camion.conducir(pide != Vector2.ZERO and not atras, freno, atras, objetivo, delta)
-	_chocar(antes)
+	var rumbo_antes := camion.rumbo
+	camion.conducir(m[0], m[1], m[2], m[3], delta)
+	_chocar(antes, rumbo_antes)
 	recorrido = _ida.get_closest_offset(camion.position)
 	_camara.position = _camara.position.lerp(_punto_camara(), 1.0 - exp(-3.0 * delta))
-	_avisar(pide, sigue, delta)
+	_avisar(m[0], delta)
 	_poner_flecha()
 	if _ha_llegado():
 		_final()
+
+
+## Lo que se pulsa: gas, freno, freno y marcha atrás, y volante de -1 a 1. Izquierda y
+## derecha son siempre las del camión.
+func mandos() -> Array:
+	var giro := _fuerza("derecha") - _fuerza("izquierda")
+	giro = clampf(giro + float(_botones.derecha.pulsado) - float(_botones.izquierda.pulsado), -1, 1)
+	var gas: bool = _fuerza("arriba") > 0.3 or Input.is_action_pressed("acelerar") or _botones.acelerar.pulsado
+	var atras: bool = _fuerza("abajo") > 0.3 or Input.is_action_pressed("atras") or _botones.frenar.pulsado
+	return [gas, Input.is_action_pressed("horquilla"), atras, giro]
+
+
+## La palanca, sin la holgura del centro. Una tecla es todo o nada.
+func _fuerza(accion: String) -> float:
+	return clampf((Input.get_action_raw_strength(accion) - 0.15) / 0.75, 0, 1)
+
+
+func _medir_desvio() -> void:
+	var d := camion.position - _ida.sample_baked(recorrido)
+	_desvio = d.length()
+	_lateral = d.dot(_izquierda(recorrido))
 
 
 ## La oveja se cruza cuando no hay ningún coche en pantalla.
@@ -225,47 +246,18 @@ func _sin_trafico() -> bool:
 	return coches.all(func(c: Coche) -> bool: return c.position.distance_to(camion.position) > 800)
 
 
-## Hacia dónde pulsa el jugador, visto en la pantalla.
-func _lado_pedido() -> Vector2:
-	var v := Input.get_vector("izquierda", "derecha", "arriba", "abajo")
-	for lado: String in Ayuda.GIROS:
-		if _botones[lado].pulsado:
-			v += Vector2.from_angle(Ayuda.GIROS[lado])
-	return Mando.a_ocho(v).snappedf(0.01).limit_length()
-
-
-## Si ese lado es el de la carretera aquí o en la curva que llega. Con dos flechas a la
-## vez el camión va en diagonal, para cambiar de carril.
-func _es_la_ruta(pide: Vector2) -> bool:
-	if absf(pide.x) > 0.3 and absf(pide.y) > 0.3:
-		return false
-	for d: float in [-140.0, 0.0, 120.0, 240.0]:
-		if absf(angle_difference(pide.angle(), _direccion(recorrido + d))) < Ajustes.CAMION_AYUDA:
-			return true
-	return false
-
-
 func _izquierda(s: float) -> Vector2:
 	return Vector2.from_angle(_direccion(s) - PI / 2)
 
 
-## Si el camión ha pasado al carril de al lado, sigue por él hasta tener sitio para volver.
-func _elegir_carril(sigue: bool, delta: float) -> void:
-	var lateral := (camion.position - _ida.sample_baked(recorrido)).dot(_izquierda(recorrido))
-	if not _adelanta:
-		# Solo si lo pide: al salirse un poco en una curva, vuelve solo a su carril
-		_adelanta = not sigue and _lado_pedido() != Vector2.ZERO and lateral > 46 and lateral < 150
-		_libre = 0.0
-		return
-	var al_lado := coches.any(func(c: Coche) -> bool: return c.ida and c.position.distance_to(camion.position) < 250)
-	_libre = _libre + delta if sigue and not al_lado else 0.0
-	if _libre > 0.6 or lateral > 170 or lateral < 20:
-		_adelanta = false
+## Si va por el carril de al lado.
+func _adelanta() -> bool:
+	return _lateral > MITAD_CARRIL and _lateral < 170
 
 
 ## El coche lento que lleva delante en su carril.
 func _coche_delante() -> bool:
-	return not _adelanta and coches.any(func(c: Coche) -> bool:
+	return not _adelanta() and coches.any(func(c: Coche) -> bool:
 		if not c.ida or c.position.distance_to(camion.position) > 300:
 			return false
 		var s := _ida.get_closest_offset(c.position)
@@ -276,17 +268,9 @@ func _direccion(s: float) -> float:
 	return (_ida.sample_baked(s + 20) - _ida.sample_baked(s - 20)).angle()
 
 
-## La flecha que hay que pulsar para seguir la ruta.
-func _lado_de_la_ruta(s: float) -> String:
-	return _lado_del_angulo(_direccion(s))
-
-
-func _lado_del_angulo(a: float) -> String:
-	var mejor := "derecha"
-	for lado: String in Ayuda.GIROS:
-		if absf(angle_difference(a, Ayuda.GIROS[lado])) < absf(angle_difference(a, Ayuda.GIROS[mejor])):
-			mejor = lado
-	return mejor
+## Hacia qué lado del camión queda ese ángulo.
+func _lado_de(a: float) -> String:
+	return "derecha" if angle_difference(camion.rumbo, a) > 0 else "izquierda"
 
 
 func _punto_camara() -> Vector2:
@@ -332,9 +316,9 @@ func _cruzando() -> PackedVector2Array:
 	return PackedVector2Array()
 
 
-## En las curvas el camión se abre un poco: vale mientras no cruce la línea del centro.
+## Vale mientras no cruce la línea del centro. Por el arcén no estorba a nadie.
 func en_su_carril() -> bool:
-	return _desvio < MITAD_CARRIL and not _adelanta
+	return _lateral < MITAD_CARRIL
 
 
 ## Acaba de recibir un golpe: los coches lo atraviesan.
@@ -342,7 +326,8 @@ func _inmune() -> bool:
 	return false
 
 
-func _chocar(antes: Vector2) -> void:
+func _chocar(antes: Vector2, rumbo_antes: float) -> void:
+	_tirar_conos()
 	for c in coches:
 		if _inmune():
 			break
@@ -362,78 +347,104 @@ func _chocar(antes: Vector2) -> void:
 							c.espera = 1.2
 							c.atasco = 3.0
 						c.vel = 0
-						_rebotar(antes, b)
+						_rebotar(antes, rumbo_antes, b)
 					if fuerza > 60:
 						_golpe(fuerza)
 					return
 	for muro in _muros:
 		for a in camion.circulos():
 			if a.distance_to(muro) < CamionReparto.RADIO + 40:
-				_rebotar(antes, muro)
+				_rebotar(antes, rumbo_antes, muro)
 				return
-	for cono in _conos:
+	for r in _solidos:
 		for a in camion.circulos():
-			if a.distance_to(cono) < CamionReparto.RADIO + 8:
-				_rebotar(antes, cono)
+			var cerca := a.clamp(r.position, r.end)
+			if a.distance_to(cerca) < CamionReparto.RADIO:
+				_rebotar(antes, rumbo_antes, cerca if a != cerca else r.get_center())
 				return
 
 
-## Vuelve atrás y se separa del obstáculo, para no quedarse enganchado.
-func _rebotar(antes: Vector2, obstaculo: Vector2) -> void:
-	var aparta := antes + (antes - obstaculo).normalized() * 3
-	# Si va por el carril contrario, el golpe lo echa hacia el suyo: de frente no hay otra salida
-	var izquierda := _izquierda(recorrido)
-	var lateral := (antes - _ida.sample_baked(recorrido)).dot(izquierda)
-	if absf(lateral) < CERCA:
-		aparta -= izquierda * clampf(lateral, -12, 12)
-	_adelanta = false
-	camion.position = aparta
+func _poner_cono(p: Vector2) -> void:
+	var c := _imagen("cono", p, 0.85)
+	_conos.append(c)
+	_mundo.add_child(c)
+
+
+## Los conos no paran a nadie: salen volando.
+func _tirar_conos() -> void:
+	for c: Sprite2D in _conos.duplicate():
+		if c.position.distance_squared_to(camion.position) > 14400:
+			continue
+		for a in camion.circulos():
+			if a.distance_to(c.position) < CamionReparto.RADIO + 8:
+				_conos.erase(c)
+				Sonido.sonar("palet_suelto", -8)
+				var va := (c.position - camion.position).normalized() * 90 + Vector2.from_angle(camion.rumbo) * camion.vel * 0.4
+				var t := c.create_tween().set_parallel()
+				t.tween_property(c, "position", c.position + va, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				t.tween_property(c, "rotation", PI / 2 * (1 if va.x > 0 else -1), 0.3)
+				break
+
+
+## Vuelve atrás y se separa del obstáculo, para no quedarse enganchado. El morro se queda
+## como estaba: girar contra una pared no la atraviesa.
+func _rebotar(antes: Vector2, rumbo_antes: float, obstaculo: Vector2) -> void:
+	camion.position = antes + (antes - obstaculo).normalized() * 3
+	camion.rumbo = rumbo_antes
 	camion.vel = -camion.vel * 0.25
 	camion.dibujar()
 
 
-func _avisar(pide: Vector2, sigue: bool, delta: float) -> void:
+func _avisar(gas: bool, delta: float) -> void:
 	var aviso := ""
-	var lado := _lado_de_la_ruta(recorrido + 60)
+	# Lo que hay que girar para ir hacia donde sigue la carretera
+	var hacia := (_ida.sample_baked(recorrido + (260 if _desvio < CERCA else 60)) - camion.position).angle()
+	var falta := absf(angle_difference(camion.rumbo, hacia))
+	var lado := _lado_de(hacia)
 	_tapon = _tapon + delta if _coche_delante() else 0.0
-	_perdido = 0.0 if sigue and camion.vel > 25 else _perdido + delta
+	if recorrido > _mejor + 8 or recorrido < _mejor - 500:
+		_mejor = recorrido
+		_perdido = 0.0
+	else:
+		_perdido += delta
 	if not _aviso_dado.acelera:
 		aviso = "acelera"
-		_aviso_dado.acelera = sigue and camion.vel > 110
+		_aviso_dado.acelera = gas and camion.vel > 110
 	elif not _aviso_dado.frena and recorrido > _s_curva - 720:
 		aviso = "frena"
 		_aviso_dado.frena = _frenando or recorrido > _s_curva - 330
 	elif not _aviso_dado.gira and recorrido > _s_curva - 330:
 		aviso = "gira"
-		lado = _lado_de_la_ruta(_s_curva + 400)
+		lado = _lado_de(_direccion(_s_curva + 400))
 		_aviso_dado.gira = recorrido > _s_curva + 250
 	elif _perdido > 2.5:
-		aviso = "sigue" if _desvio < CERCA else "vuelve"
-		if aviso == "vuelve":
-			lado = _lado_del_angulo((_ida.sample_baked(recorrido) - camion.position).angle())
+		aviso = "vuelta" if falta > DA_LA_VUELTA else ("sigue" if falta < 0.35 else "gira")
 	elif _tapon > 0.8:
 		aviso = "adelanta"
 	_aviso.visible = aviso != ""
-	var flecha := "PALANCA " + Mando.hacia(lado) if Mando.activo else "FLECHA " + lado.to_upper()
-	var tecla := "" if Ui.tactil or Mando.activo else "  (o %s)" % TECLAS[lado]
 	match aviso:
 		"acelera":
-			_txt_aviso.text = "MANTÉN %sLA %s%s" % ["" if Mando.activo else "PULSADA ", flecha, tecla]
+			_txt_aviso.text = "MANTÉN PULSADO: " + _pedal("acelerar")
 		"frena":
-			_txt_aviso.text = "VIENE UNA CURVA. FRENA: " + ("BOTÓN FRENAR" if Ui.tactil else Mando.tecla("horquilla"))
+			_txt_aviso.text = "VIENE UNA CURVA. FRENA: " + _pedal("atras")
 		"gira":
-			_txt_aviso.text = "GIRA: %s%s%s" % ["" if Mando.activo else "PULSA LA ", flecha, tecla]
+			_txt_aviso.text = ("LA CARRETERA ESTÁ A LA %s" if _desvio > CERCA else "GIRA A LA %s") % lado.to_upper()
+		"vuelta":
+			_txt_aviso.text = "VAS AL REVÉS: DA LA VUELTA"
 		"sigue":
-			_txt_aviso.text = "SIGUE POR AQUÍ: %s%s" % [flecha, tecla]
-		"vuelve":
-			_txt_aviso.text = "LA CARRETERA ESTÁ POR AQUÍ: %s" % flecha
+			_txt_aviso.text = "SIGUE RECTO"
 		"adelanta":
-			var otro := _lado_del_angulo(_direccion(recorrido + 60) - PI / 2)
-			_txt_aviso.text = ("ADELANTA: PALANCA ENTRE %s Y %s" if Mando.activo else "ADELANTA: FLECHAS %s Y %s A LA VEZ") % [lado.to_upper(), otro.to_upper()]
+			_txt_aviso.text = "ADELANTA POR LA IZQUIERDA"
 	# Se ilumina el botón que toca
-	for b: String in Ayuda.GIROS:
-		_botones[b].pintar(b == lado and aviso in ["acelera", "gira", "sigue", "vuelve"])
+	for b: String in ["izquierda", "derecha"]:
+		_botones[b].pintar(b == lado and aviso in ["gira", "vuelta"])
+	_botones.acelerar.pintar(aviso in ["acelera", "sigue"])
 	_botones.frenar.pintar(aviso == "frena")
+
+
+## Cómo se llama el pedal en lo que se esté usando.
+func _pedal(cual: String) -> String:
+	return {"acelerar": "EL PEDAL DE LA DERECHA", "atras": "EL PEDAL DEL FRENO"}[cual] if Ui.tactil else Mando.tecla(cual)
 
 
 # --- Accidente y deuda -------------------------------------------------------
@@ -542,11 +553,13 @@ func _montar_interfaz() -> void:
 	_interfaz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	capa.add_child(_interfaz)
 	Ui.ajustar_a_zona_segura(_interfaz)
-	# Cruz de flechas a la izquierda y freno a la derecha
-	_botones = BotonTactil.cruz(_interfaz)
-	_botones.frenar = BotonTactil.crear("icono_frenar", Vector2(130, 130))
-	_botones.frenar.poner_en(_interfaz, 1.0, Vector2(-142, -142))
-	_botones.frenar.letrero("FRENAR", "" if Ui.tactil else "horquilla")
+	# El volante con un pulgar y los pedales con el otro
+	for b: Array in [["izquierda", "izquierda", 0.0, Vector2(12, -150)], ["derecha", "derecha", 0.0, Vector2(156, -150)],
+			["frenar", "icono_frenar", 1.0, Vector2(-292, -142)], ["acelerar", "icono_acelerar", 1.0, Vector2(-146, -166)]]:
+		_botones[b[0]] = BotonTactil.crear(b[1], Vector2(134, 134))
+		_botones[b[0]].poner_en(_interfaz, b[2], b[3])
+	_botones.frenar.letrero("FRENAR")
+	_botones.acelerar.letrero("ACELERAR")
 
 	_aviso = Ui.panel()
 	_aviso.visible = false

@@ -15,6 +15,10 @@ var _viaje: ViajeEscena
 var _otra: Array[Vector2i] = []  # la ruta hasta la dirección nueva
 var _puerta: Sprite2D  # la del destino que aparece en el camino
 var _puestos: Array[Node] = []
+## Lo que ocupa cada cosa en el suelo, a cada lado de su centro
+const SOLIDOS := {"puerta_cerrada": Vector2(125, 50), "puerta_abierta": Vector2(125, 50), "obras_excavadora": Vector2(100, 22),
+	"obras_escombros": Vector2(90, 26), "obras_valla": Vector2(74, 12), "obras_obreros": Vector2(78, 16)}
+
 var _parte := 1.0  # lo que cuesta, según la excusa
 
 
@@ -90,6 +94,8 @@ func _poner(imagen: String, donde: Vector2, pie: float) -> Sprite2D:
 	var s := _viaje._imagen(imagen, donde, pie)
 	_viaje._mundo.add_child(s)
 	_puestos.append(s)
+	if SOLIDOS.has(imagen):
+		_viaje.solido(donde + Vector2(0, 0 if imagen.begins_with("obras") else -50), SOLIDOS[imagen])
 	return s
 
 
@@ -98,6 +104,7 @@ func anular() -> void:
 	for s in _puestos:
 		s.queue_free()
 	_puestos.clear()
+	_viaje._solidos.resize(1)  # queda el edificio
 	_viaje.ver_edificio(true)
 	estado = HECHO
 

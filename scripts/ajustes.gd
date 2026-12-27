@@ -9,16 +9,21 @@ const CASILLA_SALIDA := Vector2i(1, 6)
 const CASILLA_PRIMERA_CURVA := Vector2i(5, 6)
 const CASILLA_ACCIDENTE := Vector2i(13, 1)
 const CAMION_VELOCIDAD := 280.0
-const CAMION_ACELERACION := 130.0
-const CAMION_FRENADA := 330.0
+## Es un camión viejo: tarda en coger velocidad, frena largo, da un tirón al arrancar y se va
+## un poco a la derecha. Las piezas de la tienda lo quitan
+const CAMION_ACELERACION := 105.0
+const CAMION_FRENADA := 260.0
+const CAMION_TIRON := 0.4  ## Segundos que dura el tirón
+const CAMION_SE_VA := 0.015  ## Radianes por segundo a tope de velocidad, sin tocar el volante
+const CAMION_FINO := 1.35  ## Lo que acelera de más con todas las piezas al máximo
 const CAMION_ROCE := 45.0  ## Lo que pierde al soltar el acelerador
-const CAMION_MARCHA_ATRAS := 60.0
-const CAMION_VELOCIDAD_ARCEN := 150.0
-const CAMION_VELOCIDAD_HIERBA := 95.0  ## Fuera de la carretera
+const CAMION_MARCHA_ATRAS := 70.0
+const CAMION_ESPERA_ATRAS := 0.35  ## Segundos parado antes de ir marcha atrás
+const CAMION_CAMPO := 0.6  ## Parte de la velocidad que queda fuera de la carretera
+const CAMION_FRENA_HIERBA := 180.0  ## Lo que lo frena la hierba al entrar
 const CAMION_KMH := 90.0  ## Lo que marca a velocidad máxima
-const CAMION_GIRO := 1.9  ## Radianes por segundo, despacio
-const CAMION_GIRO_RAPIDO := 1.3  ## A velocidad máxima
-const CAMION_AYUDA := 1.3  ## Radianes: si la flecha se aparta menos que esto de la carretera, el camión la sigue
+const CAMION_RADIO: Array[float] = [60.0, 190.0]  ## Px del círculo que hace con el volante a tope: despacio y a toda velocidad
+const CAMION_VOLANTE := 10.0  ## Lo rápido que llega el volante a tope: en una décima de segundo
 const TRAFICO_VELOCIDAD_IDA := 140.0
 const TRAFICO_VELOCIDAD_VUELTA := 170.0
 ## Dónde sale cada coche: [tipo, px desde el principio de su sentido]
@@ -36,19 +41,21 @@ const EUROS_PALET_MAX := 120.0
 const MEJORAS := {
 	"carton_reforzado": 0.08, "plastico": 0.16, "metalica": 0.25,
 	"maquina_flejes": 0.08, "herramientas": 0.05, "retractiladora": 0.08,
-	"direccion": 0.05, "frenos": 0.05, "suspension": 0.07,
+	"direccion": 0.02, "frenos": 0.02, "suspension": 0.03, "estabilidad": 0.02, "refrigeracion": 0.02,  # por nivel
 	"movil_bueno": 0.04, "contestador": 0.04, "manos_libres": 0.06,
 }
 const EUROS_ARREGLO := 30.0  ## Por cada bache o hueco arreglado con las herramientas
 const EUROS_SEGUNDO := 2.0  ## Por cada segundo que sobra en el viaje
 const PEDIDO_SIN_DESCUENTO := 1  ## Hasta este pedido, las cajas rotas no se cobran
+const EUROS_COMPENSA := 300.0  ## Lo que se dio una sola vez a las partidas anteriores al camión que obedece
 const EUROS_CAJA_ROTA := 10.0  ## Lo que se descuenta por cada una
 const ROTAS_TOPE := 0.5  ## Por muchas que se rompan, no se descuenta más que esta parte de lo que pagan los palets
-const MULTA_CHOQUE := 50.0  ## Euros por cada golpe a un coche. Si no llega, va a la deuda
+const MULTA_CHOQUE := 25.0  ## Euros por cada golpe a un coche. Van a la deuda
 const SEGUNDOS_GUARDAR := 4.0  ## Cada cuánto se guarda el viaje a medias
 const SEGUNDOS_SIN_CHOQUE := 4.0  ## Después de un golpe no se puede recibir otro
-const CHOQUE_GRAVE := 320.0  ## Px/s entre los dos: a partir de aquí, game over
+const CHOQUE_GRAVE := 430.0  ## Px/s entre los dos: a partir de aquí, game over. Solo de frente y casi a tope
 const PARTE_DEUDA := 0.5  ## Fracción del cobro que va a pagar la deuda
+const MINIMO_BOLSILLO := 0.35  ## De lo que paga un pedido, lo que se lleva Alex como poco, haya pasado lo que haya pasado
 
 # --- Méritos: uno por entregar a tiempo, otro sin roturas y otro con todo precintado ---
 const MERITOS_NIVEL: Array[int] = [0, 6, 14, 24, 36]  ## Los que abren cada nivel de pedidos
@@ -91,7 +98,7 @@ const DOBLE_AGUANTA := 0.02  ## Con flejes y film
 
 const ROTAS_CAIDA_PRECINTADO := 1  ## Cajas que se rompen si cae un palet precintado
 const PEDIDO_TIENDA := 3  ## En el que se abre la tienda
-const SE_MONTA: Array[String] = ["toro", "direccion", "frenos", "suspension"]  ## Lo que espera a volver al almacén
+const SE_MONTA: Array[String] = ["toro", "direccion", "frenos", "suspension", "estabilidad", "refrigeracion"]  ## Lo que espera a volver al almacén
 const PEDIDO_FLEJES := 2  ## En el que se aprende a precintar
 
 # --- Herramientas ---
@@ -110,6 +117,7 @@ const FRENADA_SUAVE := 120.0  ## Px/s que se pueden perder de un frenazo sin que
 const DANO_FRENAZO := 0.6  ## Por perder de golpe toda la velocidad
 const GIRO_SUAVE := 250.0  ## Lo que puede tirar la carga hacia un lado sin moverse: velocidad por radianes/s
 const DANO_CURVA := 0.39  ## Por segundo y por cada 100 que se pase
+const DANO_CAMPO := 0.1  ## Por segundo por la hierba, a la velocidad de la carretera
 const DANO_BACHE := 0.3  ## Al pasarlo a velocidad máxima
 const VELOCIDAD_BACHE_CARRETERA := 150.0  ## Más despacio no pasa nada
 ## Lo que hay en la carretera: imagen, cuánto daña comparado con un bache, aviso y por cuánto frena
@@ -118,16 +126,22 @@ const GRIETAS := ["grieta_larga", "grieta_ancha", "grieta_red"]  ## Solo decorad
 const HUECO_GRIETAS := 750.0  ## Px entre grietas
 const DANO_GOLPE := 0.5  ## Por cada 100 px/s del choque, además de la caja segura
 # Mejoras del camión, de la tienda. Multiplican lo de siempre
-const DIRECCION_GIRO := 1.3  ## Gira más deprisa, y la carga aguanta ese giro
+## Cada pieza tiene tres niveles: el primer número es sin ella
+const PIEZAS: Array[String] = ["direccion", "frenos", "suspension", "estabilidad", "refrigeracion"]
+const NIVELES_PIEZA := 3
+const DIRECCION_RADIO: Array[float] = [1.0, 0.9, 0.82, 0.74]  ## Gira más cerrado
+const DIRECCION_SE_VA: Array[float] = [1.0, 0.5, 0.2, 0.0]  ## Lo que se va a la derecha
 ## Lo que se dice al empezar el viaje siguiente a comprarlas
-const ESTRENOS := {"direccion": "DIRECCIÓN NUEVA: EL CAMIÓN GIRA ANTES", "frenos": "FRENOS NUEVOS: EL CAMIÓN PARA ANTES", "suspension": "SUSPENSIÓN NUEVA: LOS HOYOS ROMPEN MENOS"}
-const DIRECCION_VOLANTE := 1.4  ## Marcha atrás, el volante
-const FRENOS_FRENADA := 1.4
-const POLICIA_FRENAZO: Array[float] = [0.6, 1.7]  ## Segundos que se pasa de largo la patrulla si se frena en seco: sin y con frenos nuevos
-const DIRECCION_AGARRE := 1.6  ## Derrapa menos en el hielo
-const FRENOS_AGUANTA := 1.5  ## Lo que se puede frenar de golpe sin que se mueva la carga
-const SUSPENSION_BACHE := 0.6  ## Lo que le llega de un hoyo
-const SUSPENSION_CURVA := 1.25  ## Lo que aguanta de más en las curvas
+const ESTRENOS := {"direccion": "DIRECCIÓN NUEVA: GIRA MÁS CERRADO", "frenos": "FRENOS NUEVOS: EL CAMIÓN PARA ANTES", "suspension": "SUSPENSIÓN NUEVA: LOS HOYOS ROMPEN MENOS",
+	"estabilidad": "ESTABILIDAD NUEVA: LAS CURVAS ROMPEN MENOS", "refrigeracion": "REFRIGERACIÓN NUEVA: LAS NEVERAS AGUANTAN MÁS"}
+const DIRECCION_VOLANTE: Array[float] = [1.0, 1.15, 1.3, 1.4]  ## Marcha atrás, el volante
+const FRENOS_FRENADA: Array[float] = [1.0, 1.2, 1.4, 1.6]
+const POLICIA_FRENAZO: Array[float] = [0.6, 1.0, 1.4, 1.8]  ## Segundos que se pasa de largo la patrulla si se frena en seco
+const DIRECCION_AGARRE: Array[float] = [1.0, 1.2, 1.4, 1.6]  ## Derrapa menos en el hielo
+const FRENOS_AGUANTA: Array[float] = [1.0, 1.2, 1.4, 1.6]  ## Lo que se puede frenar de golpe sin que se mueva la carga
+const SUSPENSION_BACHE: Array[float] = [1.0, 0.8, 0.6, 0.4]  ## Lo que le llega de un hoyo o del campo
+const ESTABILIDAD_CURVA: Array[float] = [1.0, 1.15, 1.3, 1.5]  ## Lo que aguanta de más en las curvas
+const REFRIGERACION: Array[float] = [1.0, 0.8, 0.6, 0.45]  ## Lo que les llega a las neveras
 const SUSPENSION_NUEVA := 0.7  ## Lo que le llega a la carga con el camión nuevo
 const VELOCIDAD_SUSTO := 90.0  ## Más despacio, el que cruza se aparta y no pasa nada
 const DANO_SUSTO := 0.35  ## El frenazo que da Alex si se echa encima de alguien que cruza
@@ -183,6 +197,8 @@ const POLICIA_VE := 340.0  ## Px a los que ve el móvil en la mano
 const SEGUNDOS_VISTO := 0.5  ## Lo que tarda en darse cuenta
 const SEGUNDOS_DECIDIR := 6.0  ## Para parar por las buenas. Después, es huir
 const POLICIA_VELOCIDAD := 315.0
+const POLICIA_CAMPO := 115.0  ## Por la hierba. El camión va a 168
+const POLICIA_RADIO: Array[float] = [80.0, 280.0]  ## Como CAMION_RADIO: gira peor
 const POLICIA_VELOCIDAD_LEJOS := 235.0  ## Cuando ya no ve el camión
 const POLICIA_PIERDE := 600.0  ## Px a los que lo pierde de vista
 const SEGUNDOS_FUGA := 4.0  ## Los que hay que aguantar sin que lo vea
@@ -203,18 +219,18 @@ const PRIMERA_VUELTA: Array[String] = ["almacen", "aparcar", "averia", "muelle",
 	"neveras", "helada", "curling"]
 ## Cómo se llama cada uno en la tienda y los productos que se notan en él
 const JUEGOS := {
-	"almacen": {"nombre": "carga normal", "ayudan": ["toro", "maquina_flejes", "suspension"]},
+	"almacen": {"nombre": "carga normal", "ayudan": ["toro", "maquina_flejes", "suspension", "estabilidad"]},
 	"aparcar": {"nombre": "aparcar marcha atrás", "ayudan": ["direccion"]},
 	"averia": {"nombre": "una avería", "ayudan": ["herramientas"]},
 	"muelle": {"nombre": "muelle lleno", "ayudan": ["toro", "maquina_flejes"]},
 	"torre": {"nombre": "el reto de la torre", "ayudan": ["toro"]},
 	"moto": {"nombre": "un paquete urgente en moto", "ayudan": []},
-	"contrarreloj": {"nombre": "contrarreloj con la policía", "ayudan": ["frenos", "suspension"]},
+	"contrarreloj": {"nombre": "contrarreloj con la policía", "ayudan": ["direccion", "frenos", "suspension"]},
 	"cambio": {"nombre": "carretera cortada y llamada del jefe", "ayudan": ["manos_libres", "contestador", "suspension"]},
-	"rivales": {"nombre": "camiones de la competencia", "ayudan": ["direccion", "suspension"]},
-	"neveras": {"nombre": "neveras por la cinta", "ayudan": ["toro", "suspension"]},
-	"helada": {"nombre": "carretera helada", "ayudan": ["direccion", "frenos", "suspension"]},
-	"curling": {"nombre": "curling de neveras", "ayudan": ["direccion", "frenos", "suspension"]},
+	"rivales": {"nombre": "camiones de la competencia", "ayudan": ["direccion", "estabilidad", "suspension"]},
+	"neveras": {"nombre": "neveras por la cinta", "ayudan": ["toro", "suspension", "refrigeracion"]},
+	"helada": {"nombre": "carretera helada", "ayudan": ["direccion", "frenos", "refrigeracion"]},
+	"curling": {"nombre": "curling de neveras", "ayudan": ["direccion", "frenos", "refrigeracion"]},
 }
 const VUELTA_TOPE := 3  ## Desde la cuarta vuelta ya no se pone más difícil
 const PAGA_VUELTA := 0.15  ## Lo que paga de más cada vuelta
@@ -225,7 +241,7 @@ const PIQUETES: Array[int] = [1, 2, 3, 3]
 const MOTO_MENOS: Array[float] = [0.0, 3.0, 6.0, 8.0]  ## Segundos menos para llegar
 const TORRE_MENOS: Array[float] = [0.0, 5.0, 10.0, 14.0]
 const TORRE_CORRE: Array[float] = [1.0, 1.06, 1.12, 1.16]  ## Lo rápida que va la caja
-const HOLGURA_CONTRARRELOJ: Array[float] = [1.7, 1.68, 1.66, 1.64]
+const HOLGURA_CONTRARRELOJ: Array[float] = [2.05, 1.95, 1.85, 1.75]
 const RIVALES: Array = [[0.25, 0.45, 0.65], [0.2, 0.36, 0.52, 0.68], [0.18, 0.31, 0.44, 0.57, 0.7], [0.18, 0.31, 0.44, 0.57, 0.7]]  ## En qué parte del camino está cada camión
 const NEVERAS_PRISA: Array[float] = [1.0, 0.94, 0.88, 0.84]  ## Por lo que se multiplica lo que tarda en llegar otra
 const HIELO_JUNTAS: Array[float] = [1.0, 0.85, 0.72, 0.62]  ## Y la distancia entre placas y montículos
@@ -288,8 +304,8 @@ const CAMINO_BASE := 12
 const CAMINO_PASO := 2  ## Lo que crece en cada pedido
 const CAMINO_MAX := 34
 ## Tiempo del viaje: lo que se tarda a tope, por esto
-const HOLGURA_VIAJE := 2.2
-const HOLGURA_VIAJE_MIN := 1.8
+const HOLGURA_VIAJE := 2.5
+const HOLGURA_VIAJE_MIN := 2.1
 
 # Límites para apilar
 const MAX_ALTURAS_CAJAS := 4  ## Cajas en un palet
@@ -342,7 +358,7 @@ const ARRASTRE_INCLINAR := 60.0
 const AVERIA_TORO_SEGUNDOS := [25.0, 60.0]  ## Entre cuáles de la carga hace el ruido raro
 const AVERIA_VIAJE := [0.3, 0.6]  ## Entre qué partes del camino sale el humo
 const AVERIA_AVISO := 4.0  ## Segundos entre el aviso y la avería
-const AVERIA_MECANICO := 150.0  ## Lo que cobra. Si no llega el dinero, va a la deuda
+const AVERIA_MECANICO := 150.0  ## Lo que cobra. Va a la deuda
 const AVERIA_MERITOS := 1  ## Por arreglarla
 const AVERIA_SOLTAR := 25.0  ## Euros, al cobrar, por soltar el líquido antes de tiempo
 const AVERIA_HERRAMIENTAS := 12.0  ## Segundos de más antes de que salga, con las herramientas

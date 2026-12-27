@@ -73,6 +73,9 @@ El texto para Leonardo está en `docs/prompts_leonardo.md`.
 |---|---|---|
 | `44_tuberias.png` como se pidió: pieza tapada, bloqueada, tubo rápido con rayo, lento con copo, tubo roto, placa vacía y placa con llave | La avería | No: se usan la placa de metal, la barrera de la 47, los tubos amarillo y azul y el charco de la 45 |
 | Caras de reacción de la novia y del policía | Que se note con la cara si la excusa ha colado. Sin nombre ni texto todavía | No: ahora se nota por la frase |
+| `51_piezas_camion_2.png`: barra estabilizadora y equipo de frío | Fichas de estabilidad y refrigeración | No: se ven la rueda de la moto y una nevera |
+| `52_trafico_diagonal.png`: los coches y la policía en diagonal | Que el tráfico y la patrulla giren tan bien como el camión | No: solo hay de lado, de frente y de espaldas, inclinados hasta 22 grados |
+| `53_campo_obstaculos.png`: árbol, casa, valla y roca | Obstáculos campo a través | No: el campo está vacío |
 
 ## Preparadas que no usa nadie
 

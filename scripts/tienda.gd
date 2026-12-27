@@ -86,7 +86,7 @@ func _pintar() -> void:
 		var p := productos[i]
 		var pie := p.motivo()
 		var color := Ui.ROJO if p.disponible else Color.WHITE
-		if p.por_montar():
+		if p.por_montar() and (p.precios.is_empty() or p.comprado() or p.motivo() != ""):
 			pie = "SE MONTA EN EL ALMACÉN"
 			color = Ui.VERDE
 		elif p.comprado():
@@ -96,9 +96,9 @@ func _pintar() -> void:
 			pie = "PUEDES COMPRARLO"
 			color = Ui.AMARILLO
 		var precio := "" if p.comprado() or not p.disponible else Ui.euros(p.cuesta())
-		if precio != "" and p.cuesta() < p.precio:
-			precio += "\nantes %s" % Ui.miles(p.precio)
-		fichas[i].poner(p.foto, p.nombre, precio, p.explica(), pie, color, not p.disponible)
+		if precio != "" and p.cuesta() < p.precio_normal():
+			precio += "\nantes %s" % Ui.miles(p.precio_normal())
+		fichas[i].poner(p.foto, p.nombre + ("\n%d de %d" % [p.nivel(), p.precios.size()] if p.precios else ""), precio, p.explica(), pie, color, not p.disponible)
 
 
 ## Una flecha que bota sobre el producto que conviene ahora.
@@ -131,7 +131,7 @@ func _elegir(p: Producto) -> void:
 	elif p.pide_sin_deuda:
 		abrir(Ui.confirmar(interfaz, "DEJAR AL JEFE", _aviso_despedida(p), _comprar.bind(p)))
 	else:
-		abrir(Ui.confirmar(interfaz, p.nombre.to_upper(), p.explica() + p.cuando() + "\n¿Comprar por %s?" % Ui.euros(p.cuesta()), _comprar.bind(p)))
+		abrir(Ui.confirmar(interfaz, p.nombre.to_upper() + (": NIVEL %d" % (p.nivel() + 1) if p.precios else ""), p.explica() + p.cuando() + "\n¿Comprar por %s?" % Ui.euros(p.cuesta()), _comprar.bind(p)))
 
 
 ## Lo que se pierde y lo que se conserva, antes de decir que sí.

@@ -40,16 +40,16 @@ Si la carga se te cae tres veces o tienes un accidente grave, repites el pedido,
 
 | En la carretera | Móvil | PC |
 |---|---|---|
-| Ir hacia un lado de la pantalla | Cruz de flechas | Flechas o WASD |
-| Adelantar | Dos flechas a la vez | Dos flechas a la vez |
-| Frenar | Botón FRENAR | Espacio |
-| Marcha atrás | Flecha contraria | Flecha contraria |
+| Girar a izquierda y derecha del camión | Flechas de la izquierda | Flechas laterales o A y D |
+| Acelerar | Pedal ACELERAR | Flecha arriba o W |
+| Frenar | Pedal FRENAR | Flecha abajo, S o Espacio |
+| Marcha atrás | Mantener FRENAR, ya parado | Mantener la flecha abajo, ya parado |
 | Coger y colgar el teléfono | Botón verde y botón rojo | E y Q |
 | Elegir respuesta | Tocarla | 1, 2 y 3 |
 
 La pausa está arriba a la derecha, en Esc o en Start. Desde ella se vuelven a ver los controles.
 
-**Con mando** (nombres de Xbox): palanca o cruceta para moverse y conducir, A para coger, soltar, frenar y aceptar, X para girar un palet, LB y RB para enderezar la carga, RB para coger el teléfono y LB para colgar, X, Y y B para contestar, Y para plantarse en la torre, B para volver en los menús y Start para la pausa.
+**Con mando** (nombres de Xbox): palanca o cruceta para moverse y girar, RT para acelerar, LT para frenar y dar marcha atrás, A para coger, soltar, frenar y aceptar, X para girar un palet, LB y RB para enderezar la carga, RB para coger el teléfono y LB para colgar, X, Y y B para contestar, Y para plantarse en la torre, B para volver en los menús y Start para la pausa.
 
 ## Abrirlo en Godot
 

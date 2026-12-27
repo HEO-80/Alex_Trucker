@@ -31,16 +31,17 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 
 **Controles**
 - Primero móvil, en horizontal. Todo se maneja con táctil, con teclado y con mando.
-- El camión va hacia el lado de la pantalla que se pulsa.
+- El camión obedece siempre: ángulo libre, izquierda y derecha son las suyas y nada lo lleva por el carril. Se puede ir campo a través, al 60 %. Es viejo: arranca a tirones, frena largo y se va un poco a la derecha.
 - Antes de cada parte salen el objetivo y los controles, y el tiempo no corre.
 
 **Reglas del juego**
 - A personas y animales nunca se les atropella.
 - Un solo cobro por pedido, al descargar. La rapidez cuenta solo en el viaje.
-- La mitad del cobro va a la deuda, en cada viaje.
+- La mitad del cobro va a la deuda, en cada viaje. Alex se lleva siempre al menos el 35 % de lo que paga el pedido (`MINIMO_BOLSILLO`). Golpes, multas y mecánico van a la deuda, nunca al bolsillo.
+- Las piezas del camión tienen 3 niveles: en `compras` salen una vez por nivel y se leen con `Partida.pieza()`.
 - Se carga donde se descargó. Con almacén propio, siempre en el suyo.
 - Las puertas junto al camión son de otros camiones, que están fuera. No son pasos.
-- El palet se precinta solo al dejarlo en los flejes.
+- El palet se precinta solo al dejarlo en los flejes. Con el muelle lleno, los flejes vuelven a 5 con cada camión.
 - El material se repone en cada pedido (`Ajustes.MATERIAL`): no se acumula ni se compra. Todo el almacén lo pide en `Partida.material()`.
 - Las placas y las tablas se recogen y se cambian de sitio. El toro rompe las de madera.
 - Cualquier pedido se puede acabar sin coger el teléfono.
@@ -99,7 +100,9 @@ Scripts que hay que conocer:
 - `almacen.gd` y `pantalla_1.gd`, que hereda de él: cargar, descargar y la sala propia.
 - `trayecto.gd` y `viaje.gd`, que hereda de él: la carretera.
 - `llamadas.gd` lee `datos/llamadas.json`: frases, respuestas y excusas. `telefono.gd` es el móvil en pantalla, `eleccion.gd` las respuestas y `entrega.gd` los cambios de destino.
-- `patrulla.gd` y `persecucion.gd`: la policía.
+- `vista.gd`: coge el dibujo que más se parece al ángulo y lo inclina, hasta 22 grados. Camión, tráfico y patrulla.
+- `patrulla.gd` y `persecucion.gd`: la policía. Corre más en recta, gira peor y va lenta por la hierba.
+- `pista.gd`: campo abierto para tocar el camión, solo en PRUEBAS.
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
 - `torre.gd`, que hereda de `almacen.gd`, `palet_torre.gd` y `foto_torre.gd`: el reto. La torre se calcula, sin física.
 - `pantalla.gd`: F9 oculta los marcadores, solo en pruebas. Para el juego con el móvil en vertical.

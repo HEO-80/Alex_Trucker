@@ -4,6 +4,16 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 27-12-2026, falta que Héctor lo pruebe
 
+- El camión obedece siempre: ángulo libre, izquierda y derecha son las suyas y ya no sigue solo la carretera. Con pedales de acelerar y frenar, y marcha atrás
+- Los dibujos del camión, el tráfico y la policía se inclinan hasta el ángulo real
+- Campo a través: por la hierba al 60 % y con la carga moviéndose más. Los conos salen volando
+- La policía gira peor que el camión y va lenta por la hierba: se la puede despistar
+- Piezas del camión con 3 niveles, y dos nuevas: estabilidad y refrigeración. Quien ya tenía dirección, frenos o suspensión tiene el nivel 2
+- Alex se lleva siempre al menos el 35 % de lo que paga el pedido. Golpes, multas y mecánico van a la deuda. Un golpe cuesta 25 € en vez de 50
+- Más tiempo en los viajes. El accidente grave, solo de frente y casi a tope
+- Con el muelle lleno, los flejes vuelven a 5 con cada camión
+- 300 € de regalo, una sola vez, en las partidas que ya había
+- Pista para tocar el camión en el menú PRUEBAS
 - Medidor de giro y freno en el camión, y hoyos y piedras en la carretera además de baches
 - Vueltas de 12 pedidos: ningún minijuego se repite hasta que han salido todos. Cada vuelta es más difícil y paga más
 - La tienda enseña el próximo pedido y marca lo que ayuda en él. Cada producto dice dónde se nota

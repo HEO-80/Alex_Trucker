@@ -170,7 +170,7 @@ func _vale_para_hielo(s: float) -> bool:
 		and not (_nieve + _aparcados + _hielo).any(func(o: Vector2) -> bool: return o.distance_to(p) < 520)
 
 
-func _mover_hielo(antes: Vector2) -> void:
+func _mover_hielo(antes: Vector2, rumbo_antes: float) -> void:
 	var pisa := func(p: Vector2) -> bool: return p.distance_to(camion.position) < 70
 	camion.agarre = Ajustes.HIELO_AGARRE_PLACA if _hielo.any(pisa) else Ajustes.HIELO_AGARRE
 	for p in _nieve:
@@ -189,7 +189,7 @@ func _mover_hielo(antes: Vector2) -> void:
 		for a in camion.circulos():
 			if a.distance_to(Vector2(clampf(a.x, p.x - 60, p.x + 60), p.y)) < CamionReparto.RADIO + 38:
 				var fuerza := absf(camion.vel)
-				_rebotar(antes, p)
+				_rebotar(antes, rumbo_antes, p)
 				if fuerza > 60 and not _inmune():
 					_hay_golpe = true
 					_pagar_golpe("¡GOLPE!", fuerza)
@@ -229,7 +229,7 @@ func _rival_delante() -> bool:
 		return c.es_rival() and c.cierra >= 0 and d.length() < 560 and d.dot(c.rumbo()) > 0)
 
 
-## Corta la calzada y la hierba de los lados, para que no compense rodearlo por fuera.
+## Corta la calzada y la hierba de los lados. Más allá se puede rodear campo a través.
 func _poner_piquete(sitio: Vector2, via: Vector2) -> void:
 	var ancho := via.orthogonal()
 	var paso := 128.0 if absf(ancho.x) > 0.5 else 84.0
@@ -241,6 +241,7 @@ func _poner_piquete(sitio: Vector2, via: Vector2) -> void:
 		_muros.append(p + ancho * paso / 2)
 	for i in [-1, 1]:
 		_mundo.add_child(_imagen("piquete_grupo", sitio + via * 135 + ancho * i * 95, 0.9))
+		_muros.append(sitio + via * 135 + ancho * i * 95)  # a la gente no se la atropella
 
 
 func _ready() -> void:
@@ -256,6 +257,7 @@ func _ready() -> void:
 	# El almacén de destino, al lado de la carretera
 	_edificio = _imagen("tienda_almacen", sitio_edificio(llegada), 0.8)
 	_edificio.scale = Vector2.ONE
+	solido(sitio_edificio(llegada) + Vector2(0, -25), Vector2(148, 60))
 	_mundo.add_child(_edificio)
 	_rotulo = Ui.texto("DESTINO", 40, Ui.AMARILLO, 12)
 	_rotulo.size = Vector2(300, 50)
@@ -303,6 +305,11 @@ func es_horizontal(casilla: Vector2i) -> bool:
 ## Al lado de la carretera, a la altura de esa casilla.
 func sitio_edificio(casilla: Vector2i) -> Vector2:
 	return Carretera.centro(casilla) + (Vector2(0, -250) if es_horizontal(casilla) else Vector2(330, 60))
+
+
+## Algo que para el camión: su centro en el suelo y lo que ocupa a cada lado.
+func solido(centro: Vector2, medio: Vector2) -> void:
+	_solidos.append(Rect2(centro - medio, medio * 2))
 
 
 func ver_edificio(si: bool) -> void:
@@ -396,18 +403,16 @@ func _cortada() -> int:
 	return -1
 
 
-## Cerca del cruce, la flecha que se pulsa decide por dónde se rodea.
-func _al_pedir(pide: Vector2) -> void:
-	var c := _cortada()
-	_media_vuelta = c >= 0 and recorrido > _s_desde[c] + 200
-	if pide == Vector2.ZERO:
-		return
+## Cerca del cruce, por donde se mete el camión es por donde se rodea.
+func _elegir_camino() -> void:
 	for i in _desvios.size():
 		var v: Dictionary = _desvios[i]
-		if camion.position.distance_to(Carretera.centro(v.desde)) > 420:
-			continue
+		var d := camion.position - Carretera.centro(v.desde)
+		var aqui := Carretera.casilla_en(camion.position)
 		for k in v.caminos.size():
-			if k != _elegido[i] and absf(angle_difference(pide.angle(), Vector2(v.caminos[k][0] - v.desde).angle())) < 0.3:
+			var sale := Vector2(v.caminos[k][0] - v.desde)
+			var enfila := d.length() < 420 and d.dot(sale) > 40 and absf(angle_difference(camion.rumbo, sale.angle())) < 0.6
+			if k != _elegido[i] and (enfila or aqui in v.caminos[k]):
 				_cambiar_camino(i, k)
 				return
 
@@ -420,7 +425,6 @@ func _cambiar_camino(i: int, k: int) -> void:
 ## La ruta que se sigue ahora, con los rodeos elegidos.
 func trazar_ruta() -> void:
 	_ida = carretera.trazar(_casillas(_elegido))
-	_adelanta = false
 	recorrido = _ida.get_closest_offset(camion.position)
 	_s_accidente = _ida.get_closest_offset(Carretera.centro(llegada))
 	_s_desde.clear()
@@ -428,10 +432,13 @@ func trazar_ruta() -> void:
 		_s_desde.append(_ida.get_closest_offset(Carretera.centro(v.desde)))
 
 
-## Qué flechas llevan a otro camino.
+## A qué lado sale un camino, yendo hacia el piquete.
+func _lado_salida(v: Dictionary, k: int) -> String:
+	return "DERECHA" if Vector2(v.hasta - v.desde).cross(Vector2(v.caminos[k][0] - v.desde)) > 0 else "IZQUIERDA"
+
+
 func _salidas(i: int) -> String:
-	var v: Dictionary = _desvios[i]
-	return " O ".join(v.caminos.map(func(c: Array) -> String: return _lado_del_angulo(Vector2(c[0] - v.desde).angle()).to_upper()))
+	return " O ".join(range(_desvios[i].caminos.size()).map(func(k: int) -> String: return _lado_salida(_desvios[i], k)))
 
 
 func _poner_flecha() -> void:
@@ -472,7 +479,7 @@ func _physics_process(delta: float) -> void:
 	if rodando and estado == Estado.CONDUCIENDO:
 		_mover_cruces(delta)
 		if nevada:
-			_mover_hielo(antes)
+			_mover_hielo(antes, rumbo)
 		_mover_carga(vel, rumbo, delta)
 		_mover_movil(delta)
 		if estado == Estado.CONDUCIENDO:
@@ -514,7 +521,7 @@ func _notification(que: int) -> void:
 ## Frenazos, curvas y baches de este tick.
 func _mover_carga(vel: float, rumbo: float, delta: float) -> void:
 	var pierde := vel - camion.vel
-	if pierde > 200.0 * delta and vel > 0 and not _hay_golpe:
+	if pierde > 190.0 * delta and vel > 0 and not _hay_golpe:
 		_frenada += pierde
 		var fuerte := minf(pierde, _frenada - Partida.frenada_suave())
 		if fuerte > 0:
@@ -525,12 +532,14 @@ func _mover_carga(vel: float, rumbo: float, delta: float) -> void:
 	var tira := -angle_difference(rumbo, camion.rumbo) / delta * camion.vel
 	if absf(tira) > Partida.giro_suave():
 		_sacudir((absf(tira) - Partida.giro_suave()) / 100.0 * Ajustes.DANO_CURVA * delta, "¡CURVA MUY RÁPIDA!")
+	if not camion.en_calzada() and absf(camion.vel) > 40:
+		_sacudir(absf(camion.vel) / Ajustes.CAMION_VELOCIDAD * Ajustes.DANO_CAMPO * Ajustes.SUSPENSION_BACHE[Partida.pieza("suspension")] * delta, "¡CAMPO A TRAVÉS!")
 	_medidor.visible = true
 	_medidor.mover(camion, tira, _frenada, delta)
 	for b in _baches:
 		var encima := camion.position.distance_to(b) < 52
 		if encima and not _pisados.has(b) and absf(camion.vel) > Ajustes.VELOCIDAD_BACHE_CARRETERA:
-			_sacudir(absf(camion.vel) / Ajustes.CAMION_VELOCIDAD * Ajustes.DANO_BACHE * _que_bache(b)[1] * (Ajustes.SUSPENSION_BACHE if Partida.tiene("suspension") else 1.0), _que_bache(b)[2])
+			_sacudir(absf(camion.vel) / Ajustes.CAMION_VELOCIDAD * Ajustes.DANO_BACHE * _que_bache(b)[1] * Ajustes.SUSPENSION_BACHE[Partida.pieza("suspension")], _que_bache(b)[2])
 			camion.vel *= _que_bache(b)[3]
 			Sonido.sonar("palet_suelto")
 		if encima:
@@ -586,30 +595,28 @@ func _contar_inmune(delta: float) -> void:
 func _golpe(fuerza: float) -> void:
 	_hay_golpe = true
 	# Con hielo, un derrape no acaba con el pedido. Adelantar mal, sí
-	if fuerza >= Ajustes.CHOQUE_GRAVE and not en_su_carril() and (not nevada or _adelanta):
+	if fuerza >= Ajustes.CHOQUE_GRAVE and not en_su_carril() and (not nevada or _adelanta()):
 		_accidente_grave()
 		return
 	_pagar_golpe("¡GOLPE!", fuerza)
 
 
-## Lo que cuesta un golpe: dinero, cajas y unos segundos sin poder recibir otro.
+## Lo que cuesta un golpe: deuda, cajas y unos segundos sin poder recibir otro.
 func _pagar_golpe(que: String, fuerza: float, euros := Ajustes.MULTA_CHOQUE) -> void:
 	_sin_choque = Ajustes.SEGUNDOS_SIN_CHOQUE
 	var rotas := carga.golpear(fuerza / 100.0 * Ajustes.DANO_GOLPE)
-	var multa := "%s  -%s" % [que, Ui.euros(euros)]
+	var multa := "%s  +%s DE DEUDA" % [que, Ui.euros(euros)]
 	if rotas:
 		_doler(rotas, multa + " Y")
 	else:
 		_dolor = 2.0
 		_que_duele = multa
-	var antes: float = Guardado.leer("dinero")
 	Partida.multar(euros)
-	_c_dinero.contar(antes, Guardado.leer("dinero"), Ui.euros, 0.6)
 	_guardar()
 
 
-func _avisar(pide: Vector2, sigue: bool, delta: float) -> void:
-	super(pide, sigue, delta)
+func _avisar(gas: bool, delta: float) -> void:
+	super(gas, delta)
 	_dolor -= delta
 	_txt_aviso.add_theme_color_override("font_color", Ui.ROJO if _dolor > 0 else Ui.AMARILLO)
 	var c := _cortada()
@@ -635,7 +642,7 @@ func _avisar(pide: Vector2, sigue: bool, delta: float) -> void:
 	elif _marcado >= 0 and absf(recorrido - _s_desde[_marcado] + 400) < 500:
 		_aviso.visible = true
 		var v: Dictionary = _desvios[_marcado]
-		_txt_aviso.text = "EL DESVÍO DEL JEFE: " + _lado_del_angulo(Vector2(v.caminos[_elegido[_marcado]][0] - v.desde).angle()).to_upper()
+		_txt_aviso.text = "EL DESVÍO DEL JEFE: " + _lado_salida(v, maxi(0, _elegido[_marcado]))
 	elif c >= 0:
 		_aviso.visible = true
 		if recorrido > _s_desde[c] + 200:
@@ -744,14 +751,14 @@ func al_comprar(id: String) -> void:
 func _objetivo() -> Array[String]:
 	match Pedido.especial(pedido):
 		"contrarreloj":
-			return ["PEDIDO %d: CONTRARRELOJ" % pedido, "OBJETIVO: llega con el tiempo justo.\nLa policía te dará el alto: si paras, no llegas.\nAléjate hasta que no te vea y aguanta %d segundos." % int(Ajustes.SEGUNDOS_FUGA)]
+			return ["PEDIDO %d: CONTRARRELOJ" % pedido, "OBJETIVO: llega con el tiempo justo.\nLa policía te dará el alto: si paras, no llegas.\nCorre más que tú, pero gira peor y por la hierba va lenta.\nAléjate hasta que no te vea y aguanta %d segundos." % int(Ajustes.SEGUNDOS_FUGA)]
 		"cambio":
-			return ["PEDIDO %d: CARRETERA CORTADA" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nHay un piquete: busca otro camino, como dicen las flechas." + ("" if Partida.propio() else "\nSi te llama el jefe, cógelo: puede cambiar la entrega.")]
+			return ["PEDIDO %d: CARRETERA CORTADA" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nHay un piquete: busca otro camino." + ("" if Partida.propio() else "\nSi te llama el jefe, cógelo: puede cambiar la entrega.")]
 		"rivales":
 			return ["PEDIDO %d: LA COMPETENCIA" % pedido, "OBJETIVO: llega a tiempo.\nLos camiones de la competencia te cierran el paso.\nEspera a que se despisten o amaga por un lado y pasa por el otro."]
 		"helada", "curling":
 			return ["PEDIDO %d: CARRETERA HELADA" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nEl camión derrapa al girar y le cuesta frenar.\nCuidado con las placas de hielo, los montículos de nieve\ny los camiones aparcados."]
-	return ["PEDIDO %d: VIAJE" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nLos hoyos, los frenazos y las curvas rápidas rompen cajas:\nque el medidor del camión no llegue al rojo. Frena si se cruza alguien.\nCada golpe a un coche cuesta %s y puede romper cajas.\nSi es de frente y rápido, ¡game over!" % Ui.euros(Ajustes.MULTA_CHOQUE)]
+	return ["PEDIDO %d: VIAJE" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nLos hoyos, los frenazos y las curvas rápidas rompen cajas:\nque el medidor del camión no llegue al rojo. Frena si se cruza alguien.\nCada golpe a un coche suma %s a la deuda y puede romper cajas.\nSi es de frente y rápido, ¡game over!" % Ui.euros(Ajustes.MULTA_CHOQUE)]
 
 
 func _clave_ayuda() -> String:
@@ -1152,7 +1159,7 @@ func _empieza_persecucion() -> void:
 	_guardar()
 	if persecucion.alto:
 		_cartel("¡ALTO, POLICÍA!", "\n".join(["Si paras, no llegas a tiempo.", "",
-			"ESCAPAR: aléjate hasta que no te vea y aguanta.",
+			"ESCAPAR: aléjate hasta que no te vea y aguanta.", "Por la hierba va más lenta que tú.",
 			"Esquívala cuando se ponga delante, o embístela."]))
 		return
 	if Guardado.leer("policia_explicada"):
@@ -1195,7 +1202,6 @@ func _multar(doble: bool) -> void:
 	var juicio := {"parte": 1.0} if alto else await Eleccion.excusa(_interfaz, "policia_movil")
 	var multa := roundf(Ajustes.MULTA_MOVIL * juicio.parte)
 	var parado := roundf(Ajustes.MULTA_SEGUNDOS * juicio.parte)
-	var debia: bool = Guardado.leer("deuda") > 0
 	Partida.multa_policia(multa * veces)
 	if alto:
 		# Parar en la contrarreloj es no llegar
@@ -1206,7 +1212,7 @@ func _multar(doble: bool) -> void:
 	if doble:
 		filas.append(["Huir de la policía", "-" + Ui.euros(multa)])
 	filas.append(["Tiempo parado", "-%d s" % int(parado * veces)])
-	filas.append(["Se suma a la deuda" if debia else "Se descuenta del cobro", Ui.euros(multa * veces)])
+	filas.append(["Se descuenta del cobro" if Partida.propio() else "Se suma a la deuda", Ui.euros(multa * veces)])
 	_cuadro = Ui.cuadro(_interfaz, "MULTA", filas, [["CONTINUAR", _despues_de_multa.bind(volver)]], -1, false)
 	var fotos := HBoxContainer.new()
 	fotos.alignment = BoxContainer.ALIGNMENT_CENTER

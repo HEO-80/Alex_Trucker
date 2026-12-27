@@ -20,6 +20,8 @@ func _ready() -> void:
 		g[1].call()
 	_grupo = "APILAR"
 	await _apilar()
+	_grupo = "CONDUCIR"
+	await _conducir()
 	_grupo = "BOTÓN COBRAR"
 	await _boton_cobrar()
 	_grupo = "EL JEFE EXPLICA EL COBRO"
@@ -150,7 +152,7 @@ func _vueltas() -> void:
 func _tienda() -> void:
 	Guardado.escribir("pedido", 11.0)
 	Partida.a_la_tienda = true
-	_es("dice qué ayuda", Vueltas.consejo(), "Próximo pedido: carretera helada. Te ayudan: dirección, frenos y suspensión")
+	_es("dice qué ayuda", Vueltas.consejo(), "Próximo pedido: carretera helada. Te ayudan: dirección, frenos y refrigeración")
 	Partida.a_la_tienda = false
 	_es("a medias de un pedido, el siguiente", Vueltas.proximo(), 12)
 	Guardado.escribir("pedido", 2.0)
@@ -179,12 +181,130 @@ func _tienda() -> void:
 
 func _mejoras_camion() -> void:
 	var antes := [Partida.giro_suave(), Partida.frenada_suave(), Partida.paga_mejoras()]
-	Guardado.escribir("dinero", 1000.0)
-	for id: String in ["direccion", "frenos", "suspension"]:
-		_es("se compra " + id, Producto.uno(id).comprar(), true)
-	_es("cuestan", Guardado.leer("dinero"), 150.0)
+	var precios := Producto.uno("frenos").precios
+	var suma := 0
+	for euros in precios:
+		suma += euros
+	Guardado.escribir("dinero", 5.0 * suma)
+	for id: String in Ajustes.PIEZAS:
+		for n in Ajustes.NIVELES_PIEZA:
+			_es("%s, nivel %d" % [id, n + 1], [Producto.uno(id).cuesta(), Producto.uno(id).comprar()], [float(precios[n]), true])
+		_es(id + ", no hay más niveles", Producto.uno(id).comprado(), true)
+	_es("cuestan", Guardado.leer("dinero"), 0.0)
+	_es("se montan al volver", Partida.pieza("frenos"), 0)
 	Partida._montar_compras()
+	_es("los tres niveles", [Partida.pieza("frenos"), Partida.camion_fino()], [3, true])
 	_es("aguanta más y paga más", [Partida.giro_suave() > antes[0], Partida.frenada_suave() > antes[1], Partida.paga_mejoras() > antes[2]], [true, true, true])
+
+
+## El camión hace siempre lo que se pulsa. Se conduce la pista de PRUEBAS con los mandos de
+## verdad, tick a tick: `pulsa` son acciones, y devuelve lo que ha girado en cada uno.
+func _conducir() -> void:
+	var tic := 1 / 60.0
+	var pista: Node = load("res://escenas/pista.tscn").instantiate()
+	add_child(pista)
+	pista.set_physics_process(false)
+	pista.persecucion.process_mode = Node.PROCESS_MODE_DISABLED
+	pista.estado = 0
+	var c: CamionReparto = pista.camion
+	var lleva := func(pulsa: Array, segundos: float) -> PackedFloat32Array:
+		for a: String in ["arriba", "abajo", "izquierda", "derecha"]:
+			if a in pulsa:
+				Input.action_press(a)
+			else:
+				Input.action_release(a)
+		var giros := PackedFloat32Array()
+		for i in roundi(segundos / tic):
+			var antes := c.rumbo
+			pista._physics_process(tic)
+			giros.append(angle_difference(antes, c.rumbo))
+		return giros
+	var pon := func(donde: Vector2, rumbo: float, vel: float) -> void:
+		lleva.call([], 0.4)
+		c.position = donde
+		c.rumbo = rumbo
+		c.vel = vel
+		c.volante = 0.0
+	var gira_a := func(g: PackedFloat32Array, signo: int) -> bool:
+		return Array(g).all(func(x: float) -> bool: return x * signo > 0)
+	var suma := func(g: PackedFloat32Array) -> float: return Array(g).reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+	var campo := Carretera.centro(Vector2i(8, 7))
+
+	pon.call(campo, 0.0, 0.0)
+	_es("parado no gira", suma.call(lleva.call(["derecha"], 1.0)), 0.0)
+	pon.call(campo, 0.0, 160.0)
+	var g: PackedFloat32Array = lleva.call(["arriba", "derecha"], 0.1)
+	_es("responde antes de una décima", g[0] > 0 and suma.call(g) > deg_to_rad(3), true)
+	pon.call(campo, 0.0, 160.0)
+	g = lleva.call(["arriba", "izquierda"], 6.0)
+	_es("una vuelta entera en el campo, sin pararse en ningún ángulo", [gira_a.call(g, -1), suma.call(g) < -TAU], [true, true])
+	pon.call(campo, 0.0, 160.0)
+	var corto: float = suma.call(lleva.call(["arriba", "derecha"], 0.08)) + suma.call(lleva.call(["arriba"], 0.5))
+	pon.call(campo, 0.0, 160.0)
+	var largo: float = suma.call(lleva.call(["arriba", "derecha"], 0.8))
+	_es("toque corto, giro pequeño", corto > 0 and corto < 0.2 and largo > 5 * corto, true)
+	var giraba := {}
+	for v: float in [60.0, 160.0]:
+		pon.call(campo, 0.0, v)
+		var antes := c.position
+		var dado: float = suma.call(lleva.call(["arriba", "derecha"], 1.0))
+		giraba[v] = antes.distance_to(c.position) / dado
+	_es("rápido gira más abierto", giraba[160.0] > giraba[60.0], true)
+
+	# Cruza la carretera en diagonal, sin que ella lo desvíe
+	var via := Carretera.centro(Vector2i(4, 2))
+	for grados: int in [45, 20, -35, 160, 200]:
+		var rumbo := deg_to_rad(grados)
+		pon.call(via - Vector2.from_angle(rumbo) * 700, rumbo, 160.0)
+		var suelos := []
+		for i in 90:
+			lleva.call(["arriba"], tic * 5)
+			var s := carretera_de(pista)
+			if suelos.is_empty() or suelos[-1] != s:
+				suelos.append(s)
+		_es("cruza a %d grados" % grados, Carretera.Suelo.CALZADA in suelos and suelos[-1] == Carretera.Suelo.FUERA, true)
+		_es("y sale casi igual de recto que entró", absf(angle_difference(rumbo, c.rumbo)) < deg_to_rad(7), true)
+
+	# Sale por la hierba y vuelve
+	pon.call(via, 0.0, 200.0)
+	g = lleva.call(["arriba", "derecha"], 0.8)
+	_es("sale de la carretera girando", gira_a.call(g, 1), true)
+	lleva.call(["arriba"], 2.0)
+	_es("está en la hierba, al 60 %", [carretera_de(pista), roundf(c.vel)], [Carretera.Suelo.FUERA, 168.0])
+	var volvio := false
+	for i in 80:
+		g = lleva.call(["arriba", "izquierda"] if c.rumbo > -0.8 else ["arriba"], 0.1)
+		volvio = volvio or carretera_de(pista) == Carretera.Suelo.CALZADA
+	_es("y vuelve a entrar", volvio, true)
+
+	# En la carretera, girar contra ella: en recta, en curva y del revés
+	for caso: Array in [[Vector2i(4, 2), 0.0, 1], [Vector2i(4, 2), 0.0, -1], [Vector2i(4, 2), PI, 1], [Vector2i(10, 2), 0.0, -1], [Vector2i(10, 3), PI / 2, -1], [Vector2i(2, 4), -PI / 2, -1]]:
+		pon.call(Carretera.centro(caso[0]), caso[1], 200.0)
+		g = lleva.call(["arriba", "derecha" if caso[2] > 0 else "izquierda"], 1.0)
+		_es("obedece en %s" % [caso], [gira_a.call(g, caso[2]), absf(suma.call(g)) > 0.7], [true, true])
+
+	pon.call(campo, 0.0, 100.0)
+	lleva.call(["abajo"], 3.0)
+	_es("frena y va marcha atrás", c.vel, -Ajustes.CAMION_MARCHA_ATRAS)
+	pon.call(campo, 0.0, 200.0)
+	var dibujo := 0.0
+	for i in 200:
+		lleva.call(["arriba", "derecha"], tic)
+		dibujo = maxf(dibujo, absf(c._dibujo.inclinacion()))
+	_es("el dibujo se inclina como mucho 22 grados", rad_to_deg(dibujo) <= 22.01, true)
+	pon.call(campo, 0.0, 160.0)
+	_es("solo, se va un poco a la derecha", gira_a.call(lleva.call(["arriba"], 1.0), 1), true)
+	Guardado.escribir("compras", ["direccion", "direccion", "direccion"])
+	c._se_va = Ajustes.DIRECCION_SE_VA[Partida.pieza("direccion")]
+	pon.call(campo, 0.0, 160.0)
+	_es("con la dirección al 3, va recto", suma.call(lleva.call(["arriba"], 1.0)), 0.0)
+	lleva.call([], 0.1)
+	pista.queue_free()
+	await get_tree().process_frame
+
+
+func carretera_de(pista: Node) -> int:
+	return pista.carretera.suelo_en(pista.camion.position)
 
 
 func _es(que: String, hay: Variant, tiene_que_ser: Variant) -> void:
@@ -242,6 +362,11 @@ func _guardado() -> void:
 	_en_disco('{"version": 3, "actual": 0, "partidas": [{"fase": "viaje", "carga": [["estandar", 0, 0, 0]]}]}')
 	_es("versión 3: la carga cuenta como precintada", Guardado.leer("carga")[0].slice(4), [true, 0])
 	_es("versión 3: lo nuevo, por defecto", Guardado.leer("corazones"), float(Ajustes.CORAZONES))
+	_en_disco('{"version": 6, "actual": 0, "partidas": [{"dinero": 40.0, "fase": "carga", "compras": ["toro", "frenos"]}]}')
+	_es("versión 6: 300 € y el segundo nivel de lo que tenía", [Guardado.leer("dinero"), Partida.pieza("frenos"), Partida.pieza("direccion")], [340.0, 2, 0])
+	Guardado.guardar()
+	Guardado.cargar()
+	_es("una sola vez", Guardado.leer("dinero"), 340.0)
 	_en_disco('{"version": 4, "actual": 0, "partidas": [{"dinero": "mucho", "deuda": 70.0}]}')
 	_es("un dato de otro tipo se descarta", Guardado.leer("dinero"), 0.0)
 	_es("y los demás se quedan", Guardado.leer("deuda"), 70.0)
@@ -260,9 +385,7 @@ func _dinero() -> void:
 	Guardado.escribir("dinero", 100.0)
 	Guardado.escribir("deuda", 500.0)
 	Partida.multar(30.0)
-	_es("una multa sale del bolsillo", [Guardado.leer("dinero"), Guardado.leer("deuda")], [70.0, 500.0])
-	Partida.multar(100.0)
-	_es("lo que falta sube la deuda", [Guardado.leer("dinero"), Guardado.leer("deuda")], [0.0, 530.0])
+	_es("una multa va a la deuda, no al bolsillo", [Guardado.leer("dinero"), Guardado.leer("deuda")], [100.0, 530.0])
 	Guardado.escribir("dinero", 10.0)
 	Partida.gastar(25.0, "Fiesta")
 	_es("un gasto deja el dinero a cero, no en negativo", Guardado.leer("dinero"), 0.0)
@@ -275,18 +398,22 @@ func _dinero() -> void:
 	Guardado.escribir("deuda", 500.0)
 	Partida.multar(100.0)
 	Partida.multa_policia(200.0)
-	_es("golpe y multa en el viaje", [Guardado.leer("dinero"), Guardado.leer("deuda")], [0.0, 740.0])
+	_es("golpe y multa en el viaje", [Guardado.leer("dinero"), Guardado.leer("deuda")], [60.0, 800.0])
 	Partida.devolver_multas()
 	Partida.devolver_multas()
 	_es("al repetir el viaje se devuelven una sola vez", [Guardado.leer("dinero"), Guardado.leer("deuda")], [60.0, 500.0])
-	Guardado.escribir("deuda", 0.0)
+	Guardado.escribir("almacen", "pequeno")
 	Partida.multa_policia(100.0)
+	Partida.multar(25.0)
+	_es("sin jefe, sale del cobro", [Guardado.leer("deuda"), Guardado.leer("apuntes")], [500.0, [["Multa de la policía", -100.0], ["Golpes con el camión", -25.0]]])
 	Partida.devolver_multas()
-	_es("sin deuda, la multa sale del cobro", Guardado.leer("apuntes"), [])
+	_es("y también se devuelve", Guardado.leer("apuntes").all(func(a: Array) -> bool: return a[1] == 0), true)
+	Guardado.escribir("almacen", "")
+	Guardado.escribir("apuntes", [])
 	Partida.multar(10.0)
 	Partida.acabar_viaje([], 0, 10.0, 100.0)
 	Partida.devolver_multas()
-	_es("las de un viaje acabado se quedan", Guardado.leer("dinero"), 50.0)
+	_es("las de un viaje acabado se quedan", Guardado.leer("deuda"), 510.0)
 
 	Guardado.escribir("compras", ["toro", "plastico", "movil_bueno"])
 	Guardado.escribir("dinero", 611.0)
@@ -343,6 +470,18 @@ func _cobro() -> void:
 	Guardado.escribir("pedido", 2.0)
 	c = Partida.cobrar(6, 0.0, 200)
 	_es("por muchas que se rompan, queda la mitad", [c.total, Guardado.leer("dinero")], [roundf(6 * Partida.euros_palet(2)) * 0.5, roundf(6 * Partida.euros_palet(2)) * 0.5])
+
+	# Por mal que vaya, el 35 % de lo que paga acaba en el bolsillo
+	for caso: Array in [[0, 0.0, 0.0], [200, -60.0, 0.0], [200, -500.0, 5000.0], [30, -40.0, 5000.0], [0, 0.0, 5000.0]]:
+		_nueva()
+		Guardado.escribir("pedido", 3.0)
+		Guardado.escribir("deuda", caso[2])
+		if caso[1]:
+			Partida.apuntar("Llegaste tarde", caso[1])
+		c = Partida.cobrar(6, 20.0, caso[0])
+		var paga6 := roundf(6 * Partida.euros_palet(3)) + 20 * Ajustes.EUROS_SEGUNDO
+		_es("mínimo del 35 %%, caso %s" % [caso], Guardado.leer("dinero") >= Ajustes.MINIMO_BOLSILLO * paga6, true)
+		_cuadra(c)
 
 	_nueva()
 	Partida.apuntar("No cogiste el teléfono", -60.0)
@@ -502,10 +641,8 @@ func _moto() -> void:
 
 func _averias() -> void:
 	Guardado.escribir("dinero", 200.0)
-	Partida.pagar_o_deber(150.0)
-	_es("el mecánico, con dinero", [Guardado.leer("dinero"), Guardado.leer("deuda")], [50.0, 0.0])
-	Partida.pagar_o_deber(150.0)
-	_es("y lo que falta, a la deuda", [Guardado.leer("dinero"), Guardado.leer("deuda")], [0.0, 100.0])
+	Partida.a_deber(150.0, "Mecánico")
+	_es("el mecánico va a la deuda", [Guardado.leer("dinero"), Guardado.leer("deuda")], [200.0, 150.0])
 	Averia.anotar(5, 9, false)
 	_es("salir no la quita", [Averia.pendiente(5, 9), Averia.hecha(5, 9)], [true, false])
 	Averia.anotar(5, 9, true)
@@ -545,9 +682,6 @@ func _mando() -> void:
 		e.button_index = Mando.BOTONES[accion]
 		e.pressed = true
 		_es("%s tiene botón" % accion, e.is_action_pressed(accion), true)
-	_es("la palanca algo torcida va recta", Mando.a_ocho(Vector2(0.9, 0.4)), Vector2.RIGHT)
-	_es("a medias, en diagonal", Mando.a_ocho(Vector2(0.7, -0.7)).is_equal_approx(Vector2(1, -1).normalized()), true)
-	_es("suelta, no se mueve", Mando.a_ocho(Vector2(0.1, 0.2)), Vector2.ZERO)
 
 
 func _boton(n: Node, texto: String) -> Button:

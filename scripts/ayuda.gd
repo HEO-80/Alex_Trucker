@@ -45,8 +45,10 @@ static func mostrar(padre: Node, titulo: String, objetivo: String, filas: Array,
 
 static func controles_trayecto() -> Array:
 	if Ui.tactil:
-		return [[FLECHAS, "El camión va hacia ese lado"], [["FRENAR"], "Frenar"]]
-	return [[FLECHAS + [Mando.tecla("moverse")], "El camión va hacia ese lado"], [[Mando.tecla("horquilla")], "Frenar"], [[Mando.tecla("pausa")], "Pausa"]]
+		return [[["izquierda", "derecha"], "Girar"], [["ACELERAR"], "Acelerar"], [["FRENAR"], "Frenar. Parado, marcha atrás"]]
+	if Mando.activo:
+		return [[[Mando.tecla("volante")], "Girar"], [[Mando.tecla("acelerar")], "Acelerar"], [[Mando.tecla("atras")], "Frenar. Parado, marcha atrás"], [[Mando.tecla("horquilla")], "Frenar"]]
+	return [[["izquierda", "derecha"], "Girar"], [["arriba"], "Acelerar"], [["abajo"], "Frenar. Parado, marcha atrás"], [["WASD"], "Lo mismo"], [[Mando.tecla("horquilla")], "Frenar"]]
 
 
 static func controles_almacen() -> Array:

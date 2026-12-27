@@ -259,3 +259,15 @@ Marcadores y botones de la pantalla 1, textos del suelo y medidor de equilibrio.
 ## 50_mejoras_camion.png
 
 Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo que los productos de la tienda. Fondo magenta liso (#FF00FF). Una fila de 3 objetos separados, vistos en tres cuartos, sin texto: volante negro de camión con su columna de dirección; disco de freno metálico con pinza roja; amortiguador de camión con muelle azul.
+
+## 51_piezas_camion_2.png
+
+Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo que `50_mejoras_camion.png`. Fondo magenta liso (#FF00FF). Una fila de 2 objetos separados, vistos en tres cuartos, sin texto: barra estabilizadora de camión con sus dos bieletas; equipo de frío de camión, una caja blanca con ventilador y rejilla.
+
+## 52_trafico_diagonal.png
+
+Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo y tamaño que `16_trafico.png` y `18_trafico_frente_espaldas.png`. Fondo magenta liso (#FF00FF). Los mismos vehículos del tráfico, incluido el coche de policía, en dos filas: arriba, en diagonal hacia abajo a la derecha; abajo, en diagonal hacia arriba a la derecha.
+
+## 53_campo_obstaculos.png
+
+Pixel art de 16 bits, contorno oscuro grueso, vista cenital de tres cuartos. Fondo magenta liso (#FF00FF). 4 columnas x 1 fila, separados: árbol frondoso, casa de campo pequeña, valla de madera, roca grande.

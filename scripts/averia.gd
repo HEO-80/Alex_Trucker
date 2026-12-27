@@ -119,9 +119,7 @@ func _ready() -> void:
 ## Arreglarla o pagar.
 func _preguntar(titulo: String, mensaje: String, boton: String) -> void:
 	_cuadro = Ui.cuadro(_raiz, titulo, [], Probar.al_pausar([[boton, _empezar], ["MECÁNICO: %s" % Ui.euros(Ajustes.AVERIA_MECANICO), _mecanico]]), -1, false)
-	var falta: float = Ajustes.AVERIA_MECANICO - Guardado.leer("dinero")
-	if falta > 0:
-		mensaje += "\nEl mecánico: tienes %s, así que se %s %s a la deuda." % [Ui.euros(Guardado.leer("dinero")), "suma" if falta == 1 else "suman", Ui.euros(falta)]
+	mensaje += "\nLo del mecánico %s." % ("se descuenta del cobro" if Partida.propio() else "se suma a la deuda")
 	Ui.poner_mensaje(_cuadro, mensaje)
 
 
@@ -141,7 +139,7 @@ func _mecanico() -> void:
 	if Guardado.leer("dinero") < Ajustes.AVERIA_MECANICO and not Partida.propio():
 		acaba.append(MECANICO_SIN_DINERO)
 	await _habla(acaba)
-	Partida.pagar_o_deber(Ajustes.AVERIA_MECANICO)
+	Partida.a_deber(Ajustes.AVERIA_MECANICO, "Mecánico")
 	Sonido.sonar("puntos")
 	acabada.emit()
 

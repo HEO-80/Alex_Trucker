@@ -7,8 +7,9 @@
 script = ExtResource("1")
 id = &"suspension"
 nombre = "Suspensión"
-descripcion = "En todos los viajes se rompen menos cajas."
-precio = 350
+descripcion = "Los hoyos y el campo mueven menos la carga."
+precio = 90
+precios = Array[int]([90, 220, 420])
 foto = ExtResource("2")
 disponible = true
 de_serie = false

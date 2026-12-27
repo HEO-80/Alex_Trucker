@@ -1,10 +1,10 @@
 class_name Patrulla
 extends Node2D
 ## El coche de policía que persigue a Alex. Va suelto, no por un carril: sigue el rastro
-## del camión y, cuando lo alcanza, lo adelanta y se le pone delante.
+## del camión y, cuando lo alcanza, lo adelanta y se le pone delante. En recta corre más
+## que él, pero gira más abierto y por la hierba va despacio.
 
 const RADIO := 24.0
-const GIRO := 3.4  ## Radianes por segundo
 const ACELERA := 170.0
 const FRENA := 360.0
 
@@ -12,7 +12,7 @@ var rumbo := 0.0
 var vel := 0.0
 var parada := 0.0  ## Segundos que le quedan sin poder moverse
 
-var _dibujo := Sprite2D.new()
+var _dibujo := Vista.de_trafico("policia")
 var _rastro := PackedVector2Array()  # por dónde ha pasado el camión
 var _delante := false  # ya había adelantado al camión
 var _lado := -1.0
@@ -20,8 +20,6 @@ var _bloqueo := 0.0  # a qué velocidad va para frenarlo
 
 
 func _ready() -> void:
-	_dibujo.scale = Palet.MEDIA_ESCALA
-	_dibujo.centered = false
 	add_child(_dibujo)
 
 
@@ -81,25 +79,23 @@ func perseguir(camion: CamionReparto, obstaculos: PackedVector2Array, cierra: bo
 			tope = minf(tope, 130)
 	if parada > 0:
 		tope = 0
+	if camion.carretera.suelo_en(position) != Carretera.Suelo.CALZADA:
+		tope = minf(tope, Ajustes.POLICIA_CAMPO)
 	var giro := angle_difference(rumbo, (objetivo - position).angle())
 	if absf(giro) > 1.0:
 		tope = minf(tope, 130)
-	rumbo = wrapf(rumbo + clampf(giro * 5, -1, 1) * GIRO * clampf(vel / 90, 0, 1) * delta, -PI, PI)
+	rumbo = wrapf(rumbo + clampf(giro * 5, -1, 1) * giro_maximo() * delta, -PI, PI)
 	vel = move_toward(vel, tope, (ACELERA if tope > vel else FRENA) * delta)
 	position += Vector2.from_angle(rumbo) * vel * delta
 	dibujar()
 
 
+## Radianes por segundo a esta velocidad.
+func giro_maximo() -> float:
+	return vel / lerpf(Ajustes.POLICIA_RADIO[0], Ajustes.POLICIA_RADIO[1], vel / Ajustes.POLICIA_VELOCIDAD)
+
+
 ## Con las luces encendidas: el coche se tiñe de azul y de rojo.
 func dibujar() -> void:
-	var d := Vector2.from_angle(rumbo)
-	var vista := "lado"
-	var suelo := 0.78
-	if absf(d.y) > absf(d.x):
-		vista = "arriba" if d.y < 0 else "abajo"
-		suelo = 0.6
-	_dibujo.texture = load("res://assets/sprites/trafico_policia_%s.png" % vista)
-	_dibujo.flip_h = vista == "lado" and d.x < 0
-	var t := _dibujo.texture.get_size()
-	_dibujo.offset = Vector2(-t.x / 2, -t.y * suelo)
+	_dibujo.mirar(rumbo)
 	_dibujo.modulate = Color(0.8, 0.9, 1.5) if Time.get_ticks_msec() % 400 < 200 else Color(1.3, 0.92, 0.92)

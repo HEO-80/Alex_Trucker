@@ -20,7 +20,7 @@ var lateral := 0.0  ## Px a la izquierda de su carril. Solo los rivales
 var cierra := -1.0  ## Segundos que lleva cerrando el paso un rival. -1: espera a que llegue el camión
 
 var _tipo := ""
-var _dibujo := Sprite2D.new()
+var _dibujo: Vista
 
 
 static func crear(tipo: String, p_linea: Curve2D, donde: float, p_velocidad: float) -> Coche:
@@ -35,8 +35,7 @@ static func crear(tipo: String, p_linea: Curve2D, donde: float, p_velocidad: flo
 
 
 func _ready() -> void:
-	_dibujo.scale = Palet.MEDIA_ESCALA
-	_dibujo.centered = false
+	_dibujo = Vista.de_trafico(_tipo)
 	add_child(_dibujo)
 	_dibujar()
 
@@ -82,13 +81,4 @@ func poner_en(donde: float, p_vel: float) -> void:
 
 
 func _dibujar() -> void:
-	var d := rumbo()
-	var vista := "lado"
-	var suelo := 0.78
-	if absf(d.y) > absf(d.x):
-		vista = "arriba" if d.y < 0 else "abajo"
-		suelo = 0.6
-	_dibujo.texture = load("res://assets/sprites/trafico_%s_%s.png" % [_tipo, vista])
-	_dibujo.flip_h = vista == "lado" and d.x < 0
-	var t := _dibujo.texture.get_size()
-	_dibujo.offset = Vector2(-t.x / 2, -t.y * suelo)
+	_dibujo.mirar(rumbo().angle())

@@ -7,8 +7,9 @@
 script = ExtResource("1")
 id = &"frenos"
 nombre = "Frenos"
-descripcion = "Para antes con la policía, los animales y el hielo."
-precio = 250
+descripcion = "El camión frena antes."
+precio = 90
+precios = Array[int]([90, 220, 420])
 foto = ExtResource("2")
 disponible = true
 de_serie = false

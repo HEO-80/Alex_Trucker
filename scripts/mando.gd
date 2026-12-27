@@ -15,11 +15,12 @@ const PALANCA := {
 const RESPUESTAS := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B]
 const PLANTARSE := JOY_BUTTON_Y
 const NOMBRES := {  ## Con teclado y con mando
+	"acelerar": ["FLECHA ARRIBA", "RT"], "atras": ["FLECHA ABAJO", "LT"], "volante": ["FLECHAS", "PALANCA"],
 	"horquilla": ["ESPACIO", "A"], "girar": ["R", "X"], "pausa": ["ESC", "START"],
 	"inclinar_izquierda": ["Q", "LB"], "inclinar_derecha": ["E", "RB"], "inclinar": ["Q / E", "LB / RB"],
 	"moverse": ["WASD", "PALANCA"], "plantarse": ["INTRO", "Y"], "0": ["1", "X"], "1": ["2", "Y"], "2": ["3", "B"],
 }
-const RECTO := 0.6  ## Radianes que se puede torcer la palanca sin que cuente como diagonal
+const PEDALES := {"acelerar": JOY_AXIS_TRIGGER_RIGHT, "atras": JOY_AXIS_TRIGGER_LEFT}  ## Los gatillos, solo en la carretera
 
 static var activo := false  ## Lo último que se ha tocado es el mando
 
@@ -36,6 +37,13 @@ static func preparar() -> void:
 		m.axis = PALANCA[accion][0]
 		m.axis_value = PALANCA[accion][1]
 		InputMap.action_add_event(accion, m)
+	for accion: String in PEDALES:
+		var g := InputEventJoypadMotion.new()
+		g.device = -1
+		g.axis = PEDALES[accion]
+		g.axis_value = 1.0
+		InputMap.add_action(accion, 0.2)
+		InputMap.action_add_event(accion, g)
 
 
 ## Si con esto se pasa de teclado a mando o al revés.
@@ -71,18 +79,3 @@ static func respuesta(evento: InputEvent) -> int:
 	if evento is InputEventKey and evento.pressed and not evento.echo:
 		return Telefono.numero(evento)
 	return -1
-
-
-## La palanca nunca va recta del todo: la deja en uno de los ocho lados, como las teclas.
-static func a_ocho(v: Vector2) -> Vector2:
-	if v.length() < 0.3:
-		return Vector2.ZERO
-	var recto := snappedf(v.angle(), PI / 2)
-	if absf(angle_difference(v.angle(), recto)) < RECTO:
-		return Vector2.from_angle(recto)
-	return Vector2.from_angle(snappedf(v.angle() - PI / 4, PI / 2) + PI / 4)
-
-
-## "HACIA ARRIBA", "HACIA LA DERECHA".
-static func hacia(lado: String) -> String:
-	return "HACIA " + ("LA " if lado in ["izquierda", "derecha"] else "") + lado.to_upper()

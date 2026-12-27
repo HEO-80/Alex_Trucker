@@ -146,15 +146,15 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - Carretera por piezas en cualquier dirección, con tráfico, adelantamientos y baches.
 - En la calzada hay hoyos, hoyos con agua, que además frenan, y piedras. Despacio no pasa nada. Las grietas son decorado.
 - **Medidor del camión**, detrás de él: GIRO marca cuánto tira la carga hacia un lado y enciende hasta donde llegaría girando a tope a esa velocidad. FRENO se llena al frenar. En rojo, se rompen cajas.
-- El camión se maneja mal a propósito. Responde mejor con dirección, frenos y suspensión.
+- **El camión obedece siempre.** Gira mientras se pulsa y se queda en la dirección en la que se suelta, en cualquier ángulo. Izquierda y derecha son las suyas. Parado no gira; despacio gira cerrado y rápido, más abierto. Tiene marcha atrás.
+- **Es viejo:** tarda en coger velocidad, da un tirón al arrancar, frena largo y se va muy poco a poco a la derecha. Las piezas de la tienda lo quitan.
+- **Campo a través:** se sale y se entra por donde se quiera. Por la hierba va al 60 % y la carga se mueve más. Solo paran los edificios, las vallas, el piquete y los camiones aparcados. No hay dibujos de árboles, casas ni rocas para el campo.
 - Frenazos, baches, golpes y curvas rápidas rompen cajas, sobre todo en los palets sueltos.
 - Se cruzan personas y animales: en el pueblo, niños, abuelas, perros gatos y gallinas; en el campo, vacas, ovejas, jabalíes y alces. En la carretera helada, solo alces.
 - **A personas y animales nunca se les atropella:** se apartan, y el frenazo mueve la carga.
 - Piquetes que cortan la carretera y obligan a buscar otro camino, solo en su pedido de cada vuelta: uno, dos o tres.
-- Un golpe cuesta 50 € y suele romper una caja. De frente y rápido, fuera de tu carril, es accidente grave.
+- Un golpe suma 25 € a la deuda y puede romper cajas. De frente y casi a tope, fuera de tu carril, es accidente grave.
 - Al llegar se abren las puertas y se ve cada palet.
-
-- Al soltar los controles, el camión vuelve solo a su carril.
 
 - El viaje a medias se guarda: al salir y volver siguen el sitio, el tiempo, los daños, el tráfico, la policía y las llamadas.
 
@@ -192,7 +192,8 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 **Hecho.** Hay patrullas en el tráfico. Si una ve a Alex hablando con el móvil en la mano, lo persigue. Colgar antes de la sirena lo evita.
 
-- **Parar:** multa y tiempo perdido. La multa va a la deuda o, si está pagada, al cobro.
+- En recta corre más que el camión, pero gira peor y por la hierba va lenta: atajando campo a través se la despista.
+- **Parar:** multa y tiempo perdido. La multa va a la deuda. Por su cuenta, al cobro.
 - **Escapar:** hay que aguantar unos segundos fuera de su vista. No pasa nada.
 - **Que lo alcancen huyendo:** multa doble y más tiempo.
 - **Embestirla:** 100 € y la carga se mueve.
@@ -214,7 +215,7 @@ Una por vuelta: en la primera, la tubería del almacén. Después se turnan la t
 
 - Avisa antes con ruido o humo. El tiempo del pedido se para. Salir al menú no la quita.
 - Arreglarla da 1 mérito. Soltar el líquido antes de tiempo da además 25 € al cobrar.
-- El mecánico cuesta 150 €. Lo que no se pueda pagar se suma a la deuda. En la carretera llega en su furgoneta y aparca detrás.
+- El mecánico cuesta 150 €, que se suman a la deuda. En la carretera llega en su furgoneta y aparca detrás.
 - Con las herramientas, el líquido tarda 12 s más en salir.
 - Los tubos amarillos corren el doble y los azules, la mitad. Las barreras no se mueven.
 
@@ -266,7 +267,7 @@ Botón RETOS del menú. Cada uno sale cuando ya se ha jugado una vez. Cuentan pa
 
 ## El cobro y la deuda
 
-**Hecho.** Se cobra una vez, al descargar. La rapidez cuenta solo en el viaje. La mitad del cobro va a la deuda, en cada viaje. Las multas que no se pueden pagar la aumentan. La primera vez, el jefe explica cada línea. En el pedido 1 las cajas rotas no se descuentan, porque los flejes se explican en el 2.
+**Hecho.** Se cobra una vez, al descargar. La rapidez cuenta solo en el viaje. La mitad del cobro va a la deuda, en cada viaje. Golpes, multas y mecánico van a la deuda, no al bolsillo. Pase lo que pase, Alex se lleva al menos el 35 % de lo que paga el pedido. La primera vez, el jefe explica cada línea. En el pedido 1 las cajas rotas no se descuentan, porque los flejes se explican en el 2.
 
 | Ejemplo, desde el pedido 2 | Euros |
 |---|---|
@@ -291,12 +292,31 @@ Medido con el bot el 27-12-2026:
 
 Yendo a por el toro, se compra al acabar el pedido 4.
 
+Esa tabla es de antes de cambiar la conducción y el dinero. Falta repetirla.
+
+**Conduciendo mal**, con un bot que reacciona medio segundo tarde y roza a menudo. Compró una pieza tras el pedido 2 y el toro tras el 5:
+
+| Pedido | Paga el viaje | Queda en el bolsillo |
+|---|---|---|
+| 1 | 254 € | 127 € |
+| 2 | 326 € | 163 € |
+| 3 | 395 € | 197 € |
+| 4 | 477 € | 238 € |
+| 5 | 515 € | 282 € |
+| 6 | 494 € | 247 € |
+| 7 | 873 € | 436 € |
+| 8 | 961 € | 480 € |
+| 9 | 1.238 € | 619 € |
+| 10 | 1.234 € | 617 € |
+| 11 | 1.457 € | 728 € |
+| 12 | 1.558 € | 779 € |
+
 ## La tienda
 
 **Dónde está.** En la pausa, a partir del pedido 3, y después de cada cobro. Al empezar ese pedido el jefe la enseña, con una flecha y dos carteles. En la introducción y en los retos sueltos no hay.
 
 - Mientras está abierta se para todo. Al cerrarla se sigue donde se estaba, con cuenta atrás de 3 segundos en la carretera y en los minijuegos.
-- **Al momento** funcionan la máquina de flejes, la retractiladora, las herramientas, el móvil bueno, el manos libres y el contestador. **Al volver al almacén**, dirección, frenos, suspensión y toro. **En el pedido siguiente**, las cajas.
+- **Al momento** funcionan la máquina de flejes, la retractiladora, las herramientas, el móvil bueno, el manos libres y el contestador. **Al volver al almacén**, las piezas del camión y el toro. **En el pedido siguiente**, las cajas.
 - El manos libres comprado con la policía detrás no salva de esa llamada.
 - El almacén solo se compra entre dos pedidos.
 
@@ -314,21 +334,23 @@ Yendo a por el toro, se compra al acabar el pedido 4.
 | Plástico | 450 € | Solo se rompe con golpes fuertes | 16 % |
 | Toro | 600 € | Apila: más palets por pedido | Más palets |
 | Metálica | 800 € | No se rompe, pero pesa | 25 % |
-| Dirección | 250 € | El camión gira un 30 % más rápido y la carga lo aguanta | 5 % |
-| Frenos | 250 € | Frena en una cuarta parte menos de sitio | 5 % |
-| Suspensión | 350 € | Hoyos y curvas rompen menos | 7 % |
+| Dirección, 3 niveles | 90, 220 y 420 € | Deja de irse a la derecha y gira más cerrado | 2 % por nivel |
+| Frenos, 3 niveles | 90, 220 y 420 € | Frena antes | 2 % por nivel |
+| Suspensión, 3 niveles | 90, 220 y 420 € | Hoyos y campo mueven menos la carga | 3 % por nivel |
+| Estabilidad, 3 niveles | 90, 220 y 420 € | Las curvas mueven menos la carga | 2 % por nivel |
+| Refrigeración, 3 niveles | 90, 220 y 420 € | Las neveras aguantan más | 2 % por nivel |
 | Almacén pequeño | 3.000 € | Fin de la parte 1. Pide el pedido 12 hecho y la deuda pagada |  |
 
 **Con y sin la mejora**, medido en el juego:
 
 | Mejora | Dónde se nota | Sin | Con |
 |---|---|---|---|
-| Dirección | Girar 90 grados | 1,02 s | 0,80 s |
-|  | Girar 90 grados en el hielo | 1,23 s | 0,92 s |
-|  | Aparcar en el patio más difícil | 32,3 s | 30,0 s |
-| Frenos | Frenar del todo, a 300 | 125 px | 91 px |
-|  | Frenar en el hielo | 227 px | 162 px |
-| Suspensión | Cajas rotas, vuelta 3, todo precintado | 9 | 5 |
+| Dirección, al 3 | Girar 90 grados por el campo | 1,18 s | 0,88 s |
+|  | Lo que se va solo en 4 segundos | 1,7 grados | 0 |
+| Frenos, al 3 | Frenar del todo desde la velocidad máxima | 148 px | 91 px |
+| Suspensión, al 3 | Lo que le llega a la carga de un hoyo o del campo | 100 % | 40 % |
+| Estabilidad, al 3 | Lo que aguanta la carga en las curvas | 100 % | 150 % |
+| Refrigeración, al 3 | Lo que les llega a las neveras | 100 % | 45 % |
 | Flejes | Cajas rotas, viaje corto, yendo rápido | 2 | 0 |
 | Flejes | Cajas rotas, viaje largo, yendo rápido | 18 | 0 |
 | Flejes | Cajas rotas, viaje largo, con cuidado | 8 | 0 |

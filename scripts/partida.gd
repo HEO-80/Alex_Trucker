@@ -121,24 +121,20 @@ static func contestador() -> bool:
 	return tiene("contestador") and Guardado.leer("contestador_activo")
 
 
-## La multa va a la deuda. Si ya está pagada, se descuenta del cobro.
 static func multa_policia(euros: float) -> void:
 	Guardado.sumar("multas", 1)
 	Guardado.sumar("dinero_multas", euros)
-	if Guardado.leer("deuda") > 0:
-		Guardado.sumar("deuda", euros)
-		_contar_multa(0, euros, 0)
+	multar(euros, "Multa de la policía")
+
+
+## Multas, golpes y mecánico nunca salen del bolsillo: los paga el jefe y Alex se los debe.
+## Por su cuenta ya no hay jefe: se descuentan del próximo cobro.
+static func a_deber(euros: float, motivo: String) -> void:
+	if propio():
+		apuntar(motivo, -euros)
 	else:
-		apuntar("Multa de la policía", -euros)
-		_contar_multa(0, 0, euros)
-
-
-## Paga ahora lo que pueda y lo demás lo debe. No se devuelve al repetir un viaje.
-static func pagar_o_deber(euros: float) -> void:
-	var de_bolsillo := minf(euros, Guardado.leer("dinero"))
-	Guardado.sumar("dinero", -de_bolsillo)
-	Guardado.sumar("deuda", euros - de_bolsillo)
-	Guardado.guardar()
+		Guardado.sumar("deuda", euros)
+		Guardado.guardar()
 
 
 static func _contar_multa(bolsillo: float, deuda: float, cobro: float) -> void:
@@ -152,7 +148,12 @@ static func devolver_multas() -> void:
 	Guardado.sumar("dinero", m[0])
 	Guardado.sumar("deuda", -m[1])
 	if m[2] > 0:
-		apuntar("Multa de la policía", m[2])
+		var queda: float = m[2]
+		for a: Array in Guardado.leer("apuntes"):
+			if a[0] in ["Golpes con el camión", "Multa de la policía"]:
+				var quita := minf(queda, -a[1])
+				a[1] += quita
+				queda -= quita
 		Guardado.escribir("apuntes", Guardado.leer("apuntes").filter(func(a: Array) -> bool: return a[1] != 0), false)
 	Guardado.escribir("viaje_multas", [0.0, 0.0, 0.0])
 
@@ -180,6 +181,16 @@ static func cara_animo() -> String:
 
 static func tiene(producto: String) -> bool:
 	return producto in Guardado.leer("compras")
+
+
+## El nivel de una pieza del camión, de 0 a 3. Está en "compras" una vez por nivel.
+static func pieza(id: String) -> int:
+	return mini(Guardado.leer("compras").count(id), Ajustes.NIVELES_PIEZA)
+
+
+## El camión nuevo, o el viejo con todas las piezas al máximo.
+static func camion_fino() -> bool:
+	return propio() or Ajustes.PIEZAS.all(func(id: String) -> bool: return pieza(id) == Ajustes.NIVELES_PIEZA)
 
 
 ## Si Alex ya trabaja por su cuenta, con su almacén y su camión.
@@ -211,11 +222,11 @@ static func paga_nivel() -> float:
 
 ## Lo que tira la carga en una curva sin moverse. El medidor y el daño usan lo mismo.
 static func giro_suave() -> float:
-	return Ajustes.GIRO_SUAVE * (Ajustes.DIRECCION_GIRO if tiene("direccion") else 1.0) * (Ajustes.SUSPENSION_CURVA if tiene("suspension") else 1.0)
+	return Ajustes.GIRO_SUAVE / Ajustes.DIRECCION_RADIO[pieza("direccion")] * Ajustes.ESTABILIDAD_CURVA[pieza("estabilidad")]
 
 
 static func frenada_suave() -> float:
-	return Ajustes.FRENADA_SUAVE * (Ajustes.FRENOS_AGUANTA if tiene("frenos") else 1.0)
+	return Ajustes.FRENADA_SUAVE * Ajustes.FRENOS_AGUANTA[pieza("frenos")]
 
 
 ## Por cuánto se multiplica lo que se paga en esta vuelta.
@@ -228,7 +239,7 @@ static func paga_mejoras() -> float:
 	var suma := 0.0
 	for id: String in Ajustes.MEJORAS:
 		if tiene(id) and (not Pedido.CAJAS.has(id) or Guardado.leer("caja") == id):
-			suma += Ajustes.MEJORAS[id]
+			suma += Ajustes.MEJORAS[id] * (pieza(id) if id in Ajustes.PIEZAS else 1)
 	return suma
 
 
@@ -347,9 +358,15 @@ static func _repartir(lineas: Array) -> Dictionary:
 	var total := 0.0
 	for l: Array in lineas:
 		total += l[1]
-	total = maxf(0.0, total)
+	# Por mal que haya ido, Alex se lleva una parte de lo que paga el pedido
+	var bruto: float = lineas.reduce(func(s: float, l: Array) -> float: return s + maxf(0.0, l[1]), 0.0)
+	var minimo := ceilf(bruto * Ajustes.MINIMO_BOLSILLO)
+	if total < minimo:
+		lineas.append(["Mínimo que cobras siempre", minimo - total, "", true])
+		total = minimo
 	var debia: float = Guardado.leer("deuda")
-	var a_deuda := minf(roundf(total * Ajustes.PARTE_DEUDA), debia)
+	var mitad := roundf(total * Ajustes.PARTE_DEUDA)
+	var a_deuda := minf(minf(mitad, debia), total - minimo)
 	var antes: float = Guardado.leer("dinero")
 	Guardado.sumar("dinero_ganado", total)
 	Guardado.sumar("dinero", total - a_deuda)
@@ -358,7 +375,7 @@ static func _repartir(lineas: Array) -> Dictionary:
 	lineas.append(["Total del viaje", total, "Esto es lo que has ganado.", false])
 	if debia > 0:
 		var parte := "la mitad" if Ajustes.PARTE_DEUDA == 0.5 else "%d %%" % roundi(Ajustes.PARTE_DEUDA * 100)
-		lineas.append(["Pago de la deuda (%s)" % parte, -a_deuda, "De cada viaje, una parte es para lo que me debes.", true])
+		lineas.append(["Pago de la deuda" + (" (%s)" % parte if a_deuda == mitad or a_deuda == debia else ": lo que se puede"), -a_deuda, "De cada viaje, una parte es para lo que me debes.", true])
 	lineas.append(["Para ti", total - a_deuda, "Y esto, para ti. Te lo has ganado.", false])
 	if debia > 0:
 		lineas.append(["Deuda pendiente", debia - a_deuda, "Lo que te queda por pagarme. ¡A trabajar!", false])
@@ -505,9 +522,7 @@ static func game_over(rotas: int) -> void:
 	anotar(0, rotas)
 
 
-## Lo que cuesta un golpe. Si no hay dinero, sube la deuda.
-static func multar(euros: float) -> void:
-	var de_bolsillo := minf(euros, Guardado.leer("dinero"))
-	Guardado.sumar("dinero", -de_bolsillo)
-	Guardado.sumar("deuda", euros - de_bolsillo)
-	_contar_multa(de_bolsillo, euros - de_bolsillo, 0)
+## Un golpe o una multa del viaje. Si se repite, se devuelve.
+static func multar(euros: float, motivo := "Golpes con el camión") -> void:
+	a_deber(euros, motivo)
+	_contar_multa(0, 0 if propio() else euros, euros if propio() else 0)

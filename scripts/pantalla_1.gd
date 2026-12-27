@@ -58,6 +58,7 @@ var muelle: Array[int] = []  ## En un muelle lleno, lo que toca en cada puerta. 
 var _cajas_camion: Array[Cuadricula] = []  # una por puerta
 var _caja: Cuadricula  # la de nuestro camión
 var _en_puerta: Array[Vector3i] = []  # de cada palet al empezar: puerta (o -1), columna y fila
+var _listos: Array[int] = []  # los camiones del muelle ya terminados
 var _txt_puertas := {}  # puerta -> su rótulo
 var en_sala := false  ## Alex está en su almacén y no en el muelle
 
@@ -252,10 +253,25 @@ func _actualizar_marcadores() -> void:
 	_rotular_puertas()
 
 
+func falta_vaciar() -> bool:
+	return range(muelle.size()).any(func(i: int) -> bool: return muelle[i] < 0 and falta_en(i) > 0)
+
+
+## Vuelve a haber para cinco palets. Si quedaban más, no se quitan.
+func _reponer_flejes() -> void:
+	flejes = maxi(flejes, Partida.material("flejes"))
+	if _txt_flejes:
+		_contar(_txt_flejes, flejes)
+
+
 func _rotular_puertas() -> void:
 	for i: int in _txt_puertas:
 		var t: Label = _txt_puertas[i]
 		var n := falta_en(i)
+		if n == 0 and not _listos.has(i):
+			_listos.append(i)
+			if puerta_que_conviene() >= 0 or falta_vaciar():
+				_reponer_flejes()  # empieza el camión siguiente
 		t.text = "LISTO" if n == 0 else ("SACA %d" % n if muelle[i] < 0 else "METE %d" % n)
 		t.add_theme_color_override("font_color", Ui.VERDE if n == 0 else Ui.AMARILLO)
 
