@@ -7,8 +7,8 @@
 script = ExtResource("1")
 id = &"manos_libres"
 nombre = "Manos libres"
-descripcion = "Hablas sin perder el control y sin que te multen."
-precio = 900
+descripcion = "Hablas sin multas y sin perder el control."
+precio = 450
 foto = ExtResource("2")
 disponible = true
 de_serie = false

@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"toro"
 nombre = "Toro"
-descripcion = "Levanta los palets y los apila: caben más y cobras más."
-precio = 1100
+descripcion = "Apila los palets: caben más y cobras más."
+precio = 600
 foto = ExtResource("2")
 disponible = true

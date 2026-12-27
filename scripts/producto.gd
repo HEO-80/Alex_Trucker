@@ -37,6 +37,12 @@ static func es_de_alex(p_id: String) -> bool:
 	return _todos.any(func(p: Producto) -> bool: return p.id == p_id and p.de_alex)
 
 
+## La frase de la ficha, con lo que se cobra de más por tenerlo.
+func explica() -> String:
+	var mas: float = Ajustes.MEJORAS.get(String(id), 0.0)
+	return descripcion + (" Cobras un %d%% más." % roundi(mas * 100) if mas > 0 else "")
+
+
 ## El precio con la oferta que haya.
 func cuesta() -> float:
 	var oferta := Llamadas.oferta()

@@ -87,7 +87,7 @@ func _pintar() -> void:
 		var precio := "" if p.comprado() or not p.disponible else Ui.euros(p.cuesta())
 		if precio != "" and p.cuesta() < p.precio:
 			precio += "\nantes %s" % Ui.miles(p.precio)
-		fichas[i].poner(p.foto, p.nombre, precio, p.descripcion, pie, color, not p.disponible)
+		fichas[i].poner(p.foto, p.nombre, precio, p.explica(), pie, color, not p.disponible)
 
 
 ## Una flecha que bota sobre el producto que conviene ahora.
@@ -116,11 +116,11 @@ func _elegir(p: Producto) -> void:
 		return
 	var motivo := p.motivo()
 	if motivo != "":
-		abrir(Ui.avisar(interfaz, p.nombre.to_upper(), p.descripcion + "\n" + motivo + "."))
+		abrir(Ui.avisar(interfaz, p.nombre.to_upper(), p.explica() + "\n" + motivo + "."))
 	elif p.pide_sin_deuda:
 		abrir(Ui.confirmar(interfaz, "DEJAR AL JEFE", _aviso_despedida(p), _comprar.bind(p)))
 	else:
-		abrir(Ui.confirmar(interfaz, p.nombre.to_upper(), p.descripcion + "\n¿Comprar por %s?" % Ui.euros(p.cuesta()), _comprar.bind(p)))
+		abrir(Ui.confirmar(interfaz, p.nombre.to_upper(), p.explica() + "\n¿Comprar por %s?" % Ui.euros(p.cuesta()), _comprar.bind(p)))
 
 
 ## Lo que se pierde y lo que se conserva, antes de decir que sí.

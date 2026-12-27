@@ -43,6 +43,11 @@ static func gastar(euros: float, motivo: String) -> void:
 
 ## Se suma o se resta en el próximo cobro, con su motivo.
 static func apuntar(motivo: String, euros: float) -> void:
+	for a: Array in Guardado.leer("apuntes"):
+		if a[0] == motivo:
+			a[1] += euros
+			Guardado.guardar()
+			return
 	Guardado.leer("apuntes").append([motivo, euros])
 	Guardado.guardar()
 
@@ -126,6 +131,15 @@ static func paga_nivel() -> float:
 	return Ajustes.MERITOS_PAGA[nivel()]
 
 
+## Lo que pagan de más por lo que ha comprado Alex.
+static func paga_mejoras() -> float:
+	var suma := 0.0
+	for id: String in Ajustes.MEJORAS:
+		if tiene(id) and (not Pedido.CAJAS.has(id) or Guardado.leer("caja") == id):
+			suma += Ajustes.MEJORAS[id]
+	return suma
+
+
 static func tanto_por_ciento() -> int:
 	return roundi((paga_nivel() - 1.0) * 100)
 
@@ -203,13 +217,14 @@ static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) ->
 	var segundos := int(sobra)
 	var pago := roundf(palets * euros_palet(int(Guardado.leer("pedido"))))
 	var extra := roundf(pago * (paga_nivel() - 1.0))
+	var mejoras := roundf(pago * paga_mejoras())
 	var rapidez := segundos * Ajustes.EUROS_SEGUNDO
 	var descuento := roundf(rotas * Ajustes.EUROS_CAJA_ROTA * parte_rotas)
 	var apuntes: Array = Guardado.leer("apuntes")
 	var suelto := 0.0
 	for a: Array in apuntes:
 		suelto += a[1]
-	var total := maxf(0.0, pago + extra + rapidez - descuento + suelto)
+	var total := maxf(0.0, pago + extra + mejoras + rapidez - descuento + suelto)
 	var debia: float = Guardado.leer("deuda")
 	var a_deuda := minf(roundf(total * Ajustes.PARTE_DEUDA), debia)
 	var antes: float = Guardado.leer("dinero")
@@ -227,6 +242,8 @@ static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) ->
 	for a: Array in apuntes:
 		lineas.insert(lineas.size() - 1, [a[0], a[1], "", true])
 	Guardado.escribir("apuntes", [], false)
+	if mejoras > 0.0:
+		lineas.insert(2, ["Tus compras (+%d %%)" % roundi(paga_mejoras() * 100), mejoras, "Con mejor material, el cliente paga más.", true])
 	if extra == 0.0:
 		lineas.remove_at(1)
 	if debia > 0:

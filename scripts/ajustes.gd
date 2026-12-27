@@ -28,9 +28,17 @@ const DEUDA_INICIAL := 5000
 
 # --- Dinero (los precios de la tienda están en datos/productos/) ---
 ## Se cobra una vez por pedido, al entregarlo
-const EUROS_PALET := 50.0  ## Por cada palet entregado, en el primer pedido
+const EUROS_PALET := 42.0  ## Por cada palet entregado, en el primer pedido
 const EUROS_PALET_PASO := 3.0  ## Lo que sube en cada pedido
 const EUROS_PALET_MAX := 120.0
+## Lo que suma cada compra a lo que se paga por los palets, en todos los pedidos. De las
+## cajas cuenta solo la que se usa
+const MEJORAS := {
+	"carton_reforzado": 0.08, "plastico": 0.16, "metalica": 0.25,
+	"maquina_flejes": 0.08, "herramientas": 0.05, "retractiladora": 0.08,
+	"movil_bueno": 0.04, "contestador": 0.04, "manos_libres": 0.06,
+}
+const EUROS_ARREGLO := 30.0  ## Por cada bache o hueco arreglado con las herramientas
 const EUROS_SEGUNDO := 2.0  ## Por cada segundo que sobra en el viaje
 const EUROS_CAJA_ROTA := 20.0  ## Lo que se descuenta por cada una
 const MULTA_CHOQUE := 50.0  ## Euros por cada golpe a un coche. Si no llega, va a la deuda

@@ -633,6 +633,7 @@ func _arreglar(sitio: Vector2) -> void:
 		if p.zona == PARTIDA and p.position.distance_to(sitio) < 8:
 			p.position = Vector2(-500, -500)
 	Guardado.leer("arreglados").append([sitio.x, sitio.y])
+	Partida.apuntar("Has arreglado el suelo", Ajustes.EUROS_ARREGLO)
 	_guardar_placas()
 	Sonido.sonar("palet_colocado")
 
