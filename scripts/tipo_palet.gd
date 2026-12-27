@@ -17,6 +17,15 @@ extends Resource
 @export var ancho_caja := 40.0  ## Px en pantalla
 @export var aplasta_cajas := false  ## Si se pone encima de cajas, las rompe
 @export var nada_encima := false  ## Si se le pone algo encima, se cae todo
+@export var viene_precintado := false  ## Ya trae los flejes puestos
+## Dibujo de toda la carga junta. Sin él, se montan las cajas una a una
+@export var textura_suelta: Texture2D
+@export var ancho_suelta := 0.0  ## Px en pantalla
+@export var textura_precintada: Texture2D
+@export var ancho_precintada := 0.0
+@export_group("Placa")
+@export var placa := false  ## No es un palet: tapa baches y huecos
+@export var aguanta_toro := false
 @export_group("Manejo")
 @export var inestabilidad := 1.0
 @export var velocidad := 1.0  ## Multiplica la del vehículo
@@ -24,3 +33,27 @@ extends Resource
 
 func vacio() -> bool:
 	return alturas == 0
+
+
+func cajas() -> int:
+	return cajas_por_capa * alturas
+
+
+## El mismo palet con otras cajas. La carga pesada no lleva cajas y se queda como está.
+func con_caja(otra: TipoCaja) -> TipoPalet:
+	if caja == null or caja.cubo == null or caja == otra:
+		return self
+	var p: TipoPalet = duplicate()
+	p.caja = otra
+	if textura_suelta:
+		p.textura_suelta = otra.monton
+		p.ancho_suelta = otra.ancho_monton
+	var torre := cajas_por_capa == 1
+	p.textura_precintada = otra.torre if torre else otra.cubo
+	p.ancho_precintada = otra.ancho_torre if torre else otra.ancho_cubo
+	return p
+
+
+## Si sus cajas se pueden romper por el camino.
+func se_rompe() -> bool:
+	return caja != null and caja.textura_rota != null

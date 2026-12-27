@@ -12,6 +12,9 @@ var velocidad := 150.0
 var vel := 0.0
 var espera := 0.0  ## Segundos parado después de un golpe
 
+var atasco := 0.0  ## Segundos que puede recular después de un golpe, para dejar sitio
+var ida := true  ## Va en el sentido del camión
+
 var _tipo := ""
 var _dibujo := Sprite2D.new()
 
@@ -49,6 +52,10 @@ func avanzar(paso_libre: bool, delta: float) -> bool:
 	var objetivo := velocidad if paso_libre and espera <= 0 else 0.0
 	vel = move_toward(vel, objetivo, (ACELERACION if objetivo > vel else FRENADA) * delta)
 	recorrido += vel * delta
+	if atasco > 0 and espera <= 0:
+		atasco -= delta
+		if not paso_libre:
+			recorrido = maxf(recorrido - 70 * delta, 0)
 	position = linea.sample_baked(recorrido)
 	_dibujar()
 	return recorrido < linea.get_baked_length() - 20

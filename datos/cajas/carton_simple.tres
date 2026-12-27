@@ -1,16 +1,31 @@
-[gd_resource type="Resource" script_class="TipoCaja" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="TipoCaja" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/tipo_caja.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/caja.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/caja_rota.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tienda_carton.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/caja_suelta.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/caja_rota.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cajas_desordenadas.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cajas_enflejadas.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/torre_enflejada.png" id="7"]
 
 [resource]
 script = ExtResource("1")
-id = &"carton_simple"
-nombre = "Cartón simple"
-medida = Vector2i(6, 4)
+id = &"carton"
+nombre = "Cartón"
+resumen = "Aguanta poco."
 peso = 10.0
 aguante = 30.0
-textura = ExtResource("2")
-textura_rota = ExtResource("3")
-altura_frontal = 0.77
+fragilidad = 1.0
+sacudida_minima = 0.0
+rotas_al_caer = 1.0
+velocidad_traspaleta = 1.0
+altura_frontal = 0.52
+ancho_monton = 82.0
+ancho_cubo = 76.0
+ancho_torre = 66.0
+foto = ExtResource("2")
+textura = ExtResource("3")
+textura_rota = ExtResource("4")
+monton = ExtResource("5")
+cubo = ExtResource("6")
+torre = ExtResource("7")

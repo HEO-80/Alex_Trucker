@@ -7,7 +7,10 @@
 script = ExtResource("1")
 id = &"muelle"
 nombre = "Muelle"
+descripcion = "Dos puertas más, para cargar varios camiones."
 precio = 50000
 foto = ExtResource("2")
 disponible = false
 de_serie = false
+pagina = 1
+parte = -1

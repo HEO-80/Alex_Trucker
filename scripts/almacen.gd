@@ -35,6 +35,9 @@ var _inclinar_tactil := 0.0
 
 var _mundo: Node2D
 var _casilla: Polygon2D
+var _agujeros := {}  # sitio -> su dibujo
+var _camara := Camera2D.new()
+var _ras := Node2D.new()  ## Lo que se pisa: las placas
 var _medidor: Medidor
 var _interfaz: Control
 var _panel: Control
@@ -68,6 +71,11 @@ func _montar() -> void:
 
 func palets_cargados() -> int:
 	return palets.filter(func(p: Palet): return p.casilla.x >= 0).size()
+
+
+## Si es el muelle de Alex, y no el del jefe ni el de un cliente.
+func en_casa() -> bool:
+	return false
 
 
 func puntos() -> int:
@@ -113,6 +121,10 @@ func _marcar_casilla() -> void:
 	pass
 
 
+func _poner_rampa() -> void:
+	pass
+
+
 func _ganar() -> void:
 	pass
 
@@ -120,6 +132,30 @@ func _ganar() -> void:
 ## Lo que toca hacer: [texto, sitio que señala la flecha].
 func _que_toca() -> Array:
 	return ["", Vector2.ZERO]
+
+
+## Lo que ocupa cada tick además de mover la máquina.
+func _trabajar(_delta: float) -> void:
+	pass
+
+
+## Si Alex está con las manos ocupadas y no se mueve.
+func _quieto() -> bool:
+	return false
+
+
+## El reloj se para mientras hay una explicación abierta.
+func _tiempo_parado() -> bool:
+	return false
+
+
+## El botón de la horquilla, que en los flejes se mantiene pulsado.
+func _pulsar_accion() -> void:
+	traspaleta.usar_horquilla()
+
+
+func _soltar_accion() -> void:
+	pass
 
 
 ## Título y objetivo de la prueba, para la pantalla de controles.
@@ -142,19 +178,21 @@ func _montar_almacen() -> void:
 	fondo.uv = uv
 	add_child(fondo)
 
-	_texto_suelo("MUELLE 3", Vector2(320, 296))
+	_texto_suelo("TU MUELLE" if en_casa() else "MUELLE 3", Vector2(320, 110))
 	_texto_suelo("ZONA DE CARGA", Vector2(972, 296))
 	_pintar_suelo()
 
-	var tex_camion: Texture2D = load("res://assets/sprites/camion.png")
+	var tex_camion: Texture2D = load("res://assets/sprites/%s.png" % ("camion_nuevo" if Partida.propio() else "camion"))
 	var camion := _sprite(tex_camion, Vector2(458, -47))
 	camion.centered = false
 	add_child(camion)
+	_poner_rampa()
 	for i in baches:
-		add_child(_sprite(load("res://assets/sprites/bache.png"), i))
+		_poner_agujero("bache", i)
 	for i in huecos:
-		add_child(_sprite(load("res://assets/sprites/hueco.png"), i))
+		_poner_agujero("hueco", i)
 
+	add_child(_ras)
 	_casilla = Polygon2D.new()
 	add_child(_casilla)
 
@@ -172,11 +210,7 @@ func _montar_almacen() -> void:
 	add_child(techo)
 
 	for o in objetos:
-		var huella: Vector2 = o[2]
-		var s := _sprite(load("res://assets/sprites/%s.png" % o[0]), o[1])
-		s.offset.y = -s.texture.get_height() / 2.0 + huella.y  # apoyado en el suelo
-		_mundo.add_child(s)
-		_solidos.append(Rect2(o[1] - huella / 2, huella))
+		_poner_objeto(o[0], o[1], o[2])
 
 	for i in tipos.size():
 		_poner_palet(tipos[i], sitios[i])
@@ -195,9 +229,22 @@ func _montar_almacen() -> void:
 	_flecha.z_index = 20
 	add_child(_flecha)
 
-	var camara := Camera2D.new()
-	camara.position = Vector2(640, 360)
-	add_child(camara)
+	_camara.position = Vector2(640, 360)
+	add_child(_camara)
+
+
+func _poner_agujero(imagen: String, sitio: Vector2) -> void:
+	var s := _sprite(load("res://assets/sprites/%s.png" % imagen), sitio)
+	add_child(s)
+	_agujeros[sitio] = s
+
+
+func _poner_objeto(imagen: String, pos: Vector2, huella: Vector2) -> Sprite2D:
+	var s := _sprite(load("res://assets/sprites/%s.png" % imagen), pos)
+	s.offset.y = -s.texture.get_height() / 2.0 + huella.y  # apoyado en el suelo
+	_mundo.add_child(s)
+	_solidos.append(Rect2(pos - huella / 2, huella))
+	return s
 
 
 func _sprite(tex: Texture2D, pos: Vector2) -> Sprite2D:
@@ -220,8 +267,8 @@ func _texto_suelo(contenido: String, centro: Vector2) -> void:
 	add_child(t)
 
 
-func _poner_palet(tipo: TipoPalet, pos: Vector2) -> void:
-	var p := Palet.crear(tipo, pos)
+func _poner_palet(tipo: TipoPalet, pos: Vector2, precintado := false, rotas := 0) -> void:
+	var p := Palet.crear(tipo, pos, precintado, rotas)
 	palets.append(p)
 	_mundo.add_child(p)
 
@@ -245,16 +292,21 @@ func cabe(r: Rect2, ignorar: Array[Palet]) -> bool:
 
 func factor_suelo(p: Vector2) -> float:
 	for h in huecos:
-		if _pisa(p, h):
+		if _pisa(p, h) and not _tapado(h):
 			return Ajustes.VELOCIDAD_HUECO
 	return 1.0
 
 
 func bache_en(p: Vector2) -> int:
 	for i in baches.size():
-		if _pisa(p, baches[i]):
+		if _pisa(p, baches[i]) and not _tapado(baches[i]):
 			return i
 	return -1
+
+
+## Si una placa tapa ese bache o ese hueco.
+func _tapado(_centro: Vector2) -> bool:
+	return false
 
 
 func _pisa(p: Vector2, centro: Vector2) -> bool:
@@ -284,14 +336,18 @@ func _physics_process(delta: float) -> void:
 		_cruz[lado].pintar(false)
 		if _cruz[lado].pulsado:
 			entrada += Vector2.from_angle(Ayuda.GIROS[lado])
+	_trabajar(delta)
+	if _quieto():
+		entrada = Vector2.ZERO
 	var inclinar := Input.get_axis("inclinar_izquierda", "inclinar_derecha") + _inclinar_tactil
 	traspaleta.mover(entrada.limit_length(), clampf(inclinar, -1, 1), delta)
 	_marcar_casilla()
-	if traspaleta.palet:
+	if traspaleta.palet and not traspaleta.palet.tipo.placa:
 		_medidor.mostrar(traspaleta.equilibrio, Vector2(traspaleta.palet.position.x, maxf(traspaleta.parte_mas_alta() - 22, 110)))
 	else:
 		_medidor.visible = false
-	tiempo = maxf(tiempo - delta, 0)
+	if not _tiempo_parado():
+		tiempo = maxf(tiempo - delta, 0)
 	_actualizar_marcadores()
 	_guiar()
 	if tiempo <= 0:
@@ -320,19 +376,23 @@ func _con_horquilla(para: String) -> String:
 
 func _al_caer_carga(p: Palet, rotas: int) -> void:
 	cajas_rotas += rotas
-	Sonido.sonar("cajas_rotas")
+	Sonido.sonar("cajas_rotas" if rotas > 1 else "palet_suelto")
 	palets.erase(p)
-	_reponer.call_deferred(p.tipo, p.origen)
+	# Uno precintado se levanta otra vez con lo que se le haya roto; uno suelto es otro nuevo
+	if p.precintado:
+		_reponer.call_deferred(p.tipo, p.origen, true, p.rotas)
+	else:
+		_reponer.call_deferred(p.tipo, p.origen, false, 0)
 
 
 ## Sale otro palet igual en su sitio o en uno de reserva, cuando esté despejado.
-func _reponer(tipo: TipoPalet, pos: Vector2) -> void:
+func _reponer(tipo: TipoPalet, pos: Vector2, precintado: bool, rotas: int) -> void:
 	await get_tree().create_timer(1.0).timeout
 	while true:
 		for sitio in sitios_para_reponer(pos):
 			var zona := Rect2(sitio - Palet.HUELLA / 2, Palet.HUELLA).grow(6)
 			if cabe(zona, []) and not traspaleta.pisa(zona):
-				_poner_palet(tipo, sitio)
+				_poner_palet(tipo, sitio, precintado, rotas)
 				return
 		await get_tree().create_timer(0.3).timeout
 
@@ -341,13 +401,9 @@ func sitios_para_reponer(origen: Vector2) -> Array[Vector2]:
 	return [origen]
 
 
-func _ensenar_cobro(titulo: String, c: Dictionary, botones: Array) -> void:
-	_panel = Ui.cobro(_interfaz, titulo, c, botones)
-	_c_dinero.contar(c.dinero_antes, c.dinero, Ui.euros)
-
-
 func _perder() -> void:
 	estado = Estado.FIN
+	Partida.tarde()
 	Partida.anotar(0, cajas_rotas)
 	_fin_de_partida()
 	_panel = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], [["REINTENTAR", _repetir], ["MENÚ", _ir_al_menu]])
@@ -366,9 +422,13 @@ func _pausar() -> void:
 	if estado == Estado.JUGANDO:
 		estado = Estado.PAUSA
 		_soltar_dedos()
-		_panel = Ui.cuadro(_interfaz, "PAUSA", [], [["CONTINUAR", _continuar], ["CONTROLES", _ver_controles], ["MENÚ", _ir_al_menu]])
+		_panel = Ui.cuadro(_interfaz, "PAUSA", [], _botones_pausa())
 	elif estado == Estado.PAUSA:
 		_continuar()
+
+
+func _botones_pausa() -> Array:
+	return [["CONTINUAR", _continuar], ["CONTROLES", _ver_controles], ["MENÚ", _ir_al_menu]]
 
 
 func _ver_controles(texto_boton := "CONTINUAR") -> void:
@@ -402,10 +462,12 @@ func _notification(que: int) -> void:
 func _input(evento: InputEvent) -> void:
 	if evento.is_action_pressed("pausa"):
 		_pausar()
+	if evento.is_action_released("horquilla"):
+		_soltar_accion()
 	if estado != Estado.JUGANDO:
 		return
 	if evento.is_action_pressed("horquilla"):
-		traspaleta.usar_horquilla()
+		_pulsar_accion()
 	elif evento is InputEventScreenTouch:
 		if evento.pressed:
 			_poner_dedo(evento.index, evento.position)
@@ -429,7 +491,7 @@ func _poner_dedo(dedo: int, pos: Vector2) -> void:
 	if _btn_horquilla.get_global_rect().has_point(pos):
 		_toques[dedo] = "horquilla"
 		_btn_horquilla.modulate = BotonTactil.tono(true)
-		traspaleta.usar_horquilla()
+		_pulsar_accion()
 	elif _btn_inclinar.get_global_rect().has_point(pos):
 		_toques[dedo] = "inclinar"
 		_btn_inclinar.modulate = BotonTactil.tono(true)
@@ -448,6 +510,7 @@ func _quitar_dedo(dedo: int) -> void:
 			_btn_inclinar.modulate = BotonTactil.tono(false)
 		"horquilla":
 			_btn_horquilla.modulate = BotonTactil.tono(false)
+			_soltar_accion()
 	_toques.erase(dedo)
 
 
@@ -476,6 +539,7 @@ func _montar_interfaz() -> void:
 	_c_tiempo = _contador("icono_tiempo", 176, 0.0, Vector2(4, 4))
 	_c_puntos = _contador("estrella", 176, 0.0, Vector2(4, 66))
 	_c_dinero = _contador("icono_moneda", 200, 0.0, Vector2(4, 128))
+	_contador("icono_trofeo", 150, 0.0, Vector2(4, 190)).poner(str(int(Guardado.leer("meritos"))))
 	_c_palets = _contador("tienda_carton", 170, 0.5, Vector2(-160, 4))
 	_c_rotas = _contador("icono_caja_rota", 140, 0.5, Vector2(0, 4))
 	_c_caidas = _contador("palet_roto", 160, 0.5, Vector2(155, 4))
@@ -492,6 +556,8 @@ func _montar_interfaz() -> void:
 	var icono := TextureRect.new()
 	icono.texture = load("res://assets/sprites/icono_horquilla.png")
 	_centrar_icono(_btn_horquilla, icono, Rect2(56, 8, 68, 68))
+	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_btn_horquilla.set_meta("icono", icono)
 	for i in 2:
 		var caja := TextureRect.new()
 		caja.texture = load("res://assets/sprites/caja.png")

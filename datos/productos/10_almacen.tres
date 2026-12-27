@@ -1,13 +1,17 @@
 [gd_resource type="Resource" script_class="Producto" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/producto.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tienda_almacen.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tienda_almacen_pequeno.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"almacen"
-nombre = "Almacén"
-precio = 30000
+nombre = "Almacén pequeño"
+descripcion = "Deja al jefe y trabaja por tu cuenta."
+precio = 3000
 foto = ExtResource("2")
-disponible = false
+disponible = true
 de_serie = false
+pagina = 1
+parte = 1
+pide_sin_deuda = true

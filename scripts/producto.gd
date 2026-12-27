@@ -9,18 +9,54 @@ extends Resource
 @export var foto: Texture2D
 ## Solo si ya hace algo en el juego. Si no, sale con candado y "Próximamente".
 @export var disponible := false
+@export var consumible := false  ## Se gasta y se puede comprar más veces
+@export_range(0, 1) var pagina := 0  ## 0: trabajar mejor. 1: crecer
+## En qué parte del juego se vende. RETIRADO: no sale en la tienda
+@export_enum("Retirado:-1", "Siempre:0", "Empleado:1", "Por tu cuenta:2") var parte := 0
+@export var pide_sin_deuda := false  ## El almacén: con él se deja al jefe
 @export var de_serie := false  ## Alex lo tiene desde el principio
 
 
+const CARPETA := "res://datos/productos/"
+
+static var _todos: Array[Producto] = []
+
+
+## Los que se enseñan ahora, según trabaje para el jefe o por su cuenta.
+static func en_venta() -> Array[Producto]:
+	if _todos.is_empty():
+		for archivo in ResourceLoader.list_directory(CARPETA):
+			_todos.append(load(CARPETA + archivo))
+	var ahora := 2 if Partida.propio() else 1
+	return _todos.filter(func(p: Producto) -> bool: return p.parte == 0 or p.parte == ahora)
+
+
 func comprado() -> bool:
-	return de_serie or String(id) in Guardado.leer("compras")
+	return de_serie or (not consumible and String(id) in Guardado.leer("compras"))
+
+
+## Por qué no se puede comprar ahora. Vacío si se puede.
+func motivo() -> String:
+	if not disponible:
+		return "Próximamente"
+	if pide_sin_deuda and Guardado.leer("deuda") > 0:
+		return "Paga antes la deuda"
+	if pide_sin_deuda and Guardado.leer("fase") != "carga":
+		return "Termina antes el pedido"
+	var falta: float = precio - Guardado.leer("dinero")
+	return "Te faltan " + Ui.euros(falta) if falta > 0 else ""
 
 
 ## Devuelve false si no se puede o no llega el dinero.
 func comprar() -> bool:
-	if not disponible or comprado() or Guardado.leer("dinero") < precio:
+	if comprado() or motivo() != "":
 		return false
 	Guardado.sumar("dinero", -precio)
-	Guardado.leer("compras").append(String(id))
+	if pide_sin_deuda:
+		Partida.montar_almacen("pequeno")
+	elif id == &"fleje":
+		Guardado.sumar("flejes", Ajustes.PALETS_ROLLO)
+	else:
+		Guardado.leer("compras").append(String(id))
 	Guardado.guardar()
 	return true

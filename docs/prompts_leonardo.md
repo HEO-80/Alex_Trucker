@@ -190,6 +190,31 @@ BOTTOM ROW: 5) sheep; 6) black and white cow; 7) wild boar; 8) angry old lady ju
 No blood, no injuries, no text, no shadows on the background, solid flat bright green background.
 ```
 
+### 34_gato_alce.png (horizontal, 16:9). Falta
+
+Para los que se cruzan en la carretera. Al llegar, se prepara con `herramientas/preparar_imagenes.py` y salen solos en el juego.
+
+```
+Game sprite sheet, detailed 16-bit pixel art, dark outlines, soft cel shading, same art style as the reference image, high top-down three-quarter camera angle, funny cartoon expressions. Exactly 2 separate animals side by side, one centered in each half, both in side view walking to the RIGHT, wide empty space between them: 1) grey tabby cat running; 2) big brown moose with large antlers.
+No blood, no injuries, no text, no shadows on the background, solid flat pure magenta background (#FF00FF).
+```
+
+### 39_oficina_jefe.png (horizontal, 16:9). Falta
+
+Fondo de la despedida del jefe. Sin personajes: el juego pone encima al jefe, a Alex y el camión.
+
+```
+Detailed 16-bit pixel art game background, same art style as the reference image. Interior of a trucking company boss office, front view, wooden desk with papers on the left side, filing cabinet, wall clock, and one very large window on the center and right showing an empty loading yard at sunset. Clear empty floor in front, no people, no trucks, no text.
+```
+
+### 28_almacen_mediano.png (horizontal, 16:9). Falta
+
+La sala mediana, para más adelante. Con el pequeño y el grande de referencia de estilo.
+
+```
+Detailed 16-bit pixel art game background, same room, colors and camera angle as the reference image, medium size warehouse storage room, white walls with one blue and one yellow stripe, one doorway on the left wall and one on the right wall, empty concrete floor with exactly 12 separate yellow painted rectangles in 3 rows of 4, all the same size. No loading doors, no people, no objects, no text.
+```
+
 ### 16_trafico.png (horizontal, 16:9)
 
 ```

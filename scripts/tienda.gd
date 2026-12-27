@@ -1,110 +1,142 @@
 extends PantallaMenu
-## Los productos de datos/productos/. Lo que aún no hace nada sale con candado.
+## Los productos de datos/productos/, en dos páginas. Lo que aún no hace nada sale con candado.
 
-const CARPETA := "res://datos/productos/"
-const FICHA := Vector2(172, 270)
-const COLUMNAS := 7
-const HUECO := 7.0
 
-var productos: Array[Producto] = []
-var fichas: Array[Button] = []
+var productos: Array[Producto] = []  ## Los de la página abierta
+var fichas: Array[Ficha] = []
+var pagina := 0
 
+var _meta := Meta.new(1180)
+var _pestanas: Array[Button] = []
 var _dinero: Contador
+var _flecha: Control
 
 
 func _ready() -> void:
-	montar("TIENDA")
-	_dinero = Contador.new("icono_moneda", 250)
+	montar("")
+	_dinero = Contador.new("icono_moneda", 230)
 	interfaz.add_child(_dinero)
 	_dinero.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_dinero.offset_left = -270
-	_dinero.offset_right = -20
+	_dinero.offset_left = -240
+	_dinero.offset_right = -10
 	_dinero.offset_top = 28
 	_dinero.offset_bottom = 86
 	_dinero.poner(Ui.euros(Guardado.leer("dinero")))
-
-	for archivo in ResourceLoader.list_directory(CARPETA):
-		productos.append(load(CARPETA + archivo))
-	var ancho := COLUMNAS * FICHA.x + (COLUMNAS - 1) * HUECO
-	for i in productos.size():
-		var b := _ficha(productos[i])
+	interfaz.add_child(_meta)
+	_meta.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_meta.offset_left = -590
+	_meta.offset_right = 590
+	_meta.offset_top = 108
+	_meta.offset_bottom = 108 + Meta.ALTO
+	for i in 2:
+		var b := Ui.boton(["TRABAJAR MEJOR", "CRECER" if Partida.propio() else "TU ALMACÉN"][i], [390, 300][i])
 		interfaz.add_child(b)
 		b.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		@warning_ignore("integer_division")
-		var pos := Vector2(i % COLUMNAS, i / COLUMNAS) * (FICHA + Vector2(HUECO, HUECO))
-		b.offset_left = pos.x - ancho / 2
-		b.offset_right = b.offset_left + FICHA.x
-		b.offset_top = 124 + pos.y
-		b.offset_bottom = b.offset_top + FICHA.y
-		fichas.append(b)
+		b.offset_left = [-316, 82][i]
+		b.offset_right = b.offset_left + b.custom_minimum_size.x
+		b.offset_top = 10
+		b.offset_bottom = 106
+		b.pressed.connect(abrir_pagina.bind(i))
+		_pestanas.append(b)
+
+	var id := Partida.producto_senalado
+	Partida.producto_senalado = ""
+	for p in Producto.en_venta():
+		if p.id == id:
+			pagina = p.pagina
+	abrir_pagina(pagina)
 	fichas[0].grab_focus()
+	if id != "":
+		_senalar(id)
 
 
-func _ficha(p: Producto) -> Button:
-	var b := Button.new()
-	b.custom_minimum_size = FICHA
-	var normal := Ui.estilo_imagen("ficha_producto", Vector4.ZERO, Vector4.ZERO)
-	var foco: StyleBoxTexture = normal.duplicate()
-	foco.modulate_color = Color(1.35, 1.35, 1.35)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", foco)
-	b.add_theme_stylebox_override("focus", foco)
-	b.add_theme_stylebox_override("pressed", normal)
-	b.pressed.connect(_elegir.bind(p, b))
-	_rellenar(b, p)
-	return b
+func abrir_pagina(n: int) -> void:
+	pagina = n
+	_quitar_flecha()
+	for f in fichas:
+		f.queue_free()
+	fichas.clear()
+	productos.assign(Producto.en_venta().filter(func(p: Producto) -> bool: return p.pagina == n))
+	for i in _pestanas.size():
+		_pestanas[i].modulate = Color.WHITE if i == n else Color(0.55, 0.55, 0.62)
+	for p in productos:
+		var f := Ficha.new()
+		f.pressed.connect(_elegir.bind(p))
+		interfaz.add_child(f)
+		fichas.append(f)
+	Ficha.repartir(fichas, 158)
+	_pintar()
 
 
-func _rellenar(b: Button, p: Producto) -> void:
-	for c in b.get_children():
-		c.queue_free()
-	var foto := TextureRect.new()
-	foto.texture = p.foto
-	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	foto.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(foto)
-	foto.position = Vector2(30, 32)
-	foto.size = Vector2(112, 120)
-	var nombre := _renglon(b, p.nombre, 21, Color.WHITE, 164, 56)
-	nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nombre.add_theme_constant_override("line_spacing", -6)
-	if p.comprado():
-		_renglon(b, "COMPRADO", 22, Ui.VERDE, 220, 34)
-	else:
-		_renglon(b, Ui.euros(p.precio), 26, Ui.AMARILLO, 220, 34)
-	if not p.disponible:
-		foto.modulate = Color(0.42, 0.42, 0.5)
-		var candado := Ui.imagen("icono_candado", Vector2(70, 70))
-		b.add_child(candado)
-		candado.position = Vector2(51, 40)
-		_renglon(b, "Próximamente", 20, Color.WHITE, 114, 38)
+## Todas, porque al gastar cambia lo que falta para las demás.
+func _pintar() -> void:
+	_meta.pintar()
+	for i in productos.size():
+		var p := productos[i]
+		var pie := p.motivo()
+		var color := Ui.ROJO if p.disponible else Color.WHITE
+		if p.comprado():
+			pie = "COMPRADO"
+			color = Ui.VERDE
+		elif p.consumible:
+			pie = "Te queda para %d" % Guardado.leer("flejes")
+			color = Ui.VERDE if Guardado.leer("flejes") > 0 else Ui.ROJO
+		elif pie == "":
+			pie = "PUEDES COMPRARLO"
+			color = Ui.AMARILLO
+		var precio := "" if p.comprado() or not p.disponible else Ui.euros(p.precio)
+		fichas[i].poner(p.foto, p.nombre, precio, p.descripcion, pie, color, not p.disponible)
 
 
-func _renglon(b: Button, contenido: String, tam: int, color: Color, y: float, alto: float) -> Label:
-	var t := Ui.texto(contenido, tam, color, 8)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	b.add_child(t)
-	t.position = Vector2(10, y)
-	t.size = Vector2(FICHA.x - 20, alto)
-	return t
+## Una flecha que bota sobre el producto que conviene ahora.
+func _senalar(id: String) -> void:
+	for i in productos.size():
+		if productos[i].id != id:
+			continue
+		fichas[i].grab_focus()
+		_flecha = Ayuda.flecha("abajo", 72)
+		interfaz.add_child(_flecha)
+		_flecha.position = Vector2(interfaz.size.x / 2 + fichas[i].offset_left + Ficha.TAM.x / 2 - 36, 0)
+		var y := fichas[i].offset_top - 34
+		var bota := _flecha.create_tween().set_loops()
+		bota.tween_property(_flecha, "position:y", y + 24, 0.35).from(y).set_trans(Tween.TRANS_SINE)
+		bota.tween_property(_flecha, "position:y", y, 0.35).set_trans(Tween.TRANS_SINE)
 
 
-func _elegir(p: Producto, b: Button) -> void:
+func _quitar_flecha() -> void:
+	if _flecha:
+		_flecha.queue_free()
+		_flecha = null
+
+
+func _elegir(p: Producto) -> void:
 	if p.comprado():
 		return
-	if not p.disponible:
-		abrir(Ui.avisar(interfaz, p.nombre.to_upper(), "Próximamente."))
-	elif Guardado.leer("dinero") < p.precio:
-		abrir(Ui.avisar(interfaz, p.nombre.to_upper(), p.descripcion + "\nNo tienes dinero suficiente."))
+	var motivo := p.motivo()
+	if motivo != "":
+		abrir(Ui.avisar(interfaz, p.nombre.to_upper(), p.descripcion + "\n" + motivo + "."))
+	elif p.pide_sin_deuda:
+		abrir(Ui.confirmar(interfaz, "DEJAR AL JEFE", _aviso_despedida(p), _comprar.bind(p)))
 	else:
-		abrir(Ui.confirmar(interfaz, p.nombre.to_upper(), p.descripcion + "\n¿Comprar por %s?" % Ui.euros(p.precio), _comprar.bind(p, b)))
+		abrir(Ui.confirmar(interfaz, p.nombre.to_upper(), p.descripcion + "\n¿Comprar por %s?" % Ui.euros(p.precio), _comprar.bind(p)))
 
 
-func _comprar(p: Producto, b: Button) -> void:
+## Lo que se pierde y lo que se conserva, antes de decir que sí.
+func _aviso_despedida(p: Producto) -> String:
+	return "\n".join(["Compras el %s por %s y trabajas por tu cuenta." % [p.nombre.to_lower(), Ui.euros(p.precio)], "",
+		"PIERDES todo lo comprado: cajas, flejes,", "herramientas y máquinas. Se quedan con el jefe.", "",
+		"CONSERVAS %s, tus méritos y tu habilidad." % Ui.euros(Guardado.leer("dinero") - p.precio), "",
+		"No se puede deshacer. ¿Lo compras?"])
+
+
+func _comprar(p: Producto) -> void:
 	var antes: float = Guardado.leer("dinero")
 	if p.comprar():
 		Sonido.sonar("puntos")
+		if p.pide_sin_deuda:
+			Partida.a_la_tienda = false
+			Partida.continuar.call_deferred(get_tree())
+			return
 		_dinero.contar(antes, Guardado.leer("dinero"), Ui.euros)
-		_rellenar(b, p)
+		_pintar()
+		_quitar_flecha()

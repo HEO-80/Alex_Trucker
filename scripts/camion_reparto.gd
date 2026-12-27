@@ -18,6 +18,7 @@ var carretera: Carretera
 var rumbo := 0.0
 var vel := 0.0
 
+var _nuevo := Partida.propio()  # el que le regala el jefe
 var _dibujo := Sprite2D.new()
 var _vista := -1
 
@@ -66,7 +67,7 @@ func dibujar() -> void:
 	if _vista < 0 or absf(angle_difference(rumbo, _vista * PI / 4)) > PI / 8 + 0.07:
 		_vista = octavo
 	var v: Array = VISTAS[_vista]
-	_dibujo.texture = load("res://assets/sprites/%s.png" % v[0])
+	_dibujo.texture = load("res://assets/sprites/%s.png" % (v[0].replace("reparto", "nuevo") if _nuevo else v[0]))
 	_dibujo.flip_h = v[1]
 	var t := _dibujo.texture.get_size()
 	_dibujo.offset = Vector2(-t.x / 2, -t.y * v[2])

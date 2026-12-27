@@ -7,7 +7,10 @@
 script = ExtResource("1")
 id = &"hangar"
 nombre = "Hangar"
+descripcion = "Pedidos en avión: los que mejor pagan."
 precio = 100000
 foto = ExtResource("2")
 disponible = false
 de_serie = false
+pagina = 1
+parte = 2

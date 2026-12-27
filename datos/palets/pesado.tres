@@ -20,3 +20,4 @@ ancho_caja = 74.0
 aplasta_cajas = true
 inestabilidad = 0.5
 velocidad = 0.6
+viene_precintado = true

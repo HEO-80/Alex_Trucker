@@ -2,55 +2,36 @@
 
 ![Menú principal](docs/capturas/menu.png)
 
-Arcade 2D en pixel art sobre un camionero novato que la lía el primer día y tiene que pagar los destrozos trabajando: cargar el camión sin tirar los palets, conducir a contrarreloj, descargar, cobrar y vuelta a empezar.
+Alex tiene 24 años y es su primer día de camionero. La lía en el primer viaje y el jefe se lo cobra: hay que trabajar hasta pagar la deuda y, después, montárselo por su cuenta.
 
-Hecho con Godot 4.7. Se juega con teclado o con pantalla táctil, en horizontal.
+Es un arcade 2D en pixel art. Cargas el camión sin tirar los palets, conduces a contrarreloj, descargas, cobras y vuelta a empezar. Se juega en horizontal, con teclado o con pantalla táctil.
 
-**Estado:** versión de prueba, en desarrollo. Buscamos opiniones: abre un [issue](https://github.com/HEO-80/Alex_Trucker/issues) y cuéntanos qué te ha gustado, qué no se entiende y dónde te has atascado.
+**Estado:** versión de prueba, en desarrollo. Si la pruebas, abre un [issue](https://github.com/HEO-80/Alex_Trucker/issues) y cuéntanos qué te ha gustado, qué no se entiende y dónde te has atascado.
 
-| | |
-|---|---|
-| ![Introducción](docs/capturas/intro.png) | ![Cargando el camión con el toro](docs/capturas/carga.png) |
-| ![Adelantando en la carretera](docs/capturas/viaje.png) | ![Tienda](docs/capturas/tienda.png) |
+| Precintar los palets | Buscar otro camino | Cobrar |
+|---|---|---|
+| ![Alex precinta un palet en el muelle](docs/capturas/flejes.png) | ![Un piquete corta la carretera](docs/capturas/carretera_cortada.png) | ![El recibo del pedido](docs/capturas/cobro.png) |
 
-## Cómo se juega
+## Qué se puede jugar ya
 
-1. **Introducción:** el jefe te da un pedido urgente. El viaje acaba mal y sale la deuda.
-2. **Cargar:** mete todos los palets en el camión antes de que acabe el tiempo.
-3. **Viajar:** lleva el camión a un destino que cambia en cada pedido.
-4. **Descargar:** deja los palets en su zona.
-5. **Cobrar:** la mitad de lo que ganas paga la deuda. El resto es tuyo.
-6. **Otro pedido:** más palets, más obstáculos, caminos más largos y menos tiempo. No tiene fin.
+La primera parte entera, en la que Alex trabaja para el jefe, y la entrada a su primer almacén.
 
-### Reglas
+1. **Cargar.** Tapa los huecos con las placas, precinta los palets y súbelos al camión por la rampa antes de que acabe el tiempo.
+2. **Viajar.** Cada pedido tiene su camino. Los frenazos, los baches y las curvas rápidas rompen cajas. Se cruzan personas y animales, y los piquetes cortan la carretera.
+3. **Descargar y cobrar.** La mitad de lo que ganas paga la deuda. El resto es tuyo.
+4. **Mejorar.** En la tienda hay cajas más duras, flejes, una máquina, herramientas y el toro.
+5. **Dejar al jefe.** Con la deuda pagada y 3.000 €, compras tu almacén y te llevas un camión nuevo.
 
-- **Equilibrio:** los acelerones, los giros bruscos y los baches mueven la carga. Cuanto más alta, peor. Se corrige inclinando hacia el lado contrario.
-- **Apilar:** hace falta el toro, que se compra en la tienda. Como mucho, dos palets de alto. Los pesados van abajo, y encima de una torre no se pone nada.
-- **Avisos:** en los dos primeros pedidos con el toro, el juego avisa de lo que se va a caer. Después, ya no.
-- **Despido:** si la carga se cae tres veces en un pedido, hay que repetirlo.
-- **Carretera:** puedes adelantar y salirte del camino, pero en la hierba vas más lento. Un golpe a un coche cuesta 50 € y una caja. Un choque fuerte es game over y se repite el pedido.
-- **Lo ganado se conserva** aunque te despidan o tengas un accidente.
+Si la carga se te cae tres veces o tienes un accidente grave, repites el pedido, pero conservas lo ganado.
 
-### Puntos
-
-| Acción | Puntos |
-|---|---|
-| Palet bien colocado | +100 |
-| Palet apilado encima de otro | +50 extra |
-| Cada segundo que sobra | +10 |
-| Llegar al destino | +200 |
-| Batir tu mejor tiempo por palet | +200 |
-| Caja rota | -50 |
-
-Cada pedido da de una a tres estrellas: por terminarlo, por no romper cajas y por ir rápido.
-
-### Controles
+## Controles
 
 | En el almacén | Móvil | PC |
 |---|---|---|
 | Moverse | Cruz de flechas o arrastrar el dedo | Flechas o WASD |
-| Subir y bajar la horquilla | Botón Subir/Bajar | Espacio |
-| Inclinar la carga | Botón Inclinar, deslizando a los lados | Q / E |
+| Coger y soltar un palet | Botón Subir/Bajar | Espacio |
+| Precintar o arreglar el suelo | Mantener el mismo botón | Mantener Espacio |
+| Enderezar la carga | Mantener Inclinar y deslizar a los lados | Q / E |
 
 | En la carretera | Móvil | PC |
 |---|---|---|
@@ -59,35 +40,11 @@ Cada pedido da de una a tres estrellas: por terminarlo, por no romper cajas y po
 | Frenar | Botón FRENAR | Espacio |
 | Marcha atrás | Flecha contraria | Flecha contraria |
 
-La pausa está en el botón de arriba a la derecha o en Esc. Desde ella se pueden volver a ver los controles.
+La pausa está arriba a la derecha o en Esc. Desde ella se vuelven a ver los controles.
 
-### Partidas
+## Abrirlo en Godot
 
-Cada partida lleva tu nombre y se guarda sola. Al seguirla, continúas donde lo dejaste con tus puntos y tu dinero. Caben cuatro. En la web se guardan en el navegador: si borras sus datos, se pierden.
-
-## Qué hay hecho y qué viene
-
-**Hecho**
-
-- Introducción, primer trayecto, accidente y deuda
-- Pedidos sin fin con palets, obstáculos y caminos distintos
-- Traspaleta y toro, con equilibrio y apilado
-- Tráfico, adelantamientos, golpes y accidentes
-- Dinero, tienda, estadísticas y partidas guardadas
-
-**Ideas para lo siguiente**
-
-- Días de trabajo, con la deuda descontándose cada cierto tiempo
-- Más mejoras en la tienda: cajas más duras, flejes, herramientas y ayudante
-- Al pagar la deuda, comprar tu propio almacén y empezar de cero como jefe
-- Contratar trabajadores: al principio sale mejor trabajar tú y, a la larga, gestionar
-- Clientes que llaman más si trabajas bien y menos si tardas
-- Piquetes, camiones de la competencia y policía en la carretera
-- Las pantallas de neveras y hielo de la historia
-
-El detalle está en [`docs/progresion.md`](docs/progresion.md).
-
-## Abrir el proyecto
+Hace falta Godot 4.7.
 
 1. Clona el repositorio:
 
@@ -95,12 +52,10 @@ El detalle está en [`docs/progresion.md`](docs/progresion.md).
    git clone https://github.com/HEO-80/Alex_Trucker.git
    ```
 
-2. Abre Godot 4.7, pulsa **Importar** y elige `project.godot`.
+2. En Godot, pulsa **Importar** y elige `project.godot`.
 3. Pulsa F5 para jugar.
 
-### Exportar para la web
-
-Con las plantillas de exportación de Godot instaladas:
+Para exportar a la web, con las plantillas de exportación instaladas:
 
 ```
 mkdir -p build/web
@@ -109,18 +64,27 @@ godot --headless --path . --export-release Web build/web/index.html
 
 Comprime el contenido de `build/web`, con `index.html` en la raíz del zip, y súbelo a itch.io como proyecto HTML.
 
-## Cómo está organizado
+## Progreso
 
-| Carpeta | Qué hay |
+| Parte | Estado |
 |---|---|
-| `escenas/` y `scripts/` | Una escena y un script por pantalla. Los valores para ajustar el juego están en `scripts/ajustes.gd` |
-| `datos/` | Cajas, palets, vehículos, recorridos y productos, como recursos de Godot |
-| `assets/` | Imágenes, música y sonidos listos para el juego |
-| `arte_original/` e `img/` | Imágenes de partida |
-| `herramientas/` | Scripts de Python que preparan las imágenes y el audio |
-| `docs/` | Diseño, progresión y prompts de las imágenes |
+| Menú, partidas, opciones, estadísticas y créditos | Hecho |
+| Introducción, primer trayecto y accidente | Hecho |
+| Cargar y descargar, con traspaleta y con toro | Hecho |
+| Viaje con tráfico, animales y carreteras cortadas | Hecho |
+| Cobro, deuda y méritos | Hecho |
+| Tienda | A medias: se compra todo, pero falta equilibrarla |
+| Dejar al jefe y comprar el almacén pequeño | Hecho |
+| Trabajar en tu almacén: guardar palets, estanterías, ayudante y máquinas | A medias: solo la sala vacía y el camión nuevo |
+| Almacén mediano, almacén grande y avión, puerto y barco | Pendiente |
+| Policía y camiones de la competencia | Pendiente |
+| Pantallas de neveras y hielo | Pendiente |
 
-Los archivos originales de música y sonidos no están en el repositorio. Para jugar o exportar no hacen falta.
+Más detalle:
+
+- [Diseño y progresión](docs/progresion.md)
+- [Cambios por fechas](docs/CAMBIOS.md)
+- [Imágenes](docs/imagenes.md)
 
 ## Créditos
 

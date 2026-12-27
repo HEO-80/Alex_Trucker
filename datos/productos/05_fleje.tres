@@ -7,7 +7,9 @@
 script = ExtResource("1")
 id = &"fleje"
 nombre = "Fleje"
-precio = 100
+descripcion = "Un rollo para precintar 10 palets."
+precio = 40
 foto = ExtResource("2")
-disponible = false
+disponible = true
 de_serie = false
+consumible = true

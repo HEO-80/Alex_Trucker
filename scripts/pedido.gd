@@ -7,17 +7,41 @@ const ESTANDAR: TipoPalet = preload("res://datos/palets/estandar.tres")
 const ALTO: TipoPalet = preload("res://datos/palets/alto.tres")
 const PESADO: TipoPalet = preload("res://datos/palets/pesado.tres")
 const TIPOS := {"estandar": ESTANDAR, "alto": ALTO, "pesado": PESADO}
+const CAJAS := {
+	"carton": preload("res://datos/cajas/carton_simple.tres"),
+	"carton_reforzado": preload("res://datos/cajas/carton_reforzado.tres"),
+	"plastico": preload("res://datos/cajas/plastico.tres"),
+	"metalica": preload("res://datos/cajas/metalica.tres"),
+}
 const COCHES := ["azul", "rojo", "furgoneta", "tractor"]
 ## Sitios para baches y huecos, entre las columnas de palets y dejando un pasillo a la
-## altura 480. En el primero, delante del camión, nunca hay hueco.
-const SITIOS_SUELO: Array[Vector2] = [Vector2(640, 450), Vector2(348, 450), Vector2(494, 512),
-	Vector2(786, 512), Vector2(932, 450), Vector2(1090, 450), Vector2(196, 465)]
+## altura 480 y libres los flejes y el estante. En el primero, delante de la rampa, nunca
+## hay hueco.
+const SITIOS_SUELO: Array[Vector2] = [Vector2(640, 455), Vector2(430, 445), Vector2(494, 520),
+	Vector2(786, 520), Vector2(900, 450), Vector2(196, 480)]
+
+
+static var _montados := {}  # los palets ya hechos con cada caja
 
 
 static func _dado(semilla: int, para: int) -> RandomNumberGenerator:
 	var d := RandomNumberGenerator.new()
 	d.seed = semilla * 10 + para
 	return d
+
+
+## El palet con las cajas elegidas para este pedido.
+static func tipo(id: String) -> TipoPalet:
+	var caja: String = Guardado.leer("caja")
+	var clave := id + caja
+	if not _montados.has(clave):
+		_montados[clave] = TIPOS[id].con_caja(CAJAS[caja])
+	return _montados[clave]
+
+
+## Las cajas que tiene Alex, de peor a mejor.
+static func cajas_compradas() -> Array:
+	return CAJAS.keys().filter(func(id: String) -> bool: return id == "carton" or Partida.tiene(id))
 
 
 ## Los palets que hay que cargar. Con el toro son más, porque se apilan. Los seis
@@ -70,14 +94,17 @@ static func _barajar(lista: Array, d: RandomNumberGenerator) -> void:
 		lista[j] = x
 
 
-static func segundos_almacen(n: int, cuantos: int) -> float:
+## Al cargar hay más tiempo, para las placas y los flejes. Es el mismo con enflejadora:
+## lo que se gana con ella se cobra.
+static func segundos_almacen(n: int, cuantos: int, descarga: bool) -> float:
 	var por_palet := maxf(Ajustes.SEGUNDOS_PALET_MIN, Ajustes.SEGUNDOS_PALET * pow(Ajustes.MAS_RAPIDO, n - 1))
-	return roundf(Ajustes.SEGUNDOS_BASE + cuantos * por_palet)
+	var extra := 0.0 if descarga else Ajustes.SEGUNDOS_PLACAS + cuantos * Ajustes.SEGUNDOS_FLEJES
+	return roundf(Ajustes.SEGUNDOS_BASE + cuantos * por_palet + extra)
 
 
-## {baches, huecos}: cada vez más.
-static func suelo(n: int, semilla: int, descarga: bool) -> Dictionary:
-	var d := _dado(semilla, 3 if descarga else 2)
+## {baches, huecos} del almacén de destino del pedido `n`: cada vez más.
+static func suelo(n: int, semilla: int) -> Dictionary:
+	var d := _dado(semilla, 3)
 	var sitios := SITIOS_SUELO.slice(1)
 	_barajar(sitios, d)
 	@warning_ignore("integer_division")
@@ -86,9 +113,11 @@ static func suelo(n: int, semilla: int, descarga: bool) -> Dictionary:
 	var cuantos_baches := mini(1 + n / 2, 3)
 	var baches: Array[Vector2] = []
 	var huecos: Array[Vector2] = []
-	huecos.assign(sitios.slice(0, cuantos_huecos))
-	baches.assign(sitios.slice(cuantos_huecos, cuantos_huecos + cuantos_baches))
-	if not descarga and d.randf() < 0.5:  # al descargar no se podría esquivar
+	for s: Vector2 in sitios:
+		if huecos.size() < cuantos_huecos and huecos.all(func(h: Vector2) -> bool: return h.distance_to(s) > Ajustes.SEPARA_HUECOS):
+			huecos.append(s)
+	baches.assign(sitios.filter(func(s: Vector2) -> bool: return s not in huecos).slice(0, cuantos_baches))
+	if d.randf() < 0.5:
 		baches.append(SITIOS_SUELO[0])
 	return {"baches": baches, "huecos": huecos}
 
@@ -106,8 +135,16 @@ static func camino(n: int, semilla: int) -> Dictionary:
 	var cruces := {}  # casilla -> lados por los que sale otra carretera
 	var largo := mini(Ajustes.CAMINO_BASE + n * Ajustes.CAMINO_PASO, Ajustes.CAMINO_MAX)
 	var deriva := 0
+	var ramales := {}  # casilla -> lados por los que sale o entra un desvío
+	var desvios := []
+	var cortadas := int(n >= Ajustes.PEDIDO_PIQUETES) + int(n >= Ajustes.PEDIDO_DOS_PIQUETES)
+	var vuelta := 0
 	_tramo(celdas, adelante, 5)
-	while celdas.size() < largo:
+	while celdas.size() < largo or desvios.size() < cortadas:
+		vuelta += 1
+		if vuelta % 2 == 0 and desvios.size() < cortadas:
+			desvios.append(_cortar(celdas, adelante, lado, ramales, d))
+			continue
 		var s := 1 if d.randf() < 0.5 else -1
 		if absi(deriva) > 3:
 			s = -signi(deriva)
@@ -140,7 +177,13 @@ static func camino(n: int, semilla: int) -> Dictionary:
 		else:
 			var lados: Array = [celdas[i - 1] - c, celdas[i + 1] - c if i < celdas.size() - 1 else adelante]
 			lados.append_array(cruces.get(c, []))
+			lados.append_array(ramales.get(c, []))
 			letras[c] = _letra(lados)
+	for v: Dictionary in desvios:
+		for camino_otro: Array in v.caminos:
+			var todo: Array = [v.desde] + camino_otro + [v.hasta]
+			for i in range(1, todo.size() - 1):
+				letras[todo[i]] = _letra([todo[i - 1] - todo[i], todo[i + 1] - todo[i]])
 	for r in rotondas:
 		for y in range(-1, 2):
 			for x in range(-1, 2):
@@ -170,7 +213,39 @@ static func camino(n: int, semilla: int) -> Dictionary:
 	for c: Vector2i in cruces:
 		for s: Vector2i in cruces[c]:
 			cortes.append([c - zona.position, s, 400.0 if c in rotondas else 300.0])
-	return {"recorrido": r, "salida": r.ruta[1], "llegada": r.ruta[-3], "cortes": cortes}
+	for v: Dictionary in desvios:
+		for clave in ["desde", "hasta", "piquete"]:
+			v[clave] -= zona.position
+		for camino_otro: Array in v.caminos:
+			for i in camino_otro.size():
+				camino_otro[i] -= zona.position
+	return {"recorrido": r, "salida": r.ruta[1], "llegada": r.ruta[-3], "cortes": cortes, "desvios": desvios}
+
+
+## Una recta cortada por un piquete y uno o dos caminos para rodearla, uno más corto.
+static func _cortar(celdas: Array[Vector2i], adelante: Vector2i, lado: Vector2i, ramales: Dictionary, d: RandomNumberGenerator) -> Dictionary:
+	_tramo(celdas, adelante, 2)
+	var desde := celdas[-1]
+	_tramo(celdas, adelante, 4)
+	var hasta := celdas[-1]
+	_tramo(celdas, adelante, 2)
+	var s := 1 if d.randf() < 0.5 else -1
+	var lados: Array = [[lado * s, 2]]
+	if d.randf() < 0.65:
+		lados.append([-lado * s, 3])
+	var caminos := []
+	for l: Array in lados:
+		var otro := []
+		for i in range(1, l[1] + 1):
+			otro.append(desde + l[0] * i)
+		for i in range(1, 5):
+			otro.append(desde + l[0] * l[1] + adelante * i)
+		for i in range(l[1] - 1, 0, -1):
+			otro.append(hasta + l[0] * i)
+		caminos.append(otro)
+	ramales[desde] = lados.map(func(l: Array) -> Vector2i: return l[0])
+	ramales[hasta] = ramales[desde]
+	return {"desde": desde, "hasta": hasta, "piquete": desde + adelante * 2, "caminos": caminos}
 
 
 static func _tramo(celdas: Array[Vector2i], hacia: Vector2i, cuantas: int) -> void:
@@ -192,6 +267,33 @@ static func _letra(lados: Array) -> String:
 static func segundos_viaje(n: int, distancia: float) -> float:
 	var holgura := maxf(Ajustes.HOLGURA_VIAJE_MIN, Ajustes.HOLGURA_VIAJE * pow(Ajustes.MAS_RAPIDO, n - 1))
 	return roundf(distancia / Ajustes.CAMION_VELOCIDAD * holgura + 6.0)
+
+
+## Baches de la carretera: px desde el principio. Cada vez más juntos.
+static func baches_camino(n: int, semilla: int, desde: float, hasta: float) -> Array[float]:
+	var d := _dado(semilla, 7)
+	var hueco := maxf(Ajustes.HUECO_BACHES_MIN, Ajustes.HUECO_BACHES - 80.0 * (n - 1))
+	var lista: Array[float] = []
+	var s := desde + 900.0
+	while s < hasta - 500.0:
+		lista.append(s)
+		s += hueco * d.randf_range(0.75, 1.3)
+	return lista
+
+
+## Quién cruza la carretera: [tipo, px desde el principio, lado]. Cerca de la salida y del
+## destino, gente y animales de casa; por el medio, los del campo.
+static func cruces_camino(n: int, semilla: int, desde: float, hasta: float) -> Array:
+	var d := _dado(semilla, 8)
+	var hueco := maxf(Ajustes.HUECO_CRUCES_MIN, Ajustes.HUECO_CRUCES - 100.0 * (n - 1))
+	var lista := []
+	var s := desde + 1500.0
+	while s < hasta - 500.0:
+		var pueblo := s < desde + 2600.0 or s > hasta - 2200.0
+		var tipos := (["nino", "anciana", "perro", "gato", "gallina"] if pueblo else ["vaca", "oveja", "jabali", "alce"]).filter(Cruce.hay_dibujo)
+		lista.append([tipos[d.randi() % tipos.size()], s, 1 if d.randf() < 0.5 else -1])
+		s += hueco * d.randf_range(0.75, 1.3)
+	return lista
 
 
 ## Coches de un sentido: [tipo, px desde el principio]. Cada vez más juntos.

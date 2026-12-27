@@ -7,7 +7,8 @@
 script = ExtResource("1")
 id = &"metalica"
 nombre = "Metálica"
-precio = 2000
+descripcion = "No se rompe nunca, pero pesa: la traspaleta va más lenta."
+precio = 1800
 foto = ExtResource("2")
-disponible = false
+disponible = true
 de_serie = false

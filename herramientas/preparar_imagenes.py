@@ -128,7 +128,8 @@ def pieza(hoja, caja, ancho, nombre):
 def rejilla(archivo, columnas, escala, nombres, quitar=quitar_verde):
     """Separa una hoja en rejilla: cada mancha va a la celda de su centro.
 
-    `escala` es px de juego por px del original, igual para toda la hoja.
+    `escala` es px de juego por px del original: una para toda la hoja o una lista,
+    si los objetos no guardan proporción entre ellos.
     """
     h = quitar(abrir(archivo))
     filas = len(nombres) // columnas
@@ -146,7 +147,8 @@ def rejilla(archivo, columnas, escala, nombres, quitar=quitar_verde):
         if nombre:
             a = h.copy()
             a[..., 3] *= celdas == i
-            guardar(reducir(limpiar(a), escala * DOBLE), nombre)
+            e = escala[i - 1] if isinstance(escala, list) else escala
+            guardar(reducir(limpiar(a), e * DOBLE), nombre)
 
 
 def vehiculos():
@@ -156,10 +158,21 @@ def vehiculos():
     rejilla("14_camion_vistas.png", 3, 0.226, [
         "reparto_lado", "reparto_diagonal_arriba", "reparto_diagonal_abajo",
         "reparto_arriba", "reparto_abajo", "reparto_accidente"])
+    print("Camión nuevo (27)")
+    rejilla("27_camion_nuevo.png.jpeg", 3, 0.226, [
+        "nuevo_lado", "nuevo_diagonal_arriba", "nuevo_diagonal_abajo",
+        "nuevo_arriba", "nuevo_abajo", None], quitar_magenta)
+    rejilla("27_camion_nuevo.png.jpeg", 3, 0.62, [None] * 5 + ["camion_nuevo"], quitar_magenta)
+    rejilla("27_camion_nuevo.png.jpeg", 3, 0.5, ["camion_nuevo_lado"] + [None] * 5, quitar_magenta)
+    # Del mismo tamaño que el viejo, para que valga la misma cuadrícula
+    guardar(Image.open(SPRITES / "camion_nuevo.png").resize(Image.open(SPRITES / "camion.png").size, Image.LANCZOS), "camion_nuevo")
     print("Los que se cruzan (15)")
     rejilla("15_se_cruzan.png", 4, 0.16, [
         "cruza_anciana", "cruza_nino", "cruza_perro", "cruza_gallina",
         "cruza_oveja", "cruza_vaca", "cruza_jabali", "cruza_anciana_enfadada"])
+    if (ORIGEN / "34_gato_alce.png").exists():
+        print("Gato y alce (34)")
+        rejilla("34_gato_alce.png", 2, [0.1, 0.2], ["cruza_gato", "cruza_alce"], quitar_magenta)
     print("Tráfico (16 y 18)")
     rejilla("16_trafico.png", 4, 0.26, [
         "trafico_azul_lado", "trafico_furgoneta_lado", "trafico_policia_lado", "trafico_rival_lado",
@@ -167,6 +180,65 @@ def vehiculos():
     coches = ["azul", "rojo", "furgoneta", "policia", "rival", "tractor"]
     rejilla("18_trafico_frente_espaldas.png", 6, 0.21,
             [f"trafico_{c}_abajo" for c in coches] + [f"trafico_{c}_arriba" for c in coches])
+
+
+def flejes():
+    print("Flejes, rampa y placas (24)")
+    archivo = "24_flejes_rampa_placas.png"
+    rejilla(archivo, 4, [0.31, 0.34, 0.5, 0.27, 0.234, 0.234, 0.234, 0.2, 0.18, 0.2, 0.25, 0.5], [
+        "puesto_flejes", "enflejadora", "rampa", "estante_placas",
+        "placa_madera", "placa_madera_rota", "placa_metal", "flejadora_mano",
+        "cajas_desordenadas", "cajas_enflejadas", "torre_enflejada", "cartel"], quitar_magenta)
+    # De la rampa solo la parte de abajo: arriba se estrecha más que el camión
+    im = Image.open(SPRITES / "rampa.png")
+    guardar(im.crop((0, round(im.height * 0.31), im.width, im.height)), "rampa")
+
+
+def poner(lienzo, im, x, y, giro=0, ancho=None):
+    """Pega `im` con el centro de su base en (x, y)."""
+    if ancho:
+        im = im.resize((round(ancho), round(im.height * ancho / im.width)), Image.LANCZOS)
+    if giro:
+        im = im.rotate(giro, Image.BICUBIC, expand=True)
+    capa = Image.new("RGBA", lienzo.size)
+    capa.paste(im, (round(x - im.width / 2), round(y - im.height)))
+    lienzo.alpha_composite(capa)
+
+
+def recortar(im):
+    return im.crop(im.getchannel("A").point(lambda v: 255 * (v > 20)).getbbox())
+
+
+def cajas():
+    """Cajas de la tienda (25). Con cada una se monta un montón suelto, un cubo y una torre
+    con flejes. El fleje se recorta de la torre enflejada de la hoja 24."""
+    print("Cajas y herramientas (25)")
+    c = 0.0885
+    rejilla("25_cajas_herramientas.png", 4, [c, c, c, c, c, 0.12, 0.215, 0.08], [
+        "caja_reforzada", "caja_reforzada_rota", "caja_plastico", "caja_plastico_rota",
+        "caja_metalica", "caja_herramientas", "parche_cemento", "rollo_fleje"], quitar_magenta)
+    fleje = Image.open(SPRITES / "torre_enflejada.png").crop((31, 62, 38, 205))
+    for nombre, frente in (("reforzada", 0.6), ("plastico", 0.58), ("metalica", 0.68)):
+        caja = Image.open(SPRITES / f"caja_{nombre}.png")
+        w = 62
+        h = caja.height * w / caja.width
+        m = Image.new("RGBA", (240, 240))
+        for x, piso, giro in ((-46, 0, 4), (48, 0, -5), (0, 0, 0), (-24, 1, -4), (27, 1, 5), (2, 2, -3)):
+            poner(m, caja, 120 + x, 220 - piso * h * frente - (0 if x or piso else -5), giro, w)
+        guardar(recortar(m), f"monton_{nombre}")
+        for salida, columnas, alturas, w in (("cubo", 2, 2, 80), ("torre", 1, 4, 112)):
+            h = caja.height * w / caja.width
+            sube = h * frente
+            m = Image.new("RGBA", (260, 420))
+            fondo = 400
+            for fila in (1, 0) if columnas > 1 else (0,):
+                for piso in range(alturas):
+                    for k in range(columnas):
+                        poner(m, caja, 130 + (k - (columnas - 1) / 2) * w, fondo - fila * h * (1 - frente) - piso * sube, 0, w)
+            arriba = recortar(m).height
+            for x in ((-w / 2, w / 2) if columnas > 1 else (-w / 4, w / 4)):
+                poner(m, fleje.resize((7, arriba - 4), Image.LANCZOS), 130 + x, fondo - 1)
+            guardar(recortar(m), f"{salida}_{nombre}")
 
 
 def ensanchar(im, ancho, desde, hasta):
@@ -183,6 +255,11 @@ def ensanchar(im, ancho, desde, hasta):
         trozos += [franja[:, ::-1], franja]
         largo += franja.shape[1] * 2
     return Image.fromarray(np.concatenate(trozos + [a[:, x1:]], 1))
+
+
+def almacen_pequeno():
+    print("Almacén pequeño, para la tienda (33)")
+    pieza(quitar_magenta(abrir("33 .2_estanterias.png,.jpeg")), (490, 890, 930, 1400), 160, "tienda_almacen_pequeno")
 
 
 def interfaz():
@@ -374,11 +451,12 @@ def menu():
 
 def fondos():
     print("Fondos (10, 11 y 12)")
-    for nombre, destino in (("10_fondo_muelle", "muelle"), ("11_fondo_intro", "intro"), ("12_fondo_menu", "menu")):
-        if not (ORIGEN / f"{nombre}.png").exists():
-            print(f"  FALTA {nombre}.png")
+    for nombre, destino in (("10_fondo_muelle.png", "muelle"), ("11_fondo_intro.png", "intro"),
+                            ("12_fondo_menu.png", "menu"), ("28_almacen_pequeno.png,.jpeg", "almacen_pequeno")):
+        if not (ORIGEN / nombre).exists():
+            print(f"  FALTA {nombre}")
             continue
-        im = abrir(f"{nombre}.png").convert("RGB")
+        im = abrir(nombre).convert("RGB")
         ancho = min(1920, im.width)
         im = im.resize((ancho, round(im.height * ancho / im.width)), Image.LANCZOS)
         guardar(im, destino, FONDOS)
@@ -433,6 +511,9 @@ if __name__ == "__main__":
     SPRITES.mkdir(parents=True, exist_ok=True)
     FONDOS.mkdir(parents=True, exist_ok=True)
     objetos()
+    flejes()
+    cajas()
+    almacen_pequeno()
     vehiculos()
     interfaz()
     alex()

@@ -7,7 +7,10 @@
 script = ExtResource("1")
 id = &"ayudante"
 nombre = "Ayudante"
+descripcion = "Precinta los palets y recoge las cajas del suelo."
 precio = 1200
 foto = ExtResource("2")
 disponible = false
 de_serie = false
+pagina = 1
+parte = 2

@@ -194,15 +194,19 @@ static func cuadro(padre: Node, titulo: String, filas: Array, botones: Array, es
 		columna.add_child(cielo)
 	for f in filas:
 		columna.add_child(fila(f[2] if f.size() > 2 else "", f[0], f[1]))
-	var pie := HBoxContainer.new()
-	pie.alignment = BoxContainer.ALIGNMENT_CENTER
-	pie.add_theme_constant_override("separation", 20)
+	# Con cuatro botones, de dos en dos: en una fila no caben
+	var pie := GridContainer.new()
+	pie.columns = 2 if botones.size() > 3 else 3
+	pie.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pie.add_theme_constant_override("h_separation", 20)
+	pie.add_theme_constant_override("v_separation", 10)
 	columna.add_child(pie)
 	todo.set_meta("pie", pie)
 	var todos: Array[Control] = []
 	for par in botones:
 		var b := boton(par[0], 270 if par[0].length() < 13 else 360)
 		b.pressed.connect(par[1])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pie.add_child(b)
 		todos.append(b)
 	if con_sonido:
@@ -216,28 +220,10 @@ static func cuadro(padre: Node, titulo: String, filas: Array, botones: Array, es
 	return todo
 
 
-## Lo cobrado: cuánto se queda y cuánto va a la deuda. La moneda salta.
-static func cobro(padre: Node, titulo: String, c: Dictionary, botones: Array) -> Control:
-	var panel_cobro := cuadro(padre, titulo, [
-		["Puntos", str(c.puntos), "estrella"],
-		["Ganado", "+" + euros(c.ganado), "icono_monedas"],
-		["Para pagar la deuda", ("-" if c.a_deuda > 0 else "") + euros(c.a_deuda), "icono_billetes"],
-		["Deuda", euros(c.deuda), "icono_factura"],
-	], botones)
-	var columna: Control = panel_cobro.get_meta("columna")
-	var total := Contador.new("icono_moneda", 340)
-	columna.add_child(total)
-	columna.move_child(total, columna.get_child_count() - 3)
-	total.contar(c.dinero_antes, c.dinero, euros)
-	if c.ganado > 0:
-		Sonido.sonar("puntos")
-	return panel_cobro
-
-
 ## Fin del pedido: el jefe, furioso.
 static func game_over(padre: Node, titulo: String, mensaje: String, botones: Array) -> Control:
 	var c := cuadro(padre, titulo, [], botones, -1, false)
-	_mensaje(c, mensaje)
+	poner_mensaje(c, mensaje)
 	var columna: Control = c.get_meta("columna")
 	columna.get_child(0).add_theme_color_override("font_color", ROJO)
 	var cara := imagen("jefe_cara_furioso", Vector2(170, 170))
@@ -269,7 +255,7 @@ static func confirmar(padre: Node, titulo: String, pregunta: String, si: Callabl
 			cierra.call(caja.c)
 			si.call()]], -1, false)
 	caja.c = c
-	_mensaje(c, pregunta)
+	poner_mensaje(c, pregunta)
 	return c
 
 
@@ -277,11 +263,11 @@ static func avisar(padre: Node, titulo: String, mensaje: String) -> Control:
 	var caja := {}
 	var c := cuadro(padre, titulo, [], [["VOLVER", func() -> void: caja.c.queue_free()]], -1, false)
 	caja.c = c
-	_mensaje(c, mensaje)
+	poner_mensaje(c, mensaje)
 	return c
 
 
-static func _mensaje(c: Control, contenido: String) -> void:
+static func poner_mensaje(c: Control, contenido: String) -> void:
 	var t := texto(contenido, 26)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var columna: Control = c.get_meta("columna")

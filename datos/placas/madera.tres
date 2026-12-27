@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TipoPalet" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/tipo_palet.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/placa_madera.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/placa_madera_rota.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"placa_madera"
+nombre = "Placa de madera"
+textura = ExtResource("2")
+textura_rota = ExtResource("3")
+cajas_por_capa = 0
+alturas = 0
+placa = true
+aguanta_toro = false
+inestabilidad = 0.0

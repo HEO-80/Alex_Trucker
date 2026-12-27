@@ -23,6 +23,7 @@ const CORTES := [
 ]
 const ZOOM := 0.85
 const CERCA := 190.0  ## Px hasta la ruta: más lejos, el camión va a su aire
+const MITAD_CARRIL := 44.0  ## De la mitad del carril a la línea del centro
 const CARRIL := 88.0  ## Del centro de un carril al de al lado
 const TECLAS := {"arriba": "W", "abajo": "S", "izquierda": "A", "derecha": "D"}
 const CAJAS := ["caja_suelta", "caja_abierta", "caja_rota", "caja_suelta", "caja_rota", "caja_abierta", "caja_suelta", "caja_rota"]
@@ -55,6 +56,8 @@ var _frenando := false
 var _desvio := 0.0  # px hasta la ruta
 var _adelanta := false  # va por el carril contrario
 var _libre := 0.0  # segundos con sitio para volver a su carril
+var _media_vuelta := false  # aquí atrás es dar la vuelta, no marcha atrás
+var _muros: Array[Vector2] = []  # lo que corta la carretera
 var _tapon := 0.0  # segundos detrás de un coche lento
 var _perdido := 0.0  # segundos sin avanzar por la ruta
 
@@ -65,8 +68,9 @@ func _ready() -> void:
 	carretera = Carretera.new()
 	add_child(carretera)
 	carretera.montar(mapa)
-	var casillas := mapa.ruta_completa()
-	_ida = carretera.trazar(casillas)
+	_ida = carretera.trazar(mapa.ruta_completa())
+	var casillas := _ruta_trafico()
+	var coches_ida := carretera.trazar(casillas)
 	var al_reves := casillas.duplicate()
 	al_reves.reverse()
 	var vuelta := carretera.trazar(al_reves)
@@ -85,10 +89,12 @@ func _ready() -> void:
 	camion.position = _ida.sample_baked(recorrido)
 	camion.rumbo = _direccion(recorrido)
 	_mundo.add_child(camion)
-	for c in _trafico(_ida.get_baked_length(), false):
-		_poner_coche(Coche.crear(c[0], _ida, c[1], Ajustes.TRAFICO_VELOCIDAD_IDA))
+	for c in _trafico(coches_ida.get_baked_length(), false):
+		_poner_coche(Coche.crear(c[0], coches_ida, c[1], Ajustes.TRAFICO_VELOCIDAD_IDA))
 	for c in _trafico(vuelta.get_baked_length(), true):
-		_poner_coche(Coche.crear(c[0], vuelta, c[1], Ajustes.TRAFICO_VELOCIDAD_VUELTA))
+		var coche := Coche.crear(c[0], vuelta, c[1], Ajustes.TRAFICO_VELOCIDAD_VUELTA)
+		coche.ida = false
+		_poner_coche(coche)
 	for c in cortes:
 		var lado := Vector2(c[1])
 		for i in 5:
@@ -109,6 +115,16 @@ func _ready() -> void:
 
 ## Mapa, salida y llegada. En el primer trayecto son fijos.
 func _preparar() -> void:
+	pass
+
+
+## Por dónde van los coches.
+func _ruta_trafico() -> Array[Vector2i]:
+	return mapa.ruta_completa()
+
+
+## Lo que pide el jugador, antes de mover el camión. Aquí viaje.gd cambia de camino.
+func _al_pedir(_pide: Vector2) -> void:
 	pass
 
 
@@ -177,11 +193,12 @@ func _physics_process(delta: float) -> void:
 	if estado != Estado.CONDUCIENDO:
 		return
 	var pide := _lado_pedido()
+	_al_pedir(pide)
 	var freno: bool = Input.is_action_pressed("horquilla") or _botones.frenar.pulsado
 	_desvio = camion.position.distance_to(_ida.sample_baked(recorrido))
 	var sigue := pide != Vector2.ZERO and _desvio < CERCA and _es_la_ruta(pide)
 	# Campo a través se puede dar la vuelta; en la carretera, atrás es marcha atrás
-	var atras := pide != Vector2.ZERO and not sigue and _desvio < CERCA and absf(angle_difference(camion.rumbo, pide.angle())) > 2.3
+	var atras := pide != Vector2.ZERO and not sigue and _desvio < CERCA and absf(angle_difference(camion.rumbo, pide.angle())) > 2.3 and not _media_vuelta
 	_frenando = freno or atras
 	# Pulsando hacia donde va la carretera, el camión toma la curva por su carril
 	_elegir_carril(sigue, delta)
@@ -235,7 +252,7 @@ func _elegir_carril(sigue: bool, delta: float) -> void:
 		_adelanta = lateral > 46 and lateral < 150
 		_libre = 0.0
 		return
-	var al_lado := coches.any(func(c: Coche) -> bool: return c.linea == _ida and c.position.distance_to(camion.position) < 250)
+	var al_lado := coches.any(func(c: Coche) -> bool: return c.ida and c.position.distance_to(camion.position) < 250)
 	_libre = _libre + delta if sigue and not al_lado else 0.0
 	if _libre > 0.6 or lateral > 170 or lateral < 20:
 		_adelanta = false
@@ -244,7 +261,10 @@ func _elegir_carril(sigue: bool, delta: float) -> void:
 ## El coche lento que lleva delante en su carril.
 func _coche_delante() -> bool:
 	return not _adelanta and coches.any(func(c: Coche) -> bool:
-		return c.linea == _ida and c.recorrido > recorrido and c.recorrido - recorrido < 260)
+		if not c.ida or c.position.distance_to(camion.position) > 300:
+			return false
+		var s := _ida.get_closest_offset(c.position)
+		return s > recorrido and s - recorrido < 260 and c.position.distance_to(_ida.sample_baked(s)) < 60)
 
 
 func _direccion(s: float) -> float:
@@ -281,7 +301,7 @@ func _mover_trafico(delta: float) -> void:
 		var lejos := c.position.distance_to(_camara.position) > 1150
 		# Cerca del accidente se despeja la carretera: los de delante se alejan
 		# y los que no se ven ya no llegan a entrar
-		if final and c.linea == _ida:
+		if final and c.ida:
 			c.velocidad = Ajustes.CAMION_VELOCIDAD * 1.5
 		if not sigue or (final and lejos):
 			coches.erase(c)
@@ -289,7 +309,8 @@ func _mover_trafico(delta: float) -> void:
 
 
 func _paso_libre(c: Coche) -> bool:
-	var obstaculos := camion.circulos()
+	var obstaculos := PackedVector2Array() if _inmune() else camion.circulos()
+	obstaculos.append_array(_cruzando())
 	for otro in coches:
 		if otro != c and otro.position.distance_to(c.position) < 320:
 			obstaculos.append_array(otro.circulos())
@@ -301,11 +322,30 @@ func _paso_libre(c: Coche) -> bool:
 	return true
 
 
+## Dónde hay alguien cruzando.
+func _cruzando() -> PackedVector2Array:
+	return PackedVector2Array()
+
+
+## En las curvas el camión se abre un poco: vale mientras no cruce la línea del centro.
+func en_su_carril() -> bool:
+	return _desvio < MITAD_CARRIL and not _adelanta
+
+
+## Acaba de recibir un golpe: los coches lo atraviesan.
+func _inmune() -> bool:
+	return false
+
+
 func _chocar(antes: Vector2) -> void:
 	for c in coches:
+		if _inmune():
+			break
+		# En las curvas el morro asoma del carril aunque se vaya bien: no cuenta como choque
+		var margen := 16.0 if en_su_carril() and not c.ida else 0.0
 		for a in camion.circulos():
 			for b in c.circulos():
-				if a.distance_to(b) < CamionReparto.RADIO + Coche.RADIO:
+				if a.distance_to(b) < CamionReparto.RADIO + Coche.RADIO - margen:
 					var fuerza := (c.rumbo() * c.vel).distance_to(Vector2.from_angle(camion.rumbo) * camion.vel)
 					if c.rumbo().dot(camion.position - c.position) < 0:
 						# Le damos por detrás: el coche sigue y el camión pierde velocidad
@@ -313,12 +353,19 @@ func _chocar(antes: Vector2) -> void:
 						camion.vel = minf(camion.vel, c.vel * 0.5)
 						c.espera = 0
 					else:
-						c.espera = 1.2
+						if c.atasco <= 0:
+							c.espera = 1.2
+							c.atasco = 3.0
 						c.vel = 0
 						_rebotar(antes, b)
 					if fuerza > 60:
 						_golpe(fuerza)
 					return
+	for muro in _muros:
+		for a in camion.circulos():
+			if a.distance_to(muro) < CamionReparto.RADIO + 40:
+				_rebotar(antes, muro)
+				return
 	for cono in _conos:
 		for a in camion.circulos():
 			if a.distance_to(cono) < CamionReparto.RADIO + 8:

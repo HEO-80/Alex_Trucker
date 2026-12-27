@@ -6,7 +6,7 @@ class_name Guardado
 ## números, con decimales. Las partidas antiguas lo reciben solas. Si un dato cambia de
 ## nombre o de significado, sube VERSION y conviértelo en _migrar().
 
-const VERSION := 3
+const VERSION := 4
 const MAX_PARTIDAS := 4
 ## Comunes a todas las partidas. Sonido: de 0 a 1
 const AJUSTES := {
@@ -19,17 +19,35 @@ const AJUSTES := {
 const POR_DEFECTO := {
 	"nombre": "ALEX",
 	## Dónde se sigue: "intro", "carga", "viaje" o "descarga"
+	## "oficina" es la escena de despedida del jefe
 	"fase": "intro",
 	"pedido": 1.0,
 	"semilla": 1.0,  # decide los palets, los obstáculos y el camino del pedido
-	"carga": [],  # lo que va en el camión: [tipo, columna, fila, piso]
+	"carga": [],  # lo que va en el camión: [tipo, columna, fila, piso, precintado, rotas]
+	## El almacén en el que está Alex: el del pedido en el que llegó a él. 0: el primero
+	"suelo_pedido": 0.0,
+	"suelo_semilla": 0.0,
+	"caja": "carton",  # con la que se carga este pedido: id de Pedido.CAJAS
+	"flejes": float(Ajustes.PALETS_ROLLO),  # palets que quedan por precintar. El primer rollo, de regalo
+	"arreglados": [],  # sitios del suelo con cemento, para siempre: [x, y]
+	"placas": [],  # las de ese almacén: [tipo, estado, x, y]. Vacío: todas en el estante
 	## Lo que se lleva hecho en este pedido
 	"pedido_rotas": 0.0,
 	"pedido_sobra": 0.0,
 	"pedido_limite": 0.0,
 	"pedido_usado": 0.0,
+	"viaje_sobra": 0.0,  # los segundos que sobraron en la carretera: se cobran
 	"pedido_caidas": 0.0,  # a la tercera, despedido
 	"pedidos_toro": 0.0,  # los hechos con el toro: al principio avisa de lo que se cae
+	"pedido_tarde": false,  # se ha agotado el tiempo alguna vez
+	"pedido_precintado": false,  # todo lo que se cargó iba precintado
+	"meritos": 0.0,
+	"almacen": "",  # el de Alex. Vacío: trabaja para el jefe
+	"sala_vista": false,  # ya ha salido de su almacén al muelle
+	## Lo que ya se ha explicado
+	"explicacion": 0.0,  # por cuál va en el almacén. 4: vistas todas
+	"cobro_explicado": false,
+	"tienda_avisada": false,
 	## Multiplica la inestabilidad de la carga. Menos de 1: se mueve menos.
 	"habilidad": 1.0,
 	## Segundos por palet en el almacén. 0: todavía no hay.
@@ -164,7 +182,14 @@ static func _migrar(leido: Dictionary, version: int) -> Dictionary:
 			d["deuda_puesta"] = true
 			d["fase"] = "carga"
 		var jugada := empezada or float(d.get("puntos", 0.0)) > 0.0
-		return {"ajustes": d, "partidas": [d] if jugada else [], "actual": 0}
+		leido = {"ajustes": d, "partidas": [d] if jugada else [], "actual": 0}
+	if version < 4 and leido.get("partidas") is Array:
+		# La carga de los camiones que ya iban de viaje cuenta como precintada
+		for p in leido.partidas:
+			if p is Dictionary and p.get("carga") is Array:
+				for c in p.carga:
+					if c is Array and c.size() == 4:
+						c.append_array([true, 0])
 	return leido
 
 

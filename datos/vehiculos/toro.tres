@@ -12,6 +12,7 @@ nombre = "Toro"
 velocidad = 235.0
 aceleracion = 380.0
 frenada = 480.0
+nota_el_peso = false
 textura_lado = ExtResource("2")
 textura_arriba = ExtResource("3")
 textura_abajo = ExtResource("4")

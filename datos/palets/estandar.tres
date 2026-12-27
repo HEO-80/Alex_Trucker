@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="TipoPalet" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="TipoPalet" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/tipo_palet.gd" id="1"]
 [ext_resource type="Resource" path="res://datos/cajas/carton_simple.tres" id="2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/palet.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/palet_roto.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cajas_desordenadas.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cajas_enflejadas.png" id="6"]
 
 [resource]
 script = ExtResource("1")
@@ -19,3 +21,7 @@ alturas = 2
 ancho_caja = 40.0
 inestabilidad = 1.0
 velocidad = 1.0
+textura_suelta = ExtResource("5")
+ancho_suelta = 82.0
+textura_precintada = ExtResource("6")
+ancho_precintada = 76.0

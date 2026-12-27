@@ -51,6 +51,8 @@ func mover(entrada: Vector2, inclinar: float, delta: float) -> void:
 	_revisar_ignorados()
 	_girar(entrada)
 	var vmax := tipo.velocidad * (palet.tipo.velocidad if palet else 1.0)
+	if palet and palet.tipo.caja and tipo.nota_el_peso:
+		vmax *= palet.tipo.caja.velocidad_traspaleta
 	var suelo: float = nivel.factor_suelo(_punto_apoyo())
 	if suelo < 1.0 and vel.length() > vmax * suelo:
 		_empujar(-vel * 0.6)
@@ -80,7 +82,7 @@ func punto_horquilla(d := dir) -> Vector2:
 
 
 func _punto_apoyo() -> Vector2:
-	return palet.position if palet else position
+	return palet.position if palet and not palet.tipo.placa else position
 
 
 ## Cambio de velocidad -> desequilibrio. La carga se va al lado contrario.
@@ -218,6 +220,8 @@ func usar_horquilla() -> void:
 	suelto.levantar(0)
 	equilibrio = 0.0
 	_desvio_palet = Vector2.ZERO
+	if suelto.tipo.placa:
+		_ignorados.erase(suelto)  # se puede pasar por encima
 	nivel.palet_soltado(suelto)
 
 

@@ -7,7 +7,8 @@
 script = ExtResource("1")
 id = &"herramientas"
 nombre = "Herramientas"
-precio = 600
+descripcion = "Arregla baches y huecos con cemento, para siempre."
+precio = 700
 foto = ExtResource("2")
-disponible = false
+disponible = true
 de_serie = false

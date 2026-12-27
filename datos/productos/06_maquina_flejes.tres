@@ -1,13 +1,14 @@
 [gd_resource type="Resource" script_class="Producto" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/producto.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tienda_maquina_flejes.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enflejadora.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"maquina_flejes"
 nombre = "Máquina de flejes"
-precio = 1500
+descripcion = "Precinta los palets sola y mucho más rápido."
+precio = 500
 foto = ExtResource("2")
-disponible = false
+disponible = true
 de_serie = false

@@ -1,29 +1,42 @@
 class_name Palet
 extends Node2D
 ## Un palet con su carga, montado con piezas según su TipoPalet.
-## La posición es el centro de su base en el suelo.
+## La posición es el centro de su base en el suelo. Las placas para tapar huecos se
+## llevan igual, así que también son palets, pero sin cajas.
 
 const MEDIA_ESCALA := Vector2(0.5, 0.5)  # los sprites están al doble de tamaño
 const HUELLA := Vector2(78, 32)
+## Desorden de las cajas sueltas en una torre: px a un lado y giro
+const DESORDEN := [[-3.0, 0.0], [5.0, 0.05], [-5.0, -0.06], [4.0, 0.09]]
+## Dónde se ven las cajas rotas sobre el dibujo de toda la carga, en fracciones de él
+const SITIOS_ROTAS: Array[Vector2] = [Vector2(-0.24, 0.24), Vector2(0.25, 0.22), Vector2(0.02, 0.62), Vector2(-0.02, 0.2)]
+const SITIOS_ROTAS_TORRE: Array[Vector2] = [Vector2(0, 0.8), Vector2(0, 0.56), Vector2(0, 0.35), Vector2(0, 0.15)]
 
 var tipo: TipoPalet
 var origen := Vector2.ZERO
 var casilla := Vector2i(-1, -1)  ## Columna y fila en el camión, o (-1, -1)
 var zona := -1  ## Al descargar, sitio del suelo donde está, o -1
 
+var precintado := false
+var rotas := 0  ## Cajas rotas que lleva
+var fleje := 0.0  ## De 0 a 1: lo que lleva precintado
+
 var piso := 0  ## 0: en el suelo. 1 o más: encima de otro palet
 var apoyo := 0.0  ## Altura en px a la que está apoyado
 
 var _base: Sprite2D
 var _carga: Node2D
+var _bloque := Sprite2D.new()  # el dibujo de toda la carga junta
 var _cajas: Array[Sprite2D] = []
 
 
-static func crear(p_tipo: TipoPalet, pos: Vector2) -> Palet:
+static func crear(p_tipo: TipoPalet, pos: Vector2, p_precintado := false, p_rotas := 0) -> Palet:
 	var p := Palet.new()
 	p.tipo = p_tipo
 	p.origen = pos
 	p.position = pos
+	p.precintado = p_precintado or p_tipo.viene_precintado
+	p.rotas = p_rotas
 	return p
 
 
@@ -36,6 +49,9 @@ func _ready() -> void:
 	_carga = Node2D.new()
 	_carga.position.y = 7
 	add_child(_carga)
+	_carga.add_child(_bloque)
+	if tipo.vacio():
+		return
 	var tam := tipo.caja.textura.get_size()
 	var escala := tipo.ancho_caja / tam.x
 	var alto := tam.y * escala
@@ -46,12 +62,53 @@ func _ready() -> void:
 			c.scale = Vector2(escala, escala)
 			var x := (col - (tipo.cajas_por_capa - 1) / 2.0) * tipo.ancho_caja
 			if tipo.cajas_por_capa == 1 and tipo.alturas > 1:
-				x += 2.0 if altura % 2 else -2.0
+				x += DESORDEN[altura][0]
+				c.rotation = DESORDEN[altura][1]
 			c.position = Vector2(x, -alto / 2 - altura * alto * tipo.caja.altura_frontal)
 			c.set_meta("sitio", c.position)
 			c.set_meta("altura", altura)
 			_carga.add_child(c)
 			_cajas.append(c)
+	_vestir()
+
+
+## Cajas sueltas o con los flejes puestos, y las rotas a la vista.
+func _vestir() -> void:
+	for n in _bloque.get_children():
+		n.queue_free()
+	_bloque.texture = tipo.textura_precintada if precintado else tipo.textura_suelta
+	var junta := _bloque.texture != null
+	for i in _cajas.size():
+		_cajas[i].visible = not junta
+		if tipo.se_rompe() and _cajas.size() - i <= rotas:
+			_cajas[i].texture = tipo.caja.textura_rota
+	if not junta:
+		return
+	var tam := _bloque.texture.get_size()
+	var ancho := tipo.ancho_precintada if precintado else tipo.ancho_suelta
+	_bloque.scale = Vector2.ONE * ancho / tam.x
+	_bloque.position.y = -tam.y * _bloque.scale.y / 2
+	if not tipo.se_rompe():
+		return
+	var torre := tipo.cajas_por_capa == 1
+	var sitios := SITIOS_ROTAS_TORRE if torre else SITIOS_ROTAS
+	for i in mini(rotas, sitios.size()):
+		var r := Sprite2D.new()
+		r.texture = tipo.caja.textura_rota
+		r.scale = Vector2.ONE * (60.0 if torre else 42.0) / r.texture.get_width() / _bloque.scale.x
+		r.position = Vector2(sitios[i].x, 0.5 - sitios[i].y) * tam
+		_bloque.add_child(r)
+
+
+func precintar() -> void:
+	precintado = true
+	fleje = 1.0
+	_vestir()
+
+
+func romper(cuantas: int) -> void:
+	rotas = mini(rotas + cuantas, tipo.cajas())
+	_vestir()
 
 
 func huella(centro := position) -> Rect2:
@@ -60,13 +117,21 @@ func huella(centro := position) -> Rect2:
 
 
 func alto_carga() -> float:
-	return 30.0 if _cajas.is_empty() else absf(_cajas.back().position.y) + 30.0
+	if _cajas.is_empty():
+		return 30.0
+	return _alto_bloque() if _bloque.texture else absf(_cajas.back().position.y) + 30.0
+
+
+func _alto_bloque() -> float:
+	return _bloque.texture.get_height() * _bloque.scale.y
 
 
 ## Altura a la que queda otro palet puesto encima.
 func alto_para_apilar() -> float:
 	if _cajas.is_empty():
 		return 14.0
+	if _bloque.texture:
+		return _alto_bloque() * 0.72
 	var alto := tipo.caja.textura.get_height() * tipo.ancho_caja / tipo.caja.textura.get_width()
 	return _cajas.size() / float(tipo.cajas_por_capa) * alto * tipo.caja.altura_frontal + 12.0
 
@@ -93,11 +158,25 @@ func tambalear(equilibrio: float) -> void:
 		c.position.x = c.get_meta("sitio").x + f * 6.0 * c.get_meta("altura")
 
 
-## La carga cae hacia `lado`. Devuelve cuántas cajas se rompen.
+## La carga cae hacia `lado`. Devuelve cuántas cajas se rompen: sueltas, según lo que
+## aguante la caja; precintadas, caen en bloque y casi no se rompen.
 func volcar(lado: float) -> int:
+	var sanas := tipo.cajas() - rotas
+	if precintado:
+		var nuevas := mini(Ajustes.ROTAS_CAIDA_PRECINTADO, sanas) if tipo.caja.rotas_al_caer > 0 else 0
+		if tipo.se_rompe():
+			romper(nuevas)
+		var cae := create_tween().set_parallel()
+		cae.tween_property(_carga, "rotation", lado * 1.45, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		cae.tween_property(_carga, "position:x", lado * 34.0, 0.45)
+		_desaparecer()
+		return nuevas
+	var nuevas := ceili(sanas * tipo.caja.rotas_al_caer)
 	_base.texture = tipo.textura_rota
+	_bloque.visible = false
 	for i in _cajas.size():
 		var c := _cajas[i]
+		c.visible = true
 		var altura: int = c.get_meta("altura")
 		var destino := Vector2(lado * (46 + altura * 30 + (i % 2) * 16), 6 + (i % 3) * 9 - 14)
 		var dur := 0.3 + altura * 0.08
@@ -105,16 +184,29 @@ func volcar(lado: float) -> int:
 		t.tween_property(c, "position:x", destino.x, dur)
 		t.tween_property(c, "position:y", destino.y, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		t.tween_property(c, "rotation", lado * 1.2, dur)
-		t.chain().tween_callback(_romper_caja.bind(c))
+		if i < nuevas + rotas:
+			t.chain().tween_callback(_romper_caja.bind(c))
+	create_tween().tween_property(_carga, "rotation", 0.0, 0.2)
+	_desaparecer()
+	return nuevas
+
+
+func _desaparecer() -> void:
 	var fin := create_tween()
-	fin.tween_property(_carga, "rotation", 0.0, 0.2)
-	fin.tween_interval(2.2)
+	fin.tween_interval(2.4)
 	fin.tween_property(self, "modulate:a", 0.0, 0.5)
 	fin.tween_callback(queue_free)
-	return _cajas.size()
 
 
 func _romper_caja(c: Sprite2D) -> void:
 	c.rotation = 0.0
 	if tipo.caja.textura_rota:
 		c.texture = tipo.caja.textura_rota
+
+
+# --- Solo las placas ---------------------------------------------------------
+
+## La madera cede bajo el toro: deja de tapar.
+func partir() -> void:
+	rotas = 1
+	_base.texture = tipo.textura_rota

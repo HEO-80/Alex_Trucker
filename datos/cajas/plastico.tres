@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TipoCaja" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/tipo_caja.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tienda_plastico.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/caja_plastico.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/caja_plastico_rota.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/monton_plastico.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cubo_plastico.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/torre_plastico.png" id="7"]
+
+[resource]
+script = ExtResource("1")
+id = &"plastico"
+nombre = "Plástico"
+resumen = "Solo se rompe con golpes fuertes."
+peso = 12.0
+aguante = 120.0
+fragilidad = 0.5
+sacudida_minima = 0.7
+rotas_al_caer = 0.25
+velocidad_traspaleta = 1.0
+altura_frontal = 0.58
+ancho_monton = 80.0
+ancho_cubo = 76.0
+ancho_torre = 54.0
+foto = ExtResource("2")
+textura = ExtResource("3")
+textura_rota = ExtResource("4")
+monton = ExtResource("5")
+cubo = ExtResource("6")
+torre = ExtResource("7")
