@@ -10,9 +10,7 @@ extends Resource
 @export var peso := 10.0  ## kg. Aún no se usa: fase 2
 @export var aguante := 30.0  ## kg que soporta encima. Aún no se usa: fase 2
 @export_group("Golpes")
-@export var fragilidad := 1.0  ## Multiplica lo que sufre en la carretera
-## Las sacudidas más flojas que esto no le hacen nada
-@export var sacudida_minima := 0.0
+@export var fragilidad := 1.0  ## Probabilidad de romperse en la carretera, y lo que sufre. 0: nunca
 @export var rotas_al_caer := 1.0  ## Fracción que se rompe si cae el palet suelto
 @export var velocidad_traspaleta := 1.0  ## Las que pesan la frenan. Al toro le da igual
 @export_group("Dibujos")

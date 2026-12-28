@@ -22,7 +22,7 @@ const SALAS := {
 	MEDIANO: {"fondo": "almacen_mediano_entradas", "k": 1.4, "arriba": 263.0, "abajo": 740.0, "izq": [104.0, 263.0, -0.53, 8.0], "der": [1240.0, 263.0, 0.53, 1336.0],
 		"camara": Rect2(640, 360, 601, 456), "fuera": Color("1b1d22")},
 }
-const CAMARA_MUELLE := Rect2(640, 312, 0, 268)
+const CAMARA_MUELLE := Rect2(640, 312, 0, 200)
 
 ## Cada paso y el que tiene al otro lado, de dos en dos: el 0 da al 1, el 2 al 3... `entre`: por
 ## dónde se pasa, a lo largo de la pared, ya en px de la sala.

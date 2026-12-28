@@ -16,7 +16,6 @@ resumen = "Aguanta poco."
 peso = 10.0
 aguante = 30.0
 fragilidad = 1.0
-sacudida_minima = 0.0
 rotas_al_caer = 1.0
 velocidad_traspaleta = 1.0
 altura_frontal = 0.52

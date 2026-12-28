@@ -240,6 +240,18 @@ static func peso() -> float:
 	return Guardado.leer("carga").reduce(func(s: float, c: Array) -> float: return s + caja * (Ajustes.PESO_PESADO if c[0] == "pesado" else 1.0), 0.0) / Ajustes.PALETS_TORO_MAX
 
 
+## Lo que le queda al camión de "corre", "acelera", "frena" o "gira" por lo que lleva, de 0 a 1.
+## Lo lleno que va se nota con cualquier caja; las que pesan quitan además su porcentaje.
+static func lastre(que: String) -> float:
+	var sin_flejes := Pedido.sin_flejes(int(Guardado.leer("pedido")))
+	var caja: String = Guardado.leer("caja")
+	var p: float = peso() * (1.0 if sin_flejes else Ajustes.PESO_CAJA.carton / Ajustes.PESO_CAJA.get(caja, 0.5))
+	var queda: float = 1.0 / (1.0 + p * {"corre": Ajustes.PESO_CORRE, "acelera": Ajustes.PESO_ACELERA, "frena": Ajustes.PESO_FRENA, "gira": Ajustes.PESO_GIRA}[que])
+	if sin_flejes or not Ajustes.LASTRE.has(caja):
+		return queda
+	return queda * (1.0 - Ajustes.LASTRE[caja][que] * minf(1.0, Guardado.leer("carga").size() / Ajustes.LASTRE_LLENO))
+
+
 static func kilos() -> String:
 	return Ui.euros(roundf(peso() * Ajustes.PESO_KILOS / 100.0) * 100.0).replace("€", "kg")
 

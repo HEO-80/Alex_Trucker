@@ -24,6 +24,8 @@ var _desvios := []  # carreteras cortadas: {desde, hasta, piquete, caminos}
 var _elegido: Array[int] = []  # por cuál de los caminos se rodea cada una. -1: ninguno
 var _s_desde: Array[float] = []  # px de la ruta en los que está cada desvío
 var _frenada := 0.0  # px/s perdidos en este frenazo
+var _frenando_ya := 0.0  # segundos que lleva
+var _sin_curva := 0.0  # lo que falta para que otra curva cuente aparte
 var _hay_golpe := false
 var _txt_carga: Label
 var _minimapa: Minimapa
@@ -535,7 +537,7 @@ func _mover_cruces(delta: float) -> void:
 			Sonido.sonar("frenazo")
 			_dolor = 2.0
 			_que_duele = "¡CUIDADO! FRENAZO"
-			_doler(carga.sacudir(Ajustes.DANO_SUSTO), "¡CUIDADO! FRENAZO")
+			_romper("¡CUIDADO! FRENAZO")
 
 
 func _physics_process(delta: float) -> void:
@@ -590,21 +592,32 @@ func _notification(que: int) -> void:
 ## Frenazos, curvas y baches de este tick.
 func _mover_carga(vel: float, rumbo: float, delta: float) -> void:
 	var pierde := vel - camion.vel
-	if pierde > 190.0 * delta and vel > 0 and not _hay_golpe:
-		_frenada += pierde
-		var fuerte := minf(pierde, _frenada - Partida.frenada_suave())
-		if fuerte > 0:
-			_sacudir(fuerte / Ajustes.CAMION_VELOCIDAD * Ajustes.DANO_FRENAZO, "¡FRENAZO!")
+	if (camion.frenando or pierde > 190.0 * delta) and vel > 0 and not _hay_golpe:
+		var antes := _frenada
+		_frenada += maxf(0.0, pierde)
+		_frenando_ya += delta
+		var tope := Partida.frenada_suave()
+		if antes < tope and _frenada >= tope:
+			_romper("¡FRENAZO!")
+		# Sin soltar el freno, otra
+		if _frenada >= tope and _frenando_ya >= Ajustes.FRENAZO_LARGO and _frenando_ya - delta < Ajustes.FRENAZO_LARGO:
+			_romper("¡FRENAZO LARGO!")
 	else:
 		_frenada = 0.0
+		_frenando_ya = 0.0
 	# La carga se va hacia fuera de la curva
 	var tira := -angle_difference(rumbo, camion.rumbo) / delta * camion.vel
-	if absf(tira) > Partida.giro_suave():
-		_sacudir((absf(tira) - Partida.giro_suave()) / 100.0 * Ajustes.DANO_CURVA * delta, "¡CURVA MUY RÁPIDA!")
 	if not camion.en_calzada() and absf(camion.vel) > 40:
 		_sacudir(absf(camion.vel) / Ajustes.CAMION_VELOCIDAD * Ajustes.DANO_CAMPO * Ajustes.SUSPENSION_BACHE[Partida.pieza("suspension")] * delta, "¡CAMPO A TRAVÉS!")
 	_medidor.visible = true
 	_medidor.mover(camion, tira, _frenada, delta)
+	# En rojo, una caja por curva
+	if absf(_medidor.giro) >= MedidorCamion.ROJO:
+		if _sin_curva <= 0.0:
+			_romper("¡CURVA MUY RÁPIDA!")
+		_sin_curva = Ajustes.CURVA_CALMA
+	else:
+		_sin_curva -= delta
 	for b in _baches:
 		var encima := camion.position.distance_to(b) < 52
 		if encima and not _pisados.has(b) and absf(camion.vel) > Ajustes.VELOCIDAD_BACHE_CARRETERA:
@@ -620,6 +633,11 @@ func _mover_carga(vel: float, rumbo: float, delta: float) -> void:
 ## Hoyo, hoyo con agua o piedras: en el mismo sitio, siempre el mismo.
 func _que_bache(p: Vector2) -> Array:
 	return Ajustes.BACHES[posmod(roundi(p.x) * 7 + roundi(p.y) * 13, Ajustes.BACHES.size())]
+
+
+## Lo que rompe una caja de una vez: frenazos, sustos y curvas en rojo.
+func _romper(motivo: String) -> void:
+	_doler(carga.romper(), motivo)
 
 
 func _sacudir(fuerza: float, motivo: String) -> void:
@@ -838,7 +856,7 @@ func _objetivo() -> Array[String]:
 			return ["PEDIDO %d: LA COMPETENCIA" % pedido, "OBJETIVO: llega a tiempo.\nLos camiones de la competencia te cierran el paso.\nEspera a que se despisten o amaga por un lado y pasa por el otro."]
 		"helada", "curling":
 			return ["PEDIDO %d: CARRETERA HELADA" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nEl camión derrapa al girar y le cuesta frenar.\nCuidado con las placas de hielo, los montículos de nieve\ny los camiones aparcados."]
-	return ["PEDIDO %d: VIAJE" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nLos hoyos, los frenazos y las curvas rápidas rompen cajas:\nque el medidor del camión no llegue al rojo. Frena si se cruza alguien.\nCada golpe a un coche suma %s a la deuda y puede romper cajas.\nSi es de frente y rápido, ¡game over!" % Ui.euros(Ajustes.MULTA_CHOQUE)]
+	return ["PEDIDO %d: VIAJE" % pedido, "OBJETIVO: llega al destino antes de que acabe el tiempo.\nSi el medidor del camión llega al rojo, se rompe una caja.\nFrena a toques, y con tiempo si se cruza alguien.\nCada golpe a un coche suma %s a la deuda y puede romper cajas.\nSi es de frente y rápido, ¡game over!" % Ui.euros(Ajustes.MULTA_CHOQUE)]
 
 
 func _clave_ayuda() -> String:

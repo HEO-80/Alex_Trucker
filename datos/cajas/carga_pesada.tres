@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = &"carga_pesada"
+fragilidad = 0.0
 nombre = "Carga pesada"
 medida = Vector2i(12, 8)
 peso = 300.0

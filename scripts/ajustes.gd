@@ -161,9 +161,13 @@ const CRUZADO_MENEO := 1.6  ## Lo que se mueve de más en el viaje
 const SUELTO_AGUANTA := 0.3  ## Lo que le llega a uno suelto
 const SUELTO_APILADO := 1.5  ## Suelto, con otro palet encima o debajo
 const FRENADA_SUAVE := 120.0  ## Px/s que se pueden perder de un frenazo sin que se mueva nada
-const DANO_FRENAZO := 0.6  ## Por perder de golpe toda la velocidad
+const FRENAZO_LARGO := 1.0  ## Segundos frenando sin soltar que rompen otra caja
+const CURVA_CALMA := 0.4  ## Segundos fuera del rojo para que otra curva cuente aparte
+## Una curva en rojo, un frenazo o un susto rompen una caja. Las buenas y lo atado la salvan a
+## veces: en tanto por uno, la probabilidad de que no se rompa. La de cada caja es 1 - su
+## `fragilidad`, en datos/cajas/: cartón 0, reforzado 8, plástico 15 y metálica 50 %.
+const ATADO_SALVA := {"flejes": 0.3, "film": 0.4, "doble": 0.55}
 const GIRO_SUAVE := 250.0  ## Lo que puede tirar la carga hacia un lado sin moverse: velocidad por radianes/s
-const DANO_CURVA := 0.39  ## Por segundo y por cada 100 que se pase
 const DANO_CAMPO := 0.1  ## Por segundo por la hierba, a la velocidad de la carretera
 const DANO_BACHE := 0.3  ## Al pasarlo a velocidad máxima
 const VELOCIDAD_BACHE_CARRETERA := 150.0  ## Más despacio no pasa nada
@@ -183,6 +187,9 @@ const PESO_ACELERA := 0.45  ## Cuánto menos acelera, frena y gira por cada unid
 const PESO_FRENA := 0.3
 const PESO_GIRA := 0.25
 const PESO_CORRE := 0.05
+## Lo que pierde el camión lleno con las cajas que más pesan, respecto a llevar cartón
+const LASTRE := {"plastico": {"corre": 0.1, "acelera": 0.1, "frena": 0.1, "gira": 0.1}, "metalica": {"corre": 0.2, "acelera": 0.35, "frena": 0.4, "gira": 0.4}}
+const LASTRE_LLENO := 6.0  ## Palets con los que ya se nota del todo
 const PESO_AVISO := 0.6  ## Desde aquí lo dice al salir
 const PIEZAS_FINO := 5  ## Con estas primeras al máximo, el camión viejo deja de dar tirones
 const MOTOR_VELOCIDAD: Array[float] = [1.0, 1.04, 1.08, 1.12]  ## Corre más. Con el 3 va casi como la policía
@@ -207,7 +214,6 @@ const ESTABILIDAD_CURVA: Array[float] = [1.0, 1.15, 1.3, 1.5]  ## Lo que aguanta
 const REFRIGERACION: Array[float] = [1.0, 0.8, 0.6, 0.45]  ## Lo que les llega a las neveras
 const SUSPENSION_NUEVA := 0.7  ## Lo que le llega a la carga con el camión nuevo
 const VELOCIDAD_SUSTO := 90.0  ## Más despacio, el que cruza se aparta y no pasa nada
-const DANO_SUSTO := 0.35  ## El frenazo que da Alex si se echa encima de alguien que cruza
 const SUSTO_FRENA := 0.3  ## Fracción de velocidad con la que se queda
 const HUECO_CRUCES := 2300.0  ## Px entre personas o animales que cruzan, al principio
 const HUECO_CRUCES_MIN := 1300.0

@@ -61,6 +61,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Con la traspaleta normal no se apila ni se llevan varios palets. Con el toro, dos de alto y hasta 3 juntos según el equilibrio de Alex. Más adelante, también elevadora, retráctil y trilateral.
 - El film se abre en el pedido 5.
 - Muelle lleno: vale cualquier palet y el camión del centro es el de Alex. Los demás tienen su tiempo y, si se acaba, se van sin cobrarse: nunca se pierde el pedido por eso. Los palets que no caben esperan fuera.
+- Una curva en rojo, un frenazo y un susto rompen una caja; un frenazo de más de un segundo, dos. A toques, nada. Todo va por porcentajes: `fragilidad` en `datos/cajas/`, y `ATADO_SALVA` y `LASTRE` en `ajustes.gd`.
 - El camión cargado pesa: metálica mucho, plástico algo, reforzado casi nada.
 - Con traspaleta se tiene que poder acabar cualquier pedido.
 - Entre descargar un pedido y cargar el siguiente hay un minijuego corto (`Cortos`). Van en lista y ninguno se repite hasta que han salido todos. La primera ronda sale en orden; después se elige. Siempre se puede saltar. Policía, llamadas y piquetes son del camión y no cuentan.
@@ -141,7 +142,7 @@ Scripts que hay que conocer:
 - `vueltas.gd`: qué minijuego toca en cada pedido, en qué vuelta va y qué ayuda en él.
 - `cortos.gd` (la lista y las rondas, sin gráficos) y `corto.gd`, que lo presenta o deja elegir. Los minijuegos se juegan como en RETOS, y con `Cortos.activo` al acabar siguen con el pedido.
 - `encargo.gd`: lo que dice el jefe al volver al almacén, con las frases en `datos/encargos.json`.
-- `carga_viaje.gd`: el daño de la carga en la carretera.
+- `carga_viaje.gd`: el daño de la carga en la carretera. `pruebas/comparar_viaje.tscn` hace un viaje con un bot y dice cuántas se rompen.
 - `probar.gd` y `menu_pruebas.gd`: el menú de PRUEBAS (F1), solo en versiones de depuración que no sean web. Usa otra partida con `Guardado.apartar()`. Un minijuego nuevo se añade en `Probar.LISTA`; sus botones de pausa y de final pasan por `Probar.al_pausar()` y `Probar.al_acabar()`.
 - `mando.gd`: los botones del mando y los nombres de tecla o botón de los carteles. No se escribe "ESPACIO" a mano: `Mando.tecla()`.
 - `sonido.gd`: todo el audio pasa por aquí.

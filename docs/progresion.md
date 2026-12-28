@@ -195,22 +195,14 @@ Con toro en la vuelta 2 y sin apartar, una de tres partidas acabó en despido a 
 
 **Hecho.** Antes de cada pedido se elige con cuáles se carga, entre las compradas. Cada tipo se compra una vez.
 
-| Caja | En la carretera | Si cae suelta | Traspaleta |
-|---|---|---|---|
-| Cartón | Aguanta poco | Se rompen todas | Normal |
-| Reforzado | La mitad de daño | La mitad | Normal |
-| Plástico | Solo con golpes fuertes | Una de cada cuatro | Normal |
-| Metálica | No se rompe | Ninguna | Al 75 % |
-
-**Peso.** El camión cargado acelera, frena y gira peor, según la caja y lo lleno que vaya. Sale al acabar de cargar y, si es mucho, al arrancar. Con 10 palets y sin mejoras, por cálculo:
-
-| Carga | Peso | Frenar del todo | Acelera | Curva a tope |
+| Caja | No se rompe | El camión, respecto a llevar cartón | Si cae suelta | Traspaleta |
 |---|---|---|---|---|
-| Vacío | 0 kg | 151 px | 100 % | 100 % |
-| Cartón | 3.000 kg | 165 px | 82 % | 13 % más abierta |
-| Reforzado | 3.300 kg | 167 px | 80 % | 14 % más abierta |
-| Plástico | 4.800 kg | 173 px | 74 % | 20 % más abierta |
-| Metálica | 8.400 kg | 187 px | 61 % | 35 % más abierta |
+| Cartón | 0 % | Igual | Se rompen todas | Normal |
+| Reforzado | 8 % | Igual | La mitad | Normal |
+| Plástico | 15 % | 10 % más lento, y frena y gira un 10 % peor | Una de cada cuatro | Normal |
+| Metálica | 50 % | 20 % más lento, acelera un 35 % peor, y frena y gira un 40 % peor | Ninguna | Al 75 % |
+
+**Peso.** Lo que quitan el plástico y el metal se nota del todo desde 6 palets; con menos, en proporción. Con cualquier caja, además, cuanto más lleno va el camión, peor acelera, frena y gira. Lo compensan las piezas de la tienda. Está en `Partida.lastre()` y en `LASTRE`, en `ajustes.gd`.
 
 Los palets grises pesan 1,4 veces más. Los valores son `PESO_...` en `ajustes.gd`.
 
@@ -228,7 +220,15 @@ Los palets grises pesan 1,4 veces más. Los valores son `PESO_...` en `ajustes.g
 - **Es viejo:** tarda en girar y en coger velocidad, da un tirón al arrancar y frena largo. Si no se pulsa nada, se va muy poco a poco a la derecha. Las piezas de la tienda lo quitan.
 - **Campo a través:** se sale y se entra por donde se quiera. Por la hierba va al 60 % y la carga se mueve más. Paran los edificios, las vallas, el piquete, los camiones aparcados y los troncos de los árboles. Los matorrales, no.
 - **Árboles y matorrales** a los lados. Personas y animales salen siempre de detrás de un matorral. En la carretera nevada no hay.
-- Frenazos, baches, golpes y curvas rápidas rompen cajas, sobre todo en los palets sueltos.
+- **Qué rompe cajas:**
+  - Curva con el medidor en rojo: una por curva.
+  - Susto, si se echa encima de una persona o un animal: una.
+  - Frenazo que llega al rojo: una. Si se frena más de un segundo sin soltar, dos.
+  - Frenar a toques: ninguna.
+  - Choque: al menos una.
+  - Hoyos y campo: se van sumando hasta que se rompe una.
+- La caja que le toca se salva según el tipo y según vaya atada: flejes, 30 %; film, 40 %; las dos cosas, 55 %. Le toca antes a un palet suelto. Los grises no se rompen.
+- Medido con un bot, sin tráfico, 6 palets de cartón sueltos y el pedido 2: a tope, 7 rotas; con cuidado, ninguna. Con metálicas se llega en 60 a 64 s, de 131.
 - Se cruzan personas y animales: en el pueblo, niños, abuelas, perros gatos y gallinas; en el campo, vacas, ovejas, jabalíes y alces. En la carretera helada, solo alces.
 - **A personas y animales nunca se les atropella:** se apartan, y el frenazo mueve la carga.
 - Piquetes que cortan la carretera y obligan a buscar otro camino, solo en su pedido de cada vuelta: uno, dos o tres.
@@ -454,12 +454,12 @@ En los 12 primeros, comprando, gana 9.246 €. El toro llega al acabar el pedido
 | Contestador | 350 € | Apunta los mensajes | 4 % |
 | Manos libres | 450 € | Hablar sin perder control ni policía | 6 % |
 | Máquina de flejes | 250 € | Precinta sola y más rápido | 8 % |
-| Cartón reforzado | 40 €, dura 2 pedidos | Se rompe la mitad | 8 % |
+| Cartón reforzado | 40 €, dura 2 pedidos | Se rompe un 8 % menos | 8 % |
 | Herramientas | 250 € | Arregla baches y huecos para siempre | 5 %, y 30 € por arreglo |
-| Plástico | 60 €, dura 1 pedido | Solo se rompe con golpes fuertes | 16 % |
+| Plástico | 60 €, dura 1 pedido | Se rompe un 15 % menos. El camión va un 10 % más lento | 16 % |
 | Toro | 600 € | Apila: más palets por pedido. No va de lado: cuesta manejarlo | Más palets |
 | Toro ágil | 1.000 € | Apila igual y va hacia donde se pulsa, también de lado | Más palets |
-| Metálica | 90 €, dura 1 pedido | No se rompe, pero pesa: frena y gira peor | 25 % |
+| Metálica | 90 €, dura 1 pedido | Se rompe la mitad. Frena y gira un 40 % peor | 25 % |
 | Dirección, 3 niveles | 90, 220 y 420 € | Deja de irse a la derecha y gira más cerrado | 2 % por nivel |
 | Frenos, 3 niveles | 90, 220 y 420 € | Frena antes | 2 % por nivel |
 | Suspensión, 3 niveles | 90, 220 y 420 € | Hoyos y campo mueven menos la carga | 3 % por nivel |
@@ -470,7 +470,7 @@ En los 12 primeros, comprando, gana 9.246 €. El toro llega al acabar el pedido
 | Minimapa | 250 € | Enseña la carretera que viene, los atajos, los cortes y la policía | - |
 | Almacén pequeño | 3.000 € | Fin de la parte 1. Pide el pedido 12 hecho y la deuda pagada |  |
 
-**Con y sin la mejora**, medido en el juego:
+**Con y sin la mejora**, medido en el juego. Lo de los flejes es de antes de cambiar cómo se rompen las cajas:
 
 | Mejora | Dónde se nota | Sin | Con |
 |---|---|---|---|

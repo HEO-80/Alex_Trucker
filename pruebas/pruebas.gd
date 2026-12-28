@@ -21,7 +21,7 @@ func _grupos() -> Array:
 			["CAMINOS DE TIERRA Y PLANTAS", _campo]],
 		[["EL TORO", _toro], ["BATERÍA DEL TORO", _bateria], ["ESTANTERÍAS", _estanterias], ["MUELLE LLENO", _camiones],
 			["CHOCAR CON LA POLICÍA", _choque_policia], ["BOTÓN COBRAR", _boton_cobrar], ["EL JEFE EXPLICA EL COBRO", _explica_cobro]],
-		[["LAS SALAS", _salas], ["LA ANTESALA", _antesala], ["SEGUIR EN CADA SALA", _seguir_en_sala]],
+		[["LAS SALAS", _salas], ["LA ANTESALA", _antesala], ["LO QUE ROMPE CAJAS", _romper_cajas], ["SEGUIR EN CADA SALA", _seguir_en_sala]],
 	]
 
 
@@ -1351,6 +1351,80 @@ func _carga_viaje() -> void:
 	_es("el alto suelto se rompe más", _rotas(["alto", 0, 0, 0, false, 0, false, false]) > suelto, true)
 	_es("cruzado se rompe más", _rotas(["estandar", 0, 0, 0, false, 0, false, true]) > suelto, true)
 	_es("una carga guardada de antes vale", _rotas(["estandar", 0, 0, 0, false, 0]), suelto)
+
+
+## Cuántas de 4000 veces se rompe la que le toca, en tanto por ciento.
+func _se_rompen(caja: String, palet: Array) -> int:
+	Guardado.escribir("pedido", 6.0)
+	Guardado.escribir("caja", caja)
+	var c := CargaViaje.new([palet])
+	var n := 0
+	for i in 4000:
+		c.carga[0][5] = 0
+		n += c.romper()
+	c.free()
+	return roundi(n / 40.0)
+
+
+## Una curva en rojo, un frenazo y un susto, una caja; un frenazo largo, dos; los toques, nada.
+func _romper_cajas() -> void:
+	seed(7)
+	var suelto := ["estandar", 0, 0, 0, false, 0, false, false, false]
+	for d: Array in [["carton", 100], ["carton_reforzado", 92], ["plastico", 85], ["metalica", 50]]:
+		_es("%s suelto se rompe el %d %%" % d, absi(_se_rompen(d[0], suelto) - d[1]) <= 3, true)
+	_es("con flejes, el 70 %", absi(_se_rompen("carton", ["estandar", 0, 0, 0, true, 0, false, false, false]) - 70) <= 3, true)
+	_es("el palet gris no se rompe", _se_rompen("carton", ["pesado", 0, 0, 0, true, 0, false, false, false]), 0)
+	_nueva()
+	var fila := range(6).map(func(k: int) -> Array: return ["estandar", k % 2 * 2, floori(k / 2.0), 0, false, 0, false, false, false])
+	for d: Array in [["pedido", 2.0], ["fase", "viaje"], ["semilla", 1.0], ["explicacion", 4.0], ["conducir", "apuntar"], ["carga", fila]]:
+		Guardado.escribir(d[0], d[1])
+	var lastres := {}
+	for caja: String in ["carton", "plastico", "metalica"]:
+		Guardado.escribir("caja", caja)
+		lastres[caja] = ["corre", "frena", "gira"].map(func(q: String) -> float: return Partida.lastre(q))
+	var quita := func(caja: String) -> Array: return range(3).map(func(k: int) -> int: return roundi(100 - 100 * lastres[caja][k] / lastres.carton[k]))
+	_es("el plástico quita un 10 % y el metal un 20 y un 40", [quita.call("plastico"), quita.call("metalica")], [[10, 10, 10], [20, 40, 40]])
+	Guardado.escribir("caja", "carton")
+	var v: Node = load("res://escenas/viaje.tscn").instantiate()
+	add_child(v)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	v.set_physics_process(false)
+	v._baches.clear()
+	var frenar := func(segundos: float) -> int:
+		var antes: int = v.carga.rotas
+		v.camion.vel = 280.0
+		for k in int(segundos * 60) + 20:
+			var va: float = v.camion.vel
+			var freno: bool = k < int(segundos * 60)
+			v.camion.apuntar(Vector2.ZERO, freno, 1 / 60.0)
+			v._hay_golpe = false
+			v._mover_carga(va, v.camion.rumbo, 1 / 60.0)
+		return v.carga.rotas - antes
+	var toques := 0
+	for k in 6:
+		toques += frenar.call(0.25)
+	_es("frenar a toques no rompe nada", toques, 0)
+	_es("un frenazo, una", frenar.call(0.8), 1)
+	_es("más de un segundo, dos", frenar.call(1.15), 2)
+	var curva := func(segundos: float) -> void:
+		for k in int(segundos * 60):
+			v.camion.vel = 280.0
+			v._mover_carga(280.0, v.camion.rumbo - 0.03, 1 / 60.0)
+	var recta := func(segundos: float) -> void:
+		for k in int(segundos * 60):
+			v._mover_carga(280.0, v.camion.rumbo, 1 / 60.0)
+	var habia: int = v.carga.rotas
+	curva.call(1.5)
+	_es("una curva en rojo, una, aunque dure", v.carga.rotas - habia, 1)
+	recta.call(1.0)
+	curva.call(0.5)
+	_es("otra curva, otra", v.carga.rotas - habia, 2)
+	habia = v.carga.rotas
+	v._romper("¡CUIDADO! FRENAZO")
+	_es("un susto, una", v.carga.rotas - habia, 1)
+	v.queue_free()
+	await get_tree().process_frame
 
 
 # --- Apilar ------------------------------------------------------------------

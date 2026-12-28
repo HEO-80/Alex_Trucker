@@ -12,11 +12,10 @@
 script = ExtResource("1")
 id = &"carton_reforzado"
 nombre = "Cartón reforzado"
-resumen = "Se rompe la mitad que el cartón."
+resumen = "Se rompe un 8 % menos que el cartón."
 peso = 12.0
 aguante = 60.0
-fragilidad = 0.5
-sacudida_minima = 0.0
+fragilidad = 0.92
 rotas_al_caer = 0.5
 velocidad_traspaleta = 1.0
 altura_frontal = 0.6

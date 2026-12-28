@@ -4,6 +4,8 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 28-12-2026, falta que Héctor lo pruebe
 
+- Las curvas en rojo, los frenazos y los sustos rompen una caja cada uno; un frenazo de más de un segundo, dos. A toques, nada
+- Las cajas van por porcentajes: el plástico se rompe un 15 % menos y el camión va un 10 % más lento; la metálica, la mitad, pero frena y gira un 40 % peor
 - La nave tiene cuatro salas: muelle, almacén pequeño (izquierda), sala de máquinas (derecha) y almacén mediano (abajo). Se vuelve por donde se ha entrado
 - El almacén pequeño sirve para apartar palets: 16 en el suelo, y encima con el toro
 - Las máquinas y las baterías están en la sala de máquinas, y ahí se cambia de una a otra

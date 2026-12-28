@@ -51,7 +51,7 @@ func _tipo(i: int) -> TipoPalet:
 
 
 func _sana(i: int) -> bool:
-	return _tipo(i).se_rompe() and carga[i][5] < _tipo(i).cajas()
+	return _tipo(i).caja != null and _tipo(i).caja.fragilidad > 0 and carga[i][5] < _tipo(i).cajas()
 
 
 func _apilado(i: int) -> bool:
@@ -65,12 +65,12 @@ func sacudir(fuerza: float) -> int:
 		fuerza *= Ajustes.SUSPENSION_NUEVA
 	var nuevas := 0
 	for i in carga.size():
-		if not _sana(i) or fuerza < _tipo(i).caja.sacudida_minima:
+		if not _sana(i):
 			continue
 		var f := fuerza * _vuelta * _tipo(i).inestabilidad * _tipo(i).caja.fragilidad
 		if carga[i][0] == "nevera":
 			f *= Ajustes.REFRIGERACION[Partida.pieza("refrigeracion")]
-			f *= 1.0 - 0.09 * (i * 3 % 7)  # no todas van igual de sujetas: no se rompen a la vez
+		f *= 1.0 - 0.09 * (i * 3 % 7)  # no todos van igual de sujetos: no se rompen a la vez
 		if cruzado(carga[i]):
 			f *= Ajustes.CRUZADO_MENEO
 		if carga[i][4]:
@@ -87,22 +87,35 @@ func sacudir(fuerza: float) -> int:
 	return nuevas
 
 
-## Un golpe rompe al menos una, la del palet que peor va, mejor si va suelto. El plástico
-## solo cede si es fuerte y el metal, nunca.
+## Un golpe rompe al menos una, si no se salva.
 func golpear(fuerza: float) -> int:
 	var nuevas := sacudir(fuerza)
-	if nuevas > 0:
-		return nuevas
+	return nuevas if nuevas > 0 else romper()
+
+
+## Le toca a una caja del palet que peor va, mejor si va suelto. Las buenas y las atadas se
+## salvan a veces. Devuelve cuántas se rompen.
+func romper() -> int:
 	var peor := -1
 	for i in carga.size():
-		if _sana(i) and fuerza >= _tipo(i).caja.sacudida_minima and (peor < 0 or _peligro(i) > _peligro(peor)):
+		if _sana(i) and (peor < 0 or _peligro(i) > _peligro(peor)):
 			peor = i
-	if peor < 0:
+	if peor < 0 or randf() >= probabilidad(peor):
 		return 0
 	carga[peor][5] += 1
 	rotas += 1
 	_pintar()
 	return 1
+
+
+## De que se rompa la que le toca a ese palet.
+func probabilidad(i: int) -> float:
+	var p: float = _tipo(i).caja.fragilidad
+	if carga[i][0] == "nevera":
+		return p * Ajustes.REFRIGERACION[Partida.pieza("refrigeracion")]
+	if carga[i][4]:
+		p *= 1.0 - Ajustes.ATADO_SALVA["doble" if doble(carga[i]) else ("film" if con_film(carga[i]) else "flejes")]
+	return p
 
 
 func _peligro(i: int) -> float:

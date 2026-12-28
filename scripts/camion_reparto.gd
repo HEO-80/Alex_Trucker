@@ -31,7 +31,12 @@ var _se_va: float = 0.0 if Partida.propio() else Ajustes.DIRECCION_SE_VA[Partida
 var _frenos: float = Ajustes.FRENOS_FRENADA[Partida.pieza("frenos")]
 var _motor: float = Ajustes.MOTOR_VELOCIDAD[Partida.pieza("motor")]
 var _turbo: float = Ajustes.TURBO_ACELERA[Partida.pieza("turbo")]
-var _peso := Partida.peso()  # cargado, le cuesta más todo
+var frenando := false  ## Con el freno pisado
+# Lo que le deja la carga: lleno, y con cajas que pesan, le cuesta más todo
+var _corre := Partida.lastre("corre")
+var _acelera := Partida.lastre("acelera")
+var _frena := Partida.lastre("frena")
+var _gira := Partida.lastre("gira")
 var _fino := Partida.camion_fino()  # ni da tirones ni tarda tanto en coger velocidad
 var _tiron := 0.0  # segundos que le quedan al tirón de arrancar
 var _parado := 0.0  # segundos parado con el freno puesto, antes de ir marcha atrás
@@ -76,8 +81,9 @@ func apuntar(hacia: Vector2, freno: bool, delta: float) -> void:
 func conducir(gas: bool, freno: bool, atras: bool, giro: float, delta: float, tope := INF, suelto := true) -> void:
 	var maxima := velocidad_maxima()
 	var corre := minf(maxima, tope)
-	var frenada := Ajustes.CAMION_FRENADA * (Ajustes.HIELO_FRENADA if hielo else 1.0) * _frenos / (1.0 + _peso * Ajustes.PESO_FRENA)
-	var acelera := Ajustes.CAMION_ACELERACION * (Ajustes.CAMION_FINO if _fino else 1.0) * _turbo / (1.0 + _peso * Ajustes.PESO_ACELERA)
+	var frenada := Ajustes.CAMION_FRENADA * (Ajustes.HIELO_FRENADA if hielo else 1.0) * _frenos * _frena
+	var acelera := Ajustes.CAMION_ACELERACION * (Ajustes.CAMION_FINO if _fino else 1.0) * _turbo * _acelera
+	frenando = (freno or atras) and vel > 0
 	if freno or (atras and vel > 0):
 		vel = move_toward(vel, 0, frenada * delta)
 		_parado = 0.0
@@ -124,7 +130,7 @@ func _fuerza_tiron() -> float:
 
 
 func velocidad_maxima() -> float:
-	return Ajustes.CAMION_VELOCIDAD * _motor / (1.0 + _peso * Ajustes.PESO_CORRE) * _suelo()
+	return Ajustes.CAMION_VELOCIDAD * _motor * _corre * _suelo()
 
 
 ## Lo que deja correr el suelo.
@@ -142,7 +148,7 @@ func en_calzada() -> bool:
 ## gira cerrado y rápido, más abierto.
 func giro_maximo() -> float:
 	var v := absf(vel)
-	var radio := lerpf(Ajustes.CAMION_RADIO[0], Ajustes.CAMION_RADIO[1], pow(v / Ajustes.CAMION_VELOCIDAD, 1.5)) * _radio * (1.0 + _peso * Ajustes.PESO_GIRA)
+	var radio := lerpf(Ajustes.CAMION_RADIO[0], Ajustes.CAMION_RADIO[1], pow(v / Ajustes.CAMION_VELOCIDAD, 1.5)) * _radio / _gira
 	return v / radio * manejo
 
 
