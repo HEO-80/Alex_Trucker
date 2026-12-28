@@ -117,7 +117,7 @@ static func palets(n: int, semilla: int, toro: bool) -> Array[TipoPalet]:
 
 ## Si al cargar hay más camiones que el nuestro. Ver camiones.gd
 static func con_camiones(n: int) -> bool:
-	return especial(n) == "muelle" or (n >= Ajustes.PEDIDO_VACIAR and not sin_flejes(n))
+	return especial(n) == "muelle" or (Probar.actual.id == "vaciar" if Probar.activa else Cortos.con_camion(n))
 
 
 static func _barajar(lista: Array, d: RandomNumberGenerator) -> void:

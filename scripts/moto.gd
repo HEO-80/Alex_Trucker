@@ -441,10 +441,11 @@ func _llegar() -> void:
 		Guardado.escribir("moto_fantasma", _cinta, false)
 		Guardado.guardar()
 	Sonido.sonar("record" if batido else "puntos")
+	Cortos.ganado = Cortos.activo
 	var filas := [["Tiempo", "%.1f s" % tiempo, "icono_tiempo"], ["Récord", "%.1f s" % Guardado.leer("record_moto"), "icono_trofeo"],
 		["Saltos bien caídos", str(moto.buenos), "flecha_ruta"], ["Vueltas y tirabuzones", str(moto.vueltas + moto.tirabuzones), "estrella"], ["Caballito", "%.1f s" % moto.s_caballito, "moto_rueda"], ["Golpes al paquete", "%d de %d" % [moto.golpes, Ajustes.MOTO_GOLPES], "paquete_roto" if moto.golpes else "paquete"]]
 	if _reto:
-		_panel = Ui.cuadro(_interfaz, "¡NUEVO RÉCORD!" if batido else "¡ENTREGADO!", filas, [["OTRA VEZ", _otra], ["RETOS", _a_retos]], -1, false)
+		_panel = Ui.cuadro(_interfaz, "¡NUEVO RÉCORD!" if batido else "¡ENTREGADO!", filas, Cortos.botones(_otra, _a_retos, get_tree()), -1, false)
 		return
 	await get_tree().create_timer(0.8).timeout
 	if not Partida.propio():
@@ -463,7 +464,7 @@ func _fallar(roto: bool) -> void:
 	Sonido.sonar("cajas_accidente" if roto else "frenada")
 	var titulo := "SE HA ROTO EL PAQUETE" if roto else "SE ACABÓ EL TIEMPO"
 	if _reto:
-		_panel = Ui.cuadro(_interfaz, titulo, [], [["OTRA VEZ", _otra], ["RETOS", _a_retos]], -1, false)
+		_panel = Ui.cuadro(_interfaz, titulo, [], Cortos.botones(_otra, _a_retos, get_tree()), -1, false)
 		return
 	_panel = Ui.cuadro(_interfaz, titulo, [], Probar.al_pausar([["REPETIR", _otra], ["ENTREGARLO ASÍ" if roto else "ENTREGARLO TARDE", _tarde]]), -1, false)
 	Ui.poner_mensaje(_panel, "Puedes repetir la carrera o entregarlo %s\ny cobrar solo %s." % ["roto" if roto else "tarde", Ui.euros(Ajustes.MOTO_TARDE)])

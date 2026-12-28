@@ -11,6 +11,7 @@ static func hay() -> bool:
 
 
 func _ready() -> void:
+	Cortos.activo = false
 	montar("RETOS")
 	var centro := CenterContainer.new()
 	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE

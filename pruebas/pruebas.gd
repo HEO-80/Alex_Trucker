@@ -28,6 +28,8 @@ func _ready() -> void:
 	Guardado.escribir("conducir", "apuntar")
 	_grupo = "EL TORO"
 	await _toro()
+	_grupo = "MINIJUEGOS ENTRE PEDIDOS"
+	_entre_pedidos()
 	_grupo = "CAMINOS DE TIERRA Y PLANTAS"
 	await _campo()
 	_grupo = "BATERÍA DEL TORO"
@@ -55,6 +57,56 @@ func _empujar_bateria(c: CambioBateria, mal := false) -> void:
 			return
 		var frena := c.v * c.v / (2.0 * Ajustes.BATERIA_FRENA)
 		c.mover((c.meta() - c.x) * signf(c.v if c.v else c.meta() - c.x) > (-0.2 if mal and c.fallos == 0 else frena), 1 / 60.0)
+
+
+## Cinco vueltas: antes de cada pedido hay siempre un minijuego y no se repiten seguidos.
+func _entre_pedidos() -> void:
+	const ESTRENA := {"averia": "averia_jugada", "aparcar": "aparcar_jugada", "torre": "torre_jugada", "moto": "moto_jugada"}
+	var sin_nada := 0
+	var seguidos := 0
+	var casi := 0
+	var todos := 0
+	for toro in 2:
+		for s in 40:
+			_nueva()
+			Guardado.escribir("juegos_semilla", float(s), false)
+			Guardado.escribir("compras", ["toro"] if toro else [], false)
+			var cuenta := {}
+			var salen: Array[String] = []
+			for n in range(1, 61):
+				Guardado.escribir("pedido", float(n), false)
+				Cortos.preparar(n)
+				var cual := Cortos.cual()
+				var juego := Vueltas.juego(n)
+				sin_nada += int(n > 1 and cual == "" and juego not in ["torre", "moto", "averia"])
+				for c: String in [cual, Cortos.DEL_PEDIDO.get(juego, "")]:
+					if c == "":
+						continue
+					seguidos += int(c in salen.slice(-1))
+					casi += int(c in salen.slice(-2))
+					todos += 1
+					salen.append(c)
+					cuenta[c] = cuenta.get(c, 0) + 1
+				if ESTRENA.has(juego):
+					Guardado.escribir(ESTRENA[juego], true, false)
+				if s == 0 and n == 12:
+					print("    primera vuelta, %s: %s" % ["con toro" if toro else "sin toro", ", ".join(salen)])
+			if cuenta.size() != 5 + toro:
+				_es("salen todos", cuenta, "")
+	_es("antes de cada pedido hay uno", sin_nada, 0)
+	_es("nunca dos iguales seguidos", seguidos, 0)
+	_es("ni con uno solo en medio, salvo rarezas: %d de %d" % [casi, todos], casi < todos * 0.01, true)
+	_nueva()
+	Guardado.escribir("pedido", 5.0)
+	Guardado.escribir("averia_jugada", true)
+	Cortos.preparar(5)
+	var antes: String = Cortos.cual()
+	_es("falta jugarlo", Cortos.toca(), true)
+	Cortos.preparar(5)
+	_es("si se sale y se vuelve, es el mismo", [Cortos.cual(), Cortos.toca()], [antes, true])
+	_en_disco('{"version": 8, "actual": 0, "partidas": [{"pedido": 5, "fase": "carga"}]}')
+	_es("una partida a medias sigue con su orden", Vueltas.juego(5), "torre")
+	_nueva()
 
 
 func _campo() -> void:
@@ -347,8 +399,8 @@ func _aparcar() -> void:
 	_es("indicaciones falsas del obrero", falsas, 0)
 	randomize()
 	# Los golpes y quien lo aparque van al recibo, y no se repite
-	Guardado.escribir("pedido", 2.0)
-	_es("toca en el 2", Partida.toca_aparcar(), true)
+	Guardado.escribir("pedido", 3.0)
+	_es("toca en el 3", Partida.toca_aparcar(), true)
 	Partida.acabar_aparcar(2, 1, true)
 	_es("al recibo", Guardado.leer("apuntes"), [["Golpes al aparcar", -30.0], ["Te lo ha aparcado otro", -30.0]])
 	_es("ya no toca", [Partida.toca_aparcar(), Guardado.leer("pedido_rotas")], [false, 1.0])
@@ -415,7 +467,7 @@ func _vueltas() -> void:
 		return suma / 11
 	var sube: float = media.call(1) / media.call(0)
 	_es("la segunda vuelta paga alrededor de un 30 %% más: %.2f" % sube, sube > 1.25 and sube < 1.4, true)
-	_es("la avería, solo en el 3", range(1, 13).filter(func(n: int) -> bool: return Averia.toca(n, 7) != ""), [3])
+	_es("la avería, solo en el 2", range(1, 13).filter(func(n: int) -> bool: return Averia.toca(n, 7) != ""), [2])
 	_es("los piquetes, solo en el 8", range(1, 13).filter(func(n: int) -> bool: return Pedido.camino(n, 7).desvios.any(func(v: Dictionary) -> bool: return not v.has("atajo"))), [8])
 	for n: int in range(1, 25):
 		for s in 5:
@@ -429,8 +481,8 @@ func _vueltas() -> void:
 
 	# Partidas con los 14 pedidos de antes
 	for caso: Array in [
-			[{"pedido": 2, "fase": "carga"}, ["aparcar", "averia", "muelle", "torre", "moto", "contrarreloj", "cambio", "rivales", "neveras", "helada", "curling"]],
-			[{"pedido": 4, "fase": "descarga", "deuda": 5161}, ["muelle", "aparcar", "averia", "torre", "moto", "contrarreloj", "cambio", "rivales", "neveras", "helada", "curling"]],
+			[{"pedido": 2, "fase": "carga"}, ["averia", "aparcar", "torre", "muelle", "contrarreloj", "moto", "cambio", "rivales", "neveras", "helada", "curling"]],
+			[{"pedido": 4, "fase": "descarga", "deuda": 5161}, ["muelle", "averia", "aparcar", "torre", "contrarreloj", "moto", "cambio", "rivales", "neveras", "helada", "curling"]],
 			[{"pedido": 13, "fase": "viaje", "aparcar_jugada": true, "averia_jugada": true, "torre_jugada": true, "moto_jugada": true}, ["helada", "curling"]],
 			[{"pedido": 1, "fase": "viaje"}, Ajustes.PRIMERA_VUELTA]]:
 		_en_disco(JSON.stringify({"version": 4, "actual": 0, "partidas": [caso[0]]}))
@@ -1091,7 +1143,9 @@ func _camiones() -> void:
 	var corto := Camiones.lista(4, 0)
 	_es("el que tiene prisa espera menos", corto[1].queda < corto[0].queda, true)
 	Guardado.escribir("pedido", 1.0)
-	_es("el pedido 1 y el 2, solo el nuestro", [Pedido.con_camiones(1), Pedido.con_camiones(2), Pedido.con_camiones(3)], [false, false, true])
+	_es("normalmente, solo el nuestro", [1, 2, 3, 6].map(Pedido.con_camiones), [false, false, false, false])
+	Guardado.escribir("corto", {"pedido": 6.0, "cual": "camion", "hecho": true})
+	_es("cuando toca, hay que vaciar otro", [Pedido.con_camiones(6), Pedido.con_camiones(7)], [true, false])
 
 	Guardado.escribir("juegos_semilla", 5.0)
 	var n := 1

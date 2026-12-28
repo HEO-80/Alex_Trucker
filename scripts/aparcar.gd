@@ -373,6 +373,7 @@ func _acabar(otro: bool) -> void:
 		if batido:
 			records[str(_cual)] = [float(e), float(patio.maniobras)]
 		Sonido.sonar("record" if e == 3 else "palet_colocado")
+	Cortos.ganado = Cortos.activo and (not otro or Cortos.ganado)
 	if not _reto:
 		Partida.acabar_aparcar(patio.golpes, _rotas, otro)
 	Guardado.guardar()
@@ -397,7 +398,7 @@ func _acabar(otro: bool) -> void:
 		filas = [["Te lo ha aparcado otro", "", "patio_blanco"]]
 	if cuesta and not _reto:
 		filas.append(["Se descuenta al cobrar", "-" + Ui.euros(cuesta), "icono_billetes"])
-	var botones := [["OTRA VEZ", _otra], ["RETOS", _a_retos]] if _reto else Probar.al_acabar([["A DESCARGAR", func() -> void: Partida.continuar(get_tree())]])
+	var botones := Cortos.botones(_otra, _a_retos, get_tree()) if _reto else Probar.al_acabar([["A DESCARGAR", func() -> void: Partida.continuar(get_tree())]])
 	_panel = Ui.cuadro(_interfaz, "¡NUEVO RÉCORD!" if batido and _reto else "¡APARCADO!", filas, botones, -1 if otro else e, false)
 
 

@@ -436,6 +436,7 @@ func _perder() -> void:
 
 
 func _fin_del_reto() -> void:
+	Cortos.ganado = Cortos.activo
 	var id: String = Ajustes.AVERIAS[nivel].id
 	var record: Dictionary = Guardado.leer("record_averia")
 	var batido: bool = record[id] == 0.0 or tiempo < record[id]

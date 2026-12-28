@@ -25,6 +25,7 @@ const LISTA: Array[Dictionary] = [
 	{"id": "policia", "nombre": "PERSECUCIÓN DE LA POLICÍA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "contrarreloj", "camino": 28},
 	{"id": "rivales", "nombre": "CAMIONES DE LA COMPETENCIA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "rivales", "camino": 24},
 	{"id": "muelle", "nombre": "MUELLE LLENO", "estado": HECHO, "escena": "pantalla_1", "fase": "carga", "especial": "muelle"},
+	{"id": "vaciar", "nombre": "DESCARGAR UN CAMIÓN QUE LLEGA", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
 	{"id": "torre_traspaleta", "nombre": "TORRE CON LA TRASPALETA", "estado": HECHO, "escena": "torre", "fase": "carga"},
 	{"id": "torre_toro", "nombre": "TORRE CON EL TORO", "estado": HECHO, "escena": "torre", "fase": "carga"},
 	{"id": "neveras", "nombre": "CARGA DE NEVERAS", "estado": HECHO, "escena": "pantalla_1", "fase": "carga", "especial": "neveras"},
@@ -74,6 +75,7 @@ static func se_puede() -> bool:
 ## Al abrir el menú de pruebas: desde aquí se guarda todo aparte.
 static func entrar() -> void:
 	activa = false
+	Cortos.activo = false
 	Partida.a_la_tienda = false
 	Partida.producto_senalado = ""
 	if _vistas == null:

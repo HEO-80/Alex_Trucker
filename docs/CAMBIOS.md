@@ -4,6 +4,9 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 28-12-2026, falta que Héctor lo pruebe
 
+- Entre un pedido y el siguiente hay siempre un minijuego corto, sin repetir los últimos
+- Vaciar un camión que llega ya no pasa en cada pedido: es uno de esos minijuegos
+- La primera vuelta cambia de orden. Las partidas que la tienen a medias siguen con el suyo
 - Cambio de batería del toro: se saca y se mete con otro toro. Hay que desenchufar antes, enchufar después y dejar la gastada cargando
 - El almacén de las estanterías, niveles 1 y 2: preparar y guardar pedidos, con vista de frente. Solo en PRUEBAS y en RETOS
 - Árboles y matorrales junto a la carretera: personas y animales salen de detrás de uno

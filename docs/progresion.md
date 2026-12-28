@@ -70,12 +70,12 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | Pedido | Primera vuelta |
 |---|---|
 | 1 | Introducción, primer trayecto y traspaleta |
-| 2 | Marcha atrás |
-| 3 | La avería. Primera llamada y primeros palets cruzados |
-| 4 | Muelle lleno |
-| 5 | La Torre |
-| 6 | El paquete urgente, en moto |
-| 7 | Contrarreloj con la policía: si se para, no se llega a tiempo. Mientras persigue, no hay tráfico |
+| 2 | La avería: la tubería |
+| 3 | Marcha atrás. Primera llamada y primeros palets cruzados |
+| 4 | La Torre |
+| 5 | Muelle lleno |
+| 6 | Contrarreloj con la policía: si se para, no se llega a tiempo. Mientras persigue, no hay tráfico |
+| 7 | El paquete urgente, en moto |
 | 8 | Piquete y el jefe cambia la entrega |
 | 9 | Camiones de la competencia |
 | 10 | Neveras por la cinta. Si se llena, la primera se cae |
@@ -90,6 +90,20 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Partidas de antes:** siguen con los minijuegos que les falten y luego empiezan otra vuelta.
 - **Curling:** se apunta, se elige la fuerza y se lanza cada nevera hacia tres dianas de 20, 30 y 50 puntos. Cada punto es 1 €. Nunca se pierde.
 - **Neveras:** no se precintan. Con la traspaleta son 6 y con el toro, 10, apiladas.
+
+## Entre un pedido y el siguiente
+
+**Hecho.** Después de descargar no se vuelve a cargar directamente: antes de cada pedido hay siempre un minijuego corto. Es `cortos.gd`.
+
+- **Cuáles:** la tubería, vaciar un camión que llega, la batería (con toro), marcha atrás, La Torre y la moto. Cada uno entra en el turno cuando ya se ha estrenado en su pedido.
+- **Sin repetir:** sale el que lleva más tiempo sin salir. Nunca dos iguales seguidos. Se evitan también el penúltimo y los que ya traen los dos pedidos siguientes; solo falla en menos del 1 % de los casos, sin toro y con neveras, porque quedan pocos.
+- Si el pedido ya empieza con uno (tubería, Torre o moto), vale ese.
+- Con la batería del toro baja, toca la batería.
+- Policía, llamadas, piquetes, competencia y hielo son cosas del camión: no cuentan como minijuego.
+- Se pueden repetir o dejar mal: el pedido sigue. Si sale bien, 20 € al cobrar. La batería paga lo suyo.
+- El almacén de las estanterías no entra todavía: Héctor quiere jugarlo antes.
+
+Primera vuelta, sin toro: tubería, camión, marcha atrás, Torre, tubería, muelle lleno, marcha atrás, moto, Torre, tubería, marcha atrás, camión y moto.
 
 ## El pedido
 
@@ -110,7 +124,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Material de cada pedido:** 5 flejes, 4 de film desde el pedido 5, 2 tablas de madera y 1 placa de metal. Se repone al volver al almacén. Lo que sobra no se acumula. En cada camión se puede comprar un paquete de 3 flejes más y otro de 2 de film más, a 20 € cada uno. Al empezar sale un aviso corto: "6 palets, 5 flejes".
 - **Placas:** se ponen, se vuelven a coger y se cambian de sitio las veces que haga falta. La madera se rompe si pasa el toro, y no hay otra hasta el siguiente pedido.
 - **Film:** zona a la izquierda, con candado hasta el pedido 5.
-- **Un pedido, un cobro:** desde el pedido 3 se vacía un camión que llega (4 palets con traspaleta, 6 con toro), se carga el de Alex con esos y los del suelo, se lleva y se descarga. Son dos descargas y una carga por cobro. No pasa con neveras, curling ni moto. Es `camiones.gd`.
+- **Un pedido, un cobro:** se carga, se lleva y se descarga. Cuando toca como minijuego, antes hay que vaciar un camión que llega (4 palets con traspaleta, 6 con toro) y cargar el de Alex con esos y los del suelo. Es `camiones.gd`.
 - **Muelle lleno:** una vez por vuelta. Van llegando camiones, unos para vaciar y otros para llenar, y puede haber tres a la vez: todos de descarga, todos de carga o mezclados (`MUELLE_CAMIONES`). Los que no tienen puerta hacen cola.
   - Cada uno tiene su tiempo, escrito en la rampa. Los que ponen "¡PRISA!" esperan menos de la mitad y pagan el doble: 24 € por palet en vez de 12.
   - Si se acaba su tiempo, se va y no se cobra. No es perder: el pedido solo pide terminar el camión de Alex, que está en el centro y no se va. A veces antes hay que vaciar otro en esa puerta.

@@ -17,6 +17,12 @@ static func continuar(arbol: SceneTree) -> void:
 		return
 	if Guardado.leer("fase") == "carga":
 		_montar_compras()
+		Cortos.activo = false
+		if not Probar.activa:
+			Cortos.preparar(int(Guardado.leer("pedido")))
+			if Cortos.toca():
+				arbol.change_scene_to_file("res://escenas/corto.tscn")
+				return
 	var escena: String = ESCENAS.get(Guardado.leer("fase"), "intro")
 	if Guardado.leer("fase") == "descarga" and Pedido.especial(int(Guardado.leer("pedido"))) == "curling":
 		escena = "curling"

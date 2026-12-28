@@ -279,8 +279,12 @@ const MENEO_TRISTE := 1.12
 const PEDIDOS_TRISTE := 2  ## Los que dura
 
 # --- Las vueltas: ningún minijuego se repite hasta que han salido todos (vueltas.gd) ---
-const PRIMERA_VUELTA: Array[String] = ["almacen", "aparcar", "averia", "muelle", "torre", "moto", "contrarreloj", "cambio", "rivales",
+const PRIMERA_VUELTA: Array[String] = ["almacen", "averia", "aparcar", "torre", "muelle", "contrarreloj", "moto", "cambio", "rivales",
 	"neveras", "helada", "curling"]
+## El orden de antes, para las partidas que van por la primera vuelta
+const PRIMERA_VUELTA_ANTES: Array[String] = ["almacen", "aparcar", "averia", "muelle", "torre", "moto", "contrarreloj", "cambio", "rivales",
+	"neveras", "helada", "curling"]
+const CORTO_EUROS := 20.0  ## Al cobrar, por el minijuego corto de entre dos pedidos, si sale bien
 ## Cómo se llama cada uno en la tienda y los productos que se notan en él
 const JUEGOS := {
 	"almacen": {"nombre": "carga normal", "ayudan": ["toro", "maquina_flejes", "suspension", "estabilidad"]},
@@ -380,7 +384,7 @@ const CAMION_SIN_PRISA := 2.2  ## Los demás esperan por esto
 const CAMION_CADA := 40.0  ## Segundos entre camión y camión
 const LADO_CADA := 5.0  ## Y entre palet y palet, por los lados
 ## En los demás pedidos: el camión que hay que vaciar para cargar el nuestro
-const PEDIDO_VACIAR := 3  ## Desde este
+const PEDIDO_VACIAR := 3  ## Desde este puede tocar vaciar un camión: ver cortos.gd
 const VACIAR_ANTES: Array[int] = [4, 6]  ## Con traspaleta y con toro
 const VACIAR_SEGUNDOS := 5.0  ## Más por cada uno: hay que entrar a por él
 const MUELLE_LLENO_EUROS := 12  ## Por cada palet sacado o metido para otro camión

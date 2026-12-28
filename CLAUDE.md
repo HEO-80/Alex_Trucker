@@ -37,7 +37,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 
 **Reglas del juego**
 - A personas y animales nunca se les atropella.
-- Un solo cobro por pedido, al descargar. Desde el pedido 3 son dos descargas y una carga: vaciar un camión que llega, cargar el de Alex y descargarlo. La rapidez cuenta solo en el viaje.
+- Un solo cobro por pedido, al descargar. Se carga, se lleva y se descarga; vaciar además un camión que llega es un minijuego corto, no algo de cada pedido. La rapidez cuenta solo en el viaje.
 - La mitad del cobro va a la deuda, en cada viaje. Alex se lleva siempre al menos el 35 % de lo que paga el pedido (`MINIMO_BOLSILLO`). Golpes, multas y mecánico van a la deuda, nunca al bolsillo.
 - Las piezas del camión tienen 3 niveles: en `compras` salen una vez por nivel y se leen con `Partida.pieza()`.
 - Se carga donde se descargó. Con almacén propio, siempre en el suyo.
@@ -62,6 +62,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Muelle lleno: vale cualquier palet y el camión del centro es el de Alex. Los demás tienen su tiempo y, si se acaba, se van sin cobrarse: nunca se pierde el pedido por eso. Los palets que no caben esperan fuera.
 - El camión cargado pesa: metálica mucho, plástico algo, reforzado casi nada.
 - Con traspaleta se tiene que poder acabar cualquier pedido.
+- Entre descargar un pedido y cargar el siguiente hay siempre un minijuego corto, y nunca dos iguales seguidos (`Cortos`). Policía, llamadas y piquetes son del camión y no cuentan.
 - Cada vuelta son 12 pedidos y ningún minijuego se repite hasta que han salido todos (`PRIMERA_VUELTA` y `JUEGOS` en `ajustes.gd`). El almacén se compra al acabar el 12.
 - La segunda vuelta paga un 30 % más por pedido que la primera.
 - Cada vuelta es más difícil, con tope en la cuarta, y todo se tiene que poder ganar sin comprar nada.
@@ -133,6 +134,7 @@ Scripts que hay que conocer:
 - `pausa.gd`: la pausa de toda la partida y la tienda encima del juego. Lo que funcione al momento de comprarlo se pone en `al_comprar()` de cada escena; lo que espera al almacén, en `Ajustes.SE_MONTA`.
 - `como_se_juega.gd`: las páginas de ayuda. Sus capturas están en `assets/ayuda/`.
 - `vueltas.gd`: qué minijuego toca en cada pedido, en qué vuelta va y qué ayuda en él.
+- `cortos.gd` (cuál toca entre dos pedidos, sin gráficos) y `corto.gd`, que lo presenta. Los minijuegos se juegan como en RETOS, y con `Cortos.activo` al acabar siguen con el pedido.
 - `encargo.gd`: lo que dice el jefe al volver al almacén, con las frases en `datos/encargos.json`.
 - `carga_viaje.gd`: el daño de la carga en la carretera.
 - `probar.gd` y `menu_pruebas.gd`: el menú de PRUEBAS (F1), solo en versiones de depuración que no sean web. Usa otra partida con `Guardado.apartar()`. Un minijuego nuevo se añade en `Probar.LISTA`; sus botones de pausa y de final pasan por `Probar.al_pausar()` y `Probar.al_acabar()`.

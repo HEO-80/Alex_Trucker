@@ -99,7 +99,7 @@ func _ofrecer() -> void:
 	var botones := [["¡VAMOS!", _elegir.bind("traspaleta")]]
 	if Partida.tiene("toro"):
 		botones = [["TRASPALETA", _elegir.bind("traspaleta")], ["TORO", _elegir.bind("toro")]]
-	botones.append(["VOLVER" if desde_menu else "AHORA NO", _ir_al_menu if desde_menu else _seguir])
+	botones.append(["VOLVER" if desde_menu and not Cortos.activo else "AHORA NO", _ir_al_menu if desde_menu else _seguir])
 	_panel = Ui.cuadro(_interfaz, "¡RETO!", [], botones, -1, false)
 	var lineas := ["¿Cuántas cajas puedes llevar?"]
 	for id: String in NOMBRES:
@@ -337,6 +337,7 @@ func _acabar(cajas: int, motivo := "") -> void:
 	_planto.visible = false
 	_numero.get_parent().visible = false
 	var batido := cajas > record(maquina)
+	Cortos.ganado = Cortos.activo and (cajas > 0 or Cortos.ganado)
 	if batido:
 		Guardado.leer("record_torre")[maquina] = float(cajas)
 	var euros := roundi(premio(cajas) * Partida.paga_vuelta()) if con_premio else 0
@@ -384,6 +385,9 @@ func _cuadro_pausa() -> Control:
 
 func _ir_al_menu() -> void:
 	maquina = ""
+	if Cortos.activo:
+		Cortos.acabar(get_tree())
+		return
 	super()
 
 

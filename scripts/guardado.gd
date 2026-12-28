@@ -6,7 +6,7 @@ class_name Guardado
 ## números, con decimales. Las partidas antiguas lo reciben solas. Si un dato cambia de
 ## nombre o de significado, sube VERSION y conviértelo en _migrar().
 
-const VERSION := 8
+const VERSION := 9
 const MAX_PARTIDAS := 4
 ## Comunes a todas las partidas. Sonido: de 0 a 1
 const AJUSTES := {
@@ -93,6 +93,8 @@ const POR_DEFECTO := {
 	"jefe_explicado": false,
 	"policia_explicada": false,
 	## El reto de la torre
+	"corto": {},  # el minijuego de antes de este pedido: ver cortos.gd
+	"cortos": [],  # los últimos que han salido
 	"encargo_visto": 0.0,  # el último pedido en el que ha hablado el jefe
 	"torre_ofrecida": 0.0,  # el último pedido en el que ha salido
 	"torre_jugada": false,  # ya se puede repetir desde el menú
@@ -306,6 +308,11 @@ static func _migrar(leido: Dictionary, version: int) -> Dictionary:
 		for p in leido.partidas:
 			if p is Dictionary:
 				_gastar_cajas(p)
+	if version < 9 and leido.get("partidas") is Array:
+		for p in leido.partidas:
+			# La primera vuelta ha cambiado de orden: quien la tenga a medias sigue con el suyo
+			if p is Dictionary and version >= 5 and float(p.get("pedido", 1.0)) > 1.0 and not p.get("juegos"):
+				p["juegos"] = Ajustes.PRIMERA_VUELTA_ANTES.duplicate()
 	return leido
 
 
