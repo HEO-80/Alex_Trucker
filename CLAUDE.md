@@ -30,7 +30,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Diálogos en bocadillo, con cara y placa. Alex a la derecha; los demás, a la izquierda. Sin voces.
 
 **Controles**
-- Primero móvil, en horizontal. Todo se maneja con táctil, con teclado y con mando.
+- Primero móvil, en horizontal. Todo se maneja con táctil, con teclado y con mando. La palanca solo se dibuja en pantallas táctiles.
 - El camión va hacia donde se pulsa en la pantalla, mire hacia donde mire, y nada lo lleva por el carril. Se mueve en 360 grados: 8 direcciones solo con las flechas; palanca, mando y ratón, el ángulo exacto. El modo "Volante" (izquierda y derecha del camión) está en Opciones. No vale para la moto ni para aparcar.
 - Se puede ir campo a través, al 60 %. Es viejo: tarda en girar, arranca a tirones y frena largo. Solo se va a la derecha si no se pulsa nada.
 - Antes de cada parte salen el objetivo y los controles, y el tiempo no corre.
@@ -41,6 +41,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - La mitad del cobro va a la deuda, en cada viaje. Alex se lleva siempre al menos el 35 % de lo que paga el pedido (`MINIMO_BOLSILLO`). Golpes, multas y mecánico van a la deuda, nunca al bolsillo.
 - Las piezas del camión tienen 3 niveles: en `compras` salen una vez por nivel y se leen con `Partida.pieza()`.
 - Se carga donde se descargó. Con almacén propio, siempre en el suyo.
+- La batería y las máquinas se cambian en la sala de máquinas.
 - Las puertas junto al camión son de otros camiones, que están fuera. No son pasos.
 - El palet se precinta solo al dejarlo en los flejes. Con el muelle lleno, los flejes vuelven a 5 con cada camión.
 - El material se repone en cada pedido (`Ajustes.MATERIAL`) y no se acumula. Se compra un paquete de flejes y otro de film por camión (`Ajustes.PAQUETE`).
@@ -62,7 +63,10 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Muelle lleno: vale cualquier palet y el camión del centro es el de Alex. Los demás tienen su tiempo y, si se acaba, se van sin cobrarse: nunca se pierde el pedido por eso. Los palets que no caben esperan fuera.
 - El camión cargado pesa: metálica mucho, plástico algo, reforzado casi nada.
 - Con traspaleta se tiene que poder acabar cualquier pedido.
-- Entre descargar un pedido y cargar el siguiente hay siempre un minijuego corto, y nunca dos iguales seguidos (`Cortos`). Policía, llamadas y piquetes son del camión y no cuentan.
+- Entre descargar un pedido y cargar el siguiente hay un minijuego corto (`Cortos`). Van en lista y ninguno se repite hasta que han salido todos. La primera ronda sale en orden; después se elige. Siempre se puede saltar. Policía, llamadas y piquetes son del camión y no cuentan.
+- Las estanterías entran en esa lista con `Ajustes.corto_estanterias`, cuando Héctor lo diga.
+- La nave: camiones arriba, antesala a la izquierda, máquinas a la derecha y almacén mediano abajo. Se vuelve por donde se ha entrado. Lo de un pedido normal está en el muelle.
+- La antesala no tiene estanterías: es para apartar palets. No es obligatoria, pero desde la segunda vuelta el muelle lleno sale mejor con ella.
 - Cada vuelta son 12 pedidos y ningún minijuego se repite hasta que han salido todos (`PRIMERA_VUELTA` y `JUEGOS` en `ajustes.gd`). El almacén se compra al acabar el 12.
 - La segunda vuelta paga un 30 % más por pedido que la primera.
 - Cada vuelta es más difícil, con tope en la cuarta, y todo se tiene que poder ganar sin comprar nada.
@@ -119,6 +123,7 @@ Scripts que hay que conocer:
 - `patrulla.gd` y `persecucion.gd`: la policía. Corre más en recta, gira peor y va lenta por la hierba.
 - `pista.gd`: campo abierto para tocar el camión, solo en PRUEBAS.
 - `toro.gd` (el ágil y el dibujo en 8 direcciones) y `toro_barato.gd`, que hereda de él.
+- `nave.gd` (las salas y los pasos, sin gráficos), `nave_guardada.gd` (el almacén a medias) y `plano_nave.gd` (el de la pausa). Las salas están en la misma escena, separadas hacia abajo.
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
 - `torre.gd`, que hereda de `almacen.gd`, `palet_torre.gd` y `foto_torre.gd`: el reto. La torre se calcula, sin física.
 - `pantalla.gd`: F9 oculta los marcadores, solo en pruebas. Para el juego con el móvil en vertical.
@@ -134,7 +139,7 @@ Scripts que hay que conocer:
 - `pausa.gd`: la pausa de toda la partida y la tienda encima del juego. Lo que funcione al momento de comprarlo se pone en `al_comprar()` de cada escena; lo que espera al almacén, en `Ajustes.SE_MONTA`.
 - `como_se_juega.gd`: las páginas de ayuda. Sus capturas están en `assets/ayuda/`.
 - `vueltas.gd`: qué minijuego toca en cada pedido, en qué vuelta va y qué ayuda en él.
-- `cortos.gd` (cuál toca entre dos pedidos, sin gráficos) y `corto.gd`, que lo presenta. Los minijuegos se juegan como en RETOS, y con `Cortos.activo` al acabar siguen con el pedido.
+- `cortos.gd` (la lista y las rondas, sin gráficos) y `corto.gd`, que lo presenta o deja elegir. Los minijuegos se juegan como en RETOS, y con `Cortos.activo` al acabar siguen con el pedido.
 - `encargo.gd`: lo que dice el jefe al volver al almacén, con las frases en `datos/encargos.json`.
 - `carga_viaje.gd`: el daño de la carga en la carretera.
 - `probar.gd` y `menu_pruebas.gd`: el menú de PRUEBAS (F1), solo en versiones de depuración que no sean web. Usa otra partida con `Guardado.apartar()`. Un minijuego nuevo se añade en `Probar.LISTA`; sus botones de pausa y de final pasan por `Probar.al_pausar()` y `Probar.al_acabar()`.
@@ -147,7 +152,8 @@ Un producto se puede comprar con `disponible = true`, que se pone cuando ya hace
 
 - Renderizador Compatibility. Base de 1280x720, `canvas_items`, `expand`. Filtro de texturas Linear.
 - Interfaz anclada a los bordes, respetando la zona segura del móvil. Botones táctiles de 96x96 px como mínimo.
-- Pruebas: `godot --headless --path . res://pruebas/pruebas.tscn`. Pásalas al tocar guardado, dinero, cobro, pedidos o apilar.
+- Pruebas: `godot --headless --path . res://pruebas/pruebas.tscn`. Pásalas al tocar guardado, dinero, cobro, pedidos, apilar o la nave. Con `-- parte=1` (hasta 4) corre solo un grupo, y se pueden lanzar a la vez.
+- El bot torpe es `pruebas/bot_muelle.gd`; `comparar_muelle.tscn` mide el muelle lleno o, con `pedido=N`, una carga normal. Hay que lanzarlo con `--fixed-fps 60`.
 - Al cambiar una pieza de carretera, compruébala en `escenas/prueba_carretera.tscn`. La leyenda de los mapas está en `scripts/recorrido.gd`.
 
 **Web**

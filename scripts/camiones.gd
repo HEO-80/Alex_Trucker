@@ -33,6 +33,7 @@ var _cada := 0.0  # segundos hasta el siguiente camión
 var _lado := 0.0  # segundos hasta el siguiente palet por los lados
 var _izquierda := true
 var _color := 0
+var trayendo: Array[TipoPalet] = []  ## Los que van por el paso ahora mismo
 var _entrando := 0  # palets que están pasando por un lado
 
 
@@ -46,7 +47,7 @@ static func lista(n: int, semilla: int) -> Array[Dictionary]:
 		var cuantos: int = -Ajustes.MUELLE_SACAR[toro] if "D" in s else Ajustes.MUELLE_METER[toro]
 		var tiempo: float = Ajustes.CAMION_BASE + absi(cuantos) * Ajustes.CAMION_PALET
 		r.append({"palets": cuantos, "prisa": "!" in s, "centro": "^" in s,
-			"queda": tiempo * (1.0 if "!" in s else Ajustes.CAMION_SIN_PRISA)})
+			"queda": tiempo * (1.0 if "!" in s else Ajustes.CAMION_SIN_PRISA[Vueltas.grado(n)])})
 	return r
 
 
@@ -64,7 +65,7 @@ func _init(p_nivel: Nivel, cuantos: int, semilla: int) -> void:
 	por_venir = lista(nivel.pedido, semilla)
 	for c in por_venir:
 		_total += absi(c.palets)
-		_segundos += absi(c.palets) * Ajustes.MUELLE_SEGUNDOS[int(c.palets > 0)]
+		_segundos += absi(c.palets) * Ajustes.MUELLE_SEGUNDOS[int(c.palets > 0)] + maxi(0, -c.palets) * Ajustes.MUELLE_APARTAR[Vueltas.grado(nivel.pedido)]
 	# Al empezar ya hay uno en cada puerta de los lados
 	for i: int in [1, 0, 2]:
 		var j := por_venir.find_custom(func(c: Dictionary) -> bool: return c.centro == (i == 1))
@@ -261,13 +262,15 @@ func _por_los_lados(delta: float) -> void:
 
 func _traer(tipo: TipoPalet, sitio: Vector2, izquierda: bool) -> void:
 	_entrando += 1
-	var p := Palet.crear(tipo, Vector2(-90 if izquierda else 1370, sitio.y), false, 0)
+	trayendo.append(tipo)
+	var p := Palet.crear(tipo, Vector2(320 if izquierda else 971, 900), false, 0)
 	nivel._mundo.add_child(p)
 	var t := create_tween()
 	t.tween_property(p, "position", sitio, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await t.finished
 	p.queue_free()
 	_entrando -= 1
+	trayendo.erase(tipo)
 	var zona := Rect2(sitio - Palet.HUELLA / 2, Palet.HUELLA)
 	if nivel.cabe(zona, []) and not nivel.traspaleta.pisa(zona):
 		nivel._poner_palet(tipo, sitio)

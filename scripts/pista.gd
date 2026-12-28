@@ -33,6 +33,10 @@ func _preparar() -> void:
 	cortes = []
 
 
+func _con_plantas() -> bool:
+	return false
+
+
 func _ready() -> void:
 	super()
 	for k in _aviso_dado:

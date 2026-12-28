@@ -33,6 +33,7 @@ var tipos: Array[TipoPalet] = []
 var sitios: Array[Vector2] = []  ## Dónde sale cada palet
 var baches: Array[Vector2] = []
 var huecos: Array[Vector2] = []
+var suelo := SUELO
 var objetos: Array = []  ## [imagen, centro del suelo, huella que bloquea el paso]
 
 var _por_salir := 0  # precintados caídos que aún no han vuelto a salir
@@ -326,13 +327,13 @@ func _sprite(tex: Texture2D, pos: Vector2) -> Sprite2D:
 	return s
 
 
-func _texto_suelo(contenido: String, centro: Vector2) -> void:
+func _texto_suelo(contenido: String, centro: Vector2, letra := 22) -> void:
 	var t := Label.new()
 	t.text = contenido
 	t.add_theme_font_override("font", Ui.fuente())
-	t.add_theme_font_size_override("font_size", 22)
+	t.add_theme_font_size_override("font_size", letra)
 	t.add_theme_color_override("font_color", Color("d9a934", 0.9))
-	t.size = Vector2(240, 30)
+	t.size = Vector2(300, letra + 8)
 	t.position = centro - t.size / 2
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(t)
@@ -355,7 +356,7 @@ func cabe(r: Rect2, ignorar: Array[Palet]) -> bool:
 	if dentro:
 		if not _cabe_en_camion(r):
 			return false
-	elif not SUELO.encloses(r):
+	elif not suelo.encloses(r):
 		return false
 	for s in _solidos:
 		if s.intersects(r):

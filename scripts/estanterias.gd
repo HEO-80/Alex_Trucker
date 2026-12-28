@@ -551,6 +551,7 @@ func _ganar() -> void:
 		Guardado.sumar("dinero", euros)
 		Guardado.sumar("dinero_ganado", euros)
 	Guardado.guardar()
+	Cortos.ganado = Cortos.activo
 	await get_tree().create_timer(0.8).timeout
 	if hoja.limpio() and not Partida.propio():
 		await _habla("jefe_cara_sonriente", FRASE_BIEN)
@@ -562,6 +563,13 @@ func _ganar() -> void:
 		filas.append(["Seguidos sin fallos", str(racha + 1), "icono_trofeo"])
 	_panel = Ui.cuadro(_interfaz, "¡NUEVO RÉCORD!" if batido else "PEDIDO TERMINADO", filas,
 		Probar.al_acabar([["OTRA VEZ", _repetir], ["SEGUIR", _ir_al_menu]]), estrellas, false)
+
+
+func _ir_al_menu() -> void:
+	if Cortos.activo:
+		Cortos.acabar(get_tree())
+	else:
+		super()
 
 
 func _cuadro_pausa() -> Control:

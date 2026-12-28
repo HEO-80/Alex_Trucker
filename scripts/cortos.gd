@@ -1,13 +1,13 @@
 class_name Cortos
 ## El minijuego corto que hay entre descargar un pedido y cargar el siguiente, para no estar
-## siempre en el muelle. Sale el que lleva más sin salir, y nunca dos iguales seguidos. Se evitan
-## también el penúltimo y los que ya traen los dos pedidos siguientes. Policía, llamadas y piquetes son del camión y no
-## cuentan. Se juega en corto.gd; "camion" es vaciar uno que llega, ya en el muelle.
+## siempre en el muelle. Van en el orden de Ajustes.CORTOS y ninguno se repite hasta que han salido
+## todos. La primera ronda sale sola; en las demás se elige entre los que faltan. Si el pedido ya
+## trae uno propio, cuenta como jugado. Policía, llamadas y piquetes son del camión y no cuentan.
+## Se juega en corto.gd; "camion" es vaciar uno que llega, ya en el muelle.
 
-const TODOS: Array[String] = ["tuberia", "camion", "bateria", "aparcar", "torre", "moto"]
 ## Los de cada pedido que ya son uno de estos
 const DEL_PEDIDO := {"averia": "tuberia", "muelle": "camion", "aparcar": "aparcar", "torre": "torre", "moto": "moto"}
-const RECUERDA := 12
+const ELEGIR := "elegir"
 
 static var activo := false  ## Se está jugando uno: al acabar sigue el pedido y no va a RETOS
 static var ganado := false
@@ -17,16 +17,44 @@ static func _del_pedido(n: int) -> String:
 	return DEL_PEDIDO.get(Vueltas.juego(n), "")
 
 
-## Los que se pueden jugar antes de este pedido. Cada uno se estrena en su pedido.
 static func _puede(cual: String, n: int) -> bool:
 	match cual:
-		"tuberia":
-			return Guardado.leer("averia_jugada")
 		"camion":
 			return n >= Ajustes.PEDIDO_VACIAR and not Pedido.sin_flejes(n)
 		"bateria":
 			return Partida.tiene("toro")
-	return Guardado.leer(cual + "_jugada")
+		"estanterias":
+			return Ajustes.corto_estanterias
+	return true
+
+
+static func hechos() -> Array:
+	return Guardado.leer("cortos_hechos")
+
+
+## El último que se ha jugado antes de este pedido, corto o del pedido anterior.
+static func _previo(n: int) -> String:
+	var antes: Dictionary = Guardado.leer("corto")
+	if _del_pedido(n - 1) != "":
+		return _del_pedido(n - 1)
+	return antes.get("previo", "") if int(antes.get("pedido", 0)) == n else antes.get("cual", "")
+
+
+## Los que faltan de esta ronda y se pueden jugar antes de este pedido. Los que traen él y los dos
+## siguientes no están: ya van a salir solos. Tampoco el que se acaba de jugar.
+static func faltan(n: int, siguientes := 2) -> Array:
+	var no := hechos() + [_previo(n)]
+	for i in siguientes + 1:
+		no.append(_del_pedido(n + i))
+	return Ajustes.CORTOS.filter(func(c: String) -> bool: return _puede(c, n) and c not in no)
+
+
+## Los que se enseñan para elegir.
+static func para_elegir(n: int) -> Array:
+	for siguientes: int in [2, 1, 0]:
+		if faltan(n, siguientes):
+			return faltan(n, siguientes)
+	return []
 
 
 ## Decide el de este pedido, una sola vez. "": el propio pedido ya empieza con uno.
@@ -34,36 +62,48 @@ static func preparar(n: int) -> void:
 	if int(Guardado.leer("corto").get("pedido", 0)) == n:
 		return
 	var suyo := _del_pedido(n)
+	var previo := _previo(n)
+	if suyo != "":
+		anotar(suyo)
 	var cual := ""
 	if n > 1 and not (suyo in ["torre", "moto"] or Averia.toca(n, 0) == "tuberia"):
-		cual = _elegir(n, suyo)
-	Guardado.escribir("corto", {"pedido": float(n), "cual": cual, "hecho": cual in ["", "camion"]}, false)
-	for c: String in [cual, suyo]:
-		if c != "":
-			anotar(c)
+		if faltan(n, 1).is_empty():  # no queda ninguno, o solo el que ya trae el pedido que viene
+			_otra_ronda(suyo)
+		var quedan := para_elegir(n)
+		if quedan:
+			cual = quedan[0] if int(Guardado.leer("cortos_ronda")) == 1 else ELEGIR
+	Guardado.escribir("corto", {"pedido": float(n), "cual": cual, "hecho": cual == "", "previo": previo}, false)
 	Guardado.guardar()
 
 
-static func _elegir(n: int, suyo: String) -> String:
-	var antes: Array = Guardado.leer("cortos")
-	var pueden := TODOS.filter(func(c: String) -> bool: return _puede(c, n) and c != suyo and c not in antes.slice(-1))
-	# Si hay pocos para elegir, se perdona primero lo del pedido que viene
-	for vetados: Array in [antes.slice(-2) + [_del_pedido(n + 1), _del_pedido(n + 2)], antes.slice(-2) + [_del_pedido(n + 1)], antes.slice(-2), []]:
-		var quedan := pueden.filter(func(c: String) -> bool: return c not in vetados)
-		if quedan.is_empty():
-			continue
-		if "bateria" in quedan and Bateria.avisa():
-			return "bateria"
-		var mejor: String = quedan[0]
-		for c: String in quedan:
-			if antes.rfind(c) < antes.rfind(mejor):
-				mejor = c
-		return mejor
-	return ""
+## Vuelven a estar todos, menos el que se acaba de jugar.
+static func _otra_ronda(suyo: String) -> void:
+	Guardado.sumar("cortos_ronda", 1)
+	Guardado.escribir("cortos_hechos", [suyo] if suyo != "" else [], false)
 
 
+## Ha salido, se juegue bien, mal o se salte. En una ronda acabada, empieza otra.
 static func anotar(cual: String) -> void:
-	Guardado.escribir("cortos", (Guardado.leer("cortos") + [cual]).slice(-RECUERDA), false)
+	if cual in hechos():
+		# Lo trae un pedido y ya había salido en esta ronda: no cuenta dos veces
+		return
+	Guardado.escribir("cortos_hechos", hechos() + [cual], false)
+
+
+## En las rondas en las que se elige, el elegido.
+static func elegir(cual_: String) -> void:
+	Guardado.leer("corto").cual = cual_
+	Guardado.guardar()
+
+
+## Se pasa al pedido sin jugarlo. No quita nada. Si aún no se había elegido, siguen faltando los mismos.
+static func saltar(arbol: SceneTree) -> void:
+	var c: Dictionary = Guardado.leer("corto")
+	if c.cual != ELEGIR:
+		anotar(c.cual)
+	c.cual = ""
+	ganado = false
+	acabar(arbol)
 
 
 static func cual() -> String:
@@ -84,6 +124,8 @@ static func con_camion(n: int) -> bool:
 static func acabar(arbol: SceneTree) -> void:
 	activo = false
 	Guardado.leer("corto").hecho = true
+	if cual() != "":
+		anotar(cual())
 	if ganado:
 		ganado = false
 		Partida.apuntar("Trabajos entre pedidos", Ajustes.CORTO_EUROS)

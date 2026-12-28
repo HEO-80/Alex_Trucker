@@ -33,6 +33,8 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Palets cruzados que hay que enderezar | Hecho |
 | Habilidad de equilibrio: 2 y 3 palets juntos con el toro | Hecho |
 | Muelle lleno: vaciar y llenar varios camiones | Hecho |
+| La nave: antesala, sala de máquinas y almacén mediano | Hecho. Falta que Héctor la pruebe |
+| Trabajos en las estanterías del almacén mediano | Pendiente |
 | Film transparente y retractiladora | Hecho |
 | Parte 2, pequeño | A medias: camión nuevo y sala vacía |
 | Parte 2: personal, mediano, grande y puerto | Pendiente |
@@ -95,15 +97,16 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 **Hecho.** Después de descargar no se vuelve a cargar directamente: antes de cada pedido hay siempre un minijuego corto. Es `cortos.gd`.
 
-- **Cuáles:** la tubería, vaciar un camión que llega, la batería (con toro), marcha atrás, La Torre y la moto. Cada uno entra en el turno cuando ya se ha estrenado en su pedido.
-- **Sin repetir:** sale el que lleva más tiempo sin salir. Nunca dos iguales seguidos. Se evitan también el penúltimo y los que ya traen los dos pedidos siguientes; solo falla en menos del 1 % de los casos, sin toro y con neveras, porque quedan pocos.
-- Si el pedido ya empieza con uno (tubería, Torre o moto), vale ese.
-- Con la batería del toro baja, toca la batería.
-- Policía, llamadas, piquetes, competencia y hielo son cosas del camión: no cuentan como minijuego.
+- **La lista** (`CORTOS` en `ajustes.gd`): tubería, La Torre, batería (con toro), marcha atrás, descargar un camión, la moto y el almacén de estanterías.
+- **Por rondas:** sale uno detrás de otro y ninguno se repite hasta que han salido todos.
+- **La primera ronda sale en orden. Desde la segunda, se elige** en un cartel con los que faltan, con su dibujo y su nombre.
+- Si uno no se puede jugar todavía, se salta y entra en cuanto se pueda.
+- Si el pedido ya trae uno propio, cuenta como jugado. Los que traen los dos pedidos siguientes se guardan para entonces. El de un pedido sí puede haber salido ya en la ronda.
+- Nunca dos iguales seguidos.
+- **Saltar:** siempre se puede. No quita nada.
+- **Estanterías:** desactivado con `corto_estanterias` en `ajustes.gd`, hasta que Héctor lo juegue.
 - Se pueden repetir o dejar mal: el pedido sigue. Si sale bien, 20 € al cobrar. La batería paga lo suyo.
-- El almacén de las estanterías no entra todavía: Héctor quiere jugarlo antes.
-
-Primera vuelta, sin toro: tubería, camión, marcha atrás, Torre, tubería, muelle lleno, marcha atrás, moto, Torre, tubería, marcha atrás, camión y moto.
+- Policía, llamadas, piquetes, competencia y hielo son cosas del camión: no cuentan.
 
 ## El pedido
 
@@ -128,9 +131,41 @@ Primera vuelta, sin toro: tubería, camión, marcha atrás, Torre, tubería, mue
 - **Muelle lleno:** una vez por vuelta. Van llegando camiones, unos para vaciar y otros para llenar, y puede haber tres a la vez: todos de descarga, todos de carga o mezclados (`MUELLE_CAMIONES`). Los que no tienen puerta hacen cola.
   - Cada uno tiene su tiempo, escrito en la rampa. Los que ponen "¡PRISA!" esperan menos de la mitad y pagan el doble: 24 € por palet en vez de 12.
   - Si se acaba su tiempo, se va y no se cobra. No es perder: el pedido solo pide terminar el camión de Alex, que está en el centro y no se va. A veces antes hay que vaciar otro en esa puerta.
-  - Por los pasos de los lados entran palets, uno cada 5 segundos si hay sitio. Si no, se acumulan fuera y lo pone: "FUERA, 4 PALETS".
+  - Desde la segunda vuelta empieza con 5 o 6 palets en el suelo y primero hay que vaciar: sin apartar no caben. Ver La nave.
+  - Por los pasos de abajo entran palets, uno cada 5 segundos si hay sitio. Si no, se acumulan fuera y lo pone: "FUERA, 4 PALETS".
   - Vale cualquier palet y se deja donde se quiera. Los flejes vuelven a 5 con cada camión terminado.
 - **Explicaciones:** cuatro carteles la primera vez. Se pueden saltar y volver a ver.
+
+## La nave
+
+**Hecho.** Cuatro salas unidas. Se vuelve siempre por donde se ha entrado, también con un palet. Es `nave.gd`.
+
+| Sala | Dónde | Para qué |
+|---|---|---|
+| Muelle | En el centro, con los camiones arriba | Todo lo de un pedido normal |
+| Almacén pequeño, la antesala | Izquierda | Apartar palets: 4 zonas de 4, 16 en el suelo. Con el toro, de dos en dos |
+| Sala de máquinas | Derecha | Cambiar de máquina y cambiar la batería |
+| Almacén mediano | Abajo, con dos entradas | 12 estanterías, de la A a la L. De momento solo se recorre: guardar y preparar pedidos ahí está pendiente |
+
+- El tiempo corre en todas las salas. La cámara sigue a Alex.
+- La antesala nunca es obligatoria. Un número en su paso dice cuántos palets hay.
+- Fuera del muelle, un marcador dice qué piden los camiones. La pausa enseña un plano con los palets y con Alex.
+- Al salir del juego se guarda todo, en la sala que sea (`nave_guardada.gd`). Al acabar el pedido se recogen los palets que sobren, sin perder dinero.
+- No se puede dejar un palet delante de un paso ni en el pasillo de abajo del muelle.
+
+**Muelle lleno, con y sin apartar.** Segundos hasta tener listo el camión de Alex. Lo juega un bot torpe, que reacciona medio segundo tarde y roza a menudo (`pruebas/comparar_muelle.tscn`). Dos partidas de cada; en la vuelta 2 con traspaleta, cuatro, y con toro apartando, tres:
+
+| Vuelta | Máquina | Todo en el muelle | Apartando | Tiempo que da |
+|---|---|---|---|---|
+| 1 | Traspaleta | 169 a 177 | 176 a 183 | 327 |
+| 2 | Traspaleta | 537 a 550, con 3 camiones perdidos | 452 a 483, ninguno perdido | 621 |
+| 2 | Toro ágil | 668 a 674, con 2 o 3 perdidos | 537 a 585, uno perdido | 829 |
+| 3 | Traspaleta | 560 a 628, con 2 o 3 perdidos | 402 a 470, ninguno perdido | 725 |
+| 4 | Traspaleta | 682 a 700, con 3 perdidos | 435 a 498, ninguno perdido | 803 |
+
+Con toro en la vuelta 2 y sin apartar, una de tres partidas acabó en despido a los 423 s.
+
+**Más adelante, sin construir:** una parte de la antesala podría ser para material.
 
 ## Los palets
 
@@ -603,7 +638,6 @@ Para la segunda versión. **Pendientes**, sin construir ninguno.
 - Si el suelo cuenta como primera altura.
 - Si el protector de estanterías es decorado o se compra.
 - Si el mediano y el grande piden algo más que dinero.
-- Por dónde se pasa del muelle a la sala. Ahora, por los dos lados.
 
 # Parte 3 y final
 

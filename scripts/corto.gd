@@ -1,17 +1,23 @@
 extends Control
 ## Presenta el minijuego corto que toca entre dos pedidos (cortos.gd) y lo pone en marcha.
-## Habla el jefe, con las frases de datos/encargos.json; si no tiene para ese, un cuadro.
+## Habla el jefe, con las frases de datos/encargos.json,
+## y un cuadro deja empezar o saltarlo. Desde la segunda ronda, se elige.
 
+## Título, explicación y dibujo
 const TITULOS := {
-	"tuberia": ["SE HA ROTO LA TUBERÍA", "El almacén se está inundando."],
-	"bateria": ["CAMBIO DE BATERÍA", "Antes de seguir, cambia la batería del toro."],
-	"aparcar": ["MARCHA ATRÁS", "Antes de cargar, mete el camión en el muelle."],
-	"torre": ["LA TORRE", "El camión se retrasa."],
-	"moto": ["PAQUETE URGENTE", "Hay que llevarlo en moto."],
+	"tuberia": ["SE HA ROTO LA TUBERÍA", "El almacén se está inundando.", "tubo_cruce"],
+	"torre": ["LA TORRE", "El camión se retrasa.", "tienda_carton"],
+	"bateria": ["CAMBIO DE BATERÍA", "Antes de seguir, cambia la batería del toro.", "bateria_verde"],
+	"aparcar": ["MARCHA ATRÁS", "Antes de cargar, mete el camión en el muelle.", "patio_blanco"],
+	"camion": ["DESCARGAR UN CAMIÓN", "Ha llegado un camión. Vacíalo antes de cargar el tuyo.", "trasera_verde"],
+	"moto": ["PAQUETE URGENTE", "Hay que llevarlo en moto.", "moto_sola"],
+	"estanterias": ["EL ALMACÉN", "Prepara un pedido en las estanterías.", "estanteria"],
 }
 
 @onready var _jefe: TextureRect = $Figuras/Jefe
 @onready var _alex: TextureRect = $Figuras/Alex
+
+var _interfaz := Control.new()
 
 
 func _ready() -> void:
@@ -21,32 +27,73 @@ func _ready() -> void:
 	_jefe.texture = load("res://assets/sprites/jefe_accion.png")
 	_alex.texture = load("res://assets/sprites/alex_frente.png")
 	_alex.modulate = Color(0.6, 0.6, 0.68)
-	var interfaz := Control.new()
-	interfaz.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(interfaz)
-	Ui.ajustar_a_zona_segura(interfaz)
-	var cual := Cortos.cual()
-	var frase := _frase(cual)
+	_interfaz.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_interfaz)
+	Ui.ajustar_a_zona_segura(_interfaz)
+	if Cortos.cual() == Cortos.ELEGIR:
+		$Figuras.visible = false
+		_elegir()
+		return
+	var frase := _frase(Cortos.cual())
 	$Figuras.visible = not frase.is_empty()
 	if frase:
 		var d := Dialogo.new([frase])
-		interfaz.add_child(d)
+		_interfaz.add_child(d)
 		await d.terminado
 		d.queue_free()
-		_jugar(cual)
-		return
-	var c := Ui.cuadro(interfaz, TITULOS[cual][0], [], [["EMPEZAR", func() -> void:
-		interfaz.queue_free()
-		_jugar(cual)]], -1, false)
+	_presentar(Cortos.cual())
+
+
+## El cuadro con EMPEZAR y SALTAR.
+func _presentar(cual: String) -> void:
+	var c := Ui.cuadro(_interfaz, TITULOS[cual][0], [], [["EMPEZAR", func() -> void:
+		_interfaz.visible = false
+		_jugar(cual)], ["SALTAR", Cortos.saltar.bind(get_tree())]], -1, false)
 	Ui.poner_mensaje(c, TITULOS[cual][1])
+	var dibujo := Ui.imagen(TITULOS[cual][2], Vector2(120, 96))
+	dibujo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var columna: Control = c.get_meta("columna")
+	columna.add_child(dibujo)
+	columna.move_child(dibujo, 1)
 
 
-## Las de aparcar hablan del destino: aquí no valen.
+## Los que faltan de esta ronda, con su dibujo y su nombre.
+func _elegir() -> void:
+	var c := Ui.cuadro(_interfaz, "ELIGE UN TRABAJO", [], [["SALTAR", Cortos.saltar.bind(get_tree())]], -1, false)
+	Ui.poner_mensaje(c, "Los que faltan de esta ronda. Cuando salgan todos, vuelven a estar.")
+	var rejilla := GridContainer.new()
+	rejilla.columns = 3
+	rejilla.add_theme_constant_override("h_separation", 14)
+	rejilla.add_theme_constant_override("v_separation", 14)
+	var columna: Control = c.get_meta("columna")
+	columna.add_child(rejilla)
+	columna.move_child(rejilla, 2)
+	for cual: String in Cortos.para_elegir(int(Guardado.leer("pedido"))):
+		var b := Ui.boton(TITULOS[cual][0], 330)
+		b.custom_minimum_size.y = 150
+		b.add_theme_font_size_override("font_size", 22)
+		b.icon = load("res://assets/sprites/%s.png" % TITULOS[cual][2])
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.add_theme_constant_override("icon_max_width", 84)
+		b.pressed.connect(func() -> void:
+			Cortos.elegir(cual)
+			_interfaz.visible = false
+			_jugar(cual))
+		rejilla.add_child(b)
+	rejilla.get_child(0).grab_focus.call_deferred()
+
+
+## La primera vez, la primera frase; después, la otra. Las de aparcar hablan del destino: aquí no
+## valen, y la moto solo tiene la de repetir.
 func _frase(cual: String) -> Dictionary:
-	if Partida.propio() or cual == "aparcar":
+	if Partida.propio() or cual in ["aparcar", "camion"] or (cual == "moto" and not Guardado.leer("moto_jugada")):
 		return {}
 	var frases: Array = JSON.parse_string(FileAccess.get_file_as_string("res://datos/encargos.json")).get(cual, [])
-	return {} if frases.is_empty() else frases[-1].merged({"nombre": "JEFE"})
+	if frases.is_empty():
+		return {}
+	var otra: bool = Guardado.leer({"tuberia": "averia_jugada", "torre": "torre_jugada"}.get(cual, "moto_jugada"))
+	return frases[-1 if otra else 0].merged({"nombre": "JEFE"})
 
 
 func _jugar(cual: String) -> void:
@@ -61,6 +108,14 @@ func _jugar(cual: String) -> void:
 			add_child(a)
 			await a.acabada
 			Cortos.acabar(get_tree())
+		"camion":  # es del pedido: se vacía ya en el muelle
+			Cortos.acabar(get_tree())
+		"estanterias":
+			var e: GDScript = load("res://scripts/estanterias.gd")
+			e.nivel = 2 if Partida.tiene("toro") else 1
+			e.guardar = false
+			e.con_premio = false
+			get_tree().change_scene_to_file("res://escenas/estanterias.tscn")
 		"bateria":
 			await Bateria.abrir(self)
 			Cortos.acabar(get_tree())

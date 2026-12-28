@@ -29,27 +29,18 @@ const FLEJES_PUESTO := Vector2(480, 283)
 const FLEJES_ESCALA := 0.86  ## Para que quepa entre las dos rampas
 const FILM := Vector2(176, 372)  ## Donde se deja para envolverlo en film
 const RETRACTILADORA := Vector2(-52, -46)  ## Del centro del plato al de la imagen
-const BATERIAS := Vector2(806, 283)  ## El cargador: delante se cambia la del toro
-const BATERIAS_ZONA := Rect2(746, 310, 120, 125)
 const ESTANTE := Vector2(1142, 285)
 const ESTANTE_MADERA := Vector2(1114, 330)  ## Donde se cogen y se devuelven las placas
 const ESTANTE_METAL := Vector2(1168, 330)
+const ESTANTE_NAVE := 0.55  ## Tamaño de las estanterías del almacén mediano
 const PARCHE := "res://assets/sprites/parche_cemento.png"
-## El almacén pequeño de Alex, unido a su muelle por los pasos de los lados. Está en la
-## misma escena, más abajo, para que la carga siga como estaba al volver.
-const SALA := Vector2(0, 3000)
-const SALA_ESCALA := 1560.0 / 1920.0
-const SALA_FONDO := Color("0a1128")  ## Lo de fuera, del color de la imagen
-const SALA_ARRIBA := 436.0
-const SALA_ABAJO := 698.0
-const SALA_PARED := [404.0, 234.0]  ## La izquierda, arriba y abajo del suelo. La otra, igual
-const SALA_PUERTA := [500.0, 590.0]  ## Altura del suelo entre la que se pasa
-const MUELLE_PASO := [385.0, 500.0]
 ## Estado de una placa, en su `zona`
 enum { EN_ESTANTE, EN_SUELO, PARTIDA }
 
 var descarga := false
-var con_toro := false
+var con_toro := false  ## La máquina que lleva Alex es un toro
+var tiene_toro := false  ## Lo ha comprado: el pedido se hace contando con él
+var maquina := "traspaleta"  ## La que lleva: "traspaleta", "toro" o "toro_agil"
 var pedido := 1
 var avisa := true  ## Dice si lo que se va a apilar se caerá
 
@@ -64,7 +55,17 @@ var _en_puerta: Array[Vector3i] = []  # de cada palet al empezar: puerta (o -1),
 var _c_cola: Contador
 var _txt_lados: Array[Label] = []  # los palets que esperan sitio para entrar
 var _txt_puertas := {}  # puerta -> su rótulo
-var en_sala := false  ## Alex está en su almacén y no en el muelle
+var sala := Nave.MUELLE  ## En la que está Alex
+var _antesala: Array[Vector2] = Nave.sitios_antesala()
+var _aparcadas := {}  # máquina -> [su dibujo, lo que ocupa]
+var _estantes := []  # las del almacén mediano
+var _txt_antesala: Label  # los palets que hay en ella
+var _lejos: Label  # lo que piden los camiones, si no se ven
+var _marco_lejos: Control
+var _tapado_paso := 0.0  # segundos que se avisa de que no se puede pasar
+var _cartel_antesala := false
+var _por_reponer := []  # palets precintados caídos que están a punto de volver
+var _guardar_en := 0.0
 
 var _explica: Explicaciones
 var _cobro: Cobro  ## Guardado aquí: si no, se borra y el botón COBRAR no hace nada
@@ -104,7 +105,11 @@ func _ready() -> void:
 	_caja = _cajas_camion[1]
 	pedido = int(Guardado.leer("pedido"))
 	descarga = Guardado.leer("fase") == "descarga"
-	con_toro = Partida.tiene("toro")
+	suelo = Nave.SUELO_MUELLE
+	var antes := NaveGuardada.leer(pedido, descarga)
+	tiene_toro = antes.get("tiene_toro", Partida.tiene("toro"))
+	con_toro = tiene_toro
+	maquina = "traspaleta" if not con_toro else ("toro_agil" if Partida.toro_agil() else "toro")
 	var semilla := int(Guardado.leer("semilla"))
 	var carga: Array = Guardado.leer("carga").duplicate()
 	_enflejadora = Partida.tiene("maquina_flejes")
@@ -115,9 +120,7 @@ func _ready() -> void:
 	_explica = Explicaciones.new(self)
 	# La retractiladora ocupa el sitio de los palets vacíos
 	objetos = OBJETOS.filter(func(o: Array) -> bool: return o[0] != "pila_palets" or not _retractiladora)
-	if en_casa():
-		# Los pasos a la sala, despejados
-		objetos = objetos.filter(func(o: Array) -> bool: return o[0] != "cono")
+	objetos = objetos.filter(func(o: Array) -> bool: return o[0] != "cono")  # el paso, despejado
 	# El suelo es del almacén, no del pedido: donde se descarga se carga el siguiente
 	var almacen := int(Guardado.leer("suelo_pedido"))
 	if en_casa():
@@ -179,9 +182,9 @@ func _ready() -> void:
 		move_child(t, _ras.get_index())
 		_txt_puertas[i] = t
 	if camiones and camiones.lleno:
-		for x: float in [2, 1198]:
+		for x: float in [280, 931]:
 			var l := Ui.texto("", 18, Ui.AMARILLO, 8)
-			l.position = Vector2(x, 418)
+			l.position = Vector2(x, 700)
 			l.size.x = 80
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.z_index = 12
@@ -216,10 +219,16 @@ func _ready() -> void:
 		p.apoyar(p.origen, pila.size(), _alto_pila(pila))
 	_guiar()
 	traspaleta.carga_caida.connect(func(_p: Palet, _r: int) -> void: _contar_caida())
-	if en_casa() and not Guardado.leer("sala_vista"):
-		_pasar(true, -1)
+	_montar_nave()
+	if antes:
+		NaveGuardada.seguir(self, antes)
+	elif en_casa() and not Guardado.leer("sala_vista"):
+		traspaleta.dir = Vector2i.RIGHT
+		traspaleta.position = Nave.punto(Nave.ANTESALA, Vector2(672, 480))
+		sala = Nave.ANTESALA
+	_mirar_camara(INF)
 	avisa = Guardado.leer("pedidos_toro") < Ajustes.PEDIDOS_CON_AVISO
-	if con_toro:
+	if tiene_toro:
 		_motor = Sonido.bucle(self, "motor_toro")
 
 
@@ -227,7 +236,7 @@ func _ready() -> void:
 ## al acabar se quedan donde se hayan dejado.
 func _llenar_muelle(semilla: int) -> void:
 	var traen: int = muelle.reduce(func(a: int, m: int) -> int: return a + maxi(0, -m), 0)
-	var suelo := Ajustes.MUELLE_SUELO if camiones.lleno else tipos.size() - traen
+	var suelo := Ajustes.MUELLE_SUELO[Vueltas.grado(pedido)] if camiones.lleno else tipos.size() - traen
 	var d := RandomNumberGenerator.new()
 	d.seed = semilla * 10 + 7
 	while tipos.size() < suelo + traen:
@@ -277,7 +286,12 @@ func _actualizar_marcadores() -> void:
 	if _btn_girar:
 		_btn_girar.visible = estado != Estado.FIN and lleva != null and not lleva.tipo.placa and traspaleta.juntos.is_empty()
 	_rotular_puertas()
-	if con_toro and _c_bateria == null and _c_tiempo:
+	if _txt_antesala:
+		_txt_antesala.text = "x%d" % palets_en(Nave.ANTESALA)
+		var piden: Array = _txt_puertas.keys().filter(func(i: int) -> bool: return falta_en(i) > 0).map(func(i: int) -> String: return "%d: %s" % [i + 1, _txt_puertas[i].text.replace("\n", " ")])
+		_marco_lejos.visible = sala != Nave.MUELLE and not piden.is_empty() and estado != Estado.FIN
+		_lejos.text = "     ".join(piden)
+	if tiene_toro and _c_bateria == null and _c_tiempo:
 		_c_bateria = _contador("bateria_verde", 134, 0.0, Vector2(4, 94))
 	if _c_bateria:
 		_c_bateria.poner("%d %%" % ceili(Bateria.queda() * 100))
@@ -370,7 +384,7 @@ func _un_solo_cartel(ahora: bool) -> void:
 func _process(delta: float) -> void:
 	if _motor:
 		var f := traspaleta.vel.length() / traspaleta.tipo.velocidad
-		_motor.volume_linear = move_toward(_motor.volume_linear, 0.22 + 0.25 * f if estado == Estado.JUGANDO else 0.0, delta)
+		_motor.volume_linear = move_toward(_motor.volume_linear, 0.22 + 0.25 * f if estado == Estado.JUGANDO and con_toro else 0.0, delta)
 		_motor.pitch_scale = 0.85 + 0.3 * f
 	if _cartel_film:
 		_ver_film -= delta
@@ -379,6 +393,9 @@ func _process(delta: float) -> void:
 			_cartel_film = null
 	elif estado == Estado.JUGANDO and film > 0 and not descarga and cinta == null and _explica.cartel == null and not Guardado.leer("film_explicado"):
 		_presentar_film()
+	elif estado == Estado.JUGANDO and camiones and camiones.lleno and _explica.cartel == null and tiempo_total - tiempo > Ajustes.AVISO_MATERIAL + 4.0 and not Guardado.leer("antesala_explicada"):
+		Guardado.escribir("antesala_explicada", true)
+		_ensenar_cartel("¿No te cabe? Aparta palets en el almacén pequeño")
 	if estado == Estado.JUGANDO and pedido == Ajustes.PEDIDO_TIENDA and not descarga and not Guardado.leer("tienda_presentada") and not Probar.activa and not Partida.propio():
 		_presentar_tienda()
 
@@ -386,8 +403,12 @@ func _process(delta: float) -> void:
 ## La primera vez que se puede usar, un cartel que se va solo.
 func _presentar_film() -> void:
 	Guardado.escribir("film_explicado", true)
+	_ensenar_cartel("Film: sujeta mejor que los flejes")
+
+
+func _ensenar_cartel(texto: String) -> void:
 	_ver_film = 7.0
-	_cartel_film = Cartel.new("Film: sujeta mejor que los flejes")
+	_cartel_film = Cartel.new(texto)
 	_interfaz.add_child(_cartel_film)
 	_interfaz.move_child(_cartel_film, 0)
 	_cartel_film.position = Vector2(162, 2)
@@ -419,7 +440,11 @@ func factor_maquina() -> float:
 
 ## El toro, vacío y con poca batería, delante del cargador.
 func _para_bateria() -> bool:
-	return con_toro and Bateria.avisa() and traspaleta.palet == null and not en_sala and BATERIAS_ZONA.has_point(traspaleta.position)
+	return con_toro and Bateria.avisa() and traspaleta.palet == null and sala == Nave.MAQUINAS and _zona_baterias().has_point(traspaleta.position)
+
+
+func _zona_baterias() -> Rect2:
+	return Rect2(Nave.punto(Nave.MAQUINAS, Nave.BATERIAS.position), Nave.BATERIAS.size * float(Nave.SALAS[Nave.MAQUINAS].k))
 
 
 func _cambiar_bateria() -> void:
@@ -435,8 +460,7 @@ func _input(evento: InputEvent) -> void:
 
 
 func _maquina() -> Traspaleta:
-	var t := _toro_de_alex() if con_toro else Traspaleta.new()
-	t.tipo = Ajustes.TORO if con_toro else Ajustes.TRASPALETA
+	var t := _crear_maquina(maquina)
 	t.position = Vector2(640, 500) if con_toro else Vector2(650, 412)
 	return t
 
@@ -445,84 +469,243 @@ func en_casa() -> bool:
 	return Partida.propio() and not descarga
 
 
-# --- La sala -----------------------------------------------------------------
+# --- Las salas ----------------------------------------------------------------
 
-func _pintar_sala() -> void:
-	var fuera := Polygon2D.new()
-	fuera.color = SALA_FONDO
-	fuera.polygon = PackedVector2Array([SALA + Vector2(-900, -700), SALA + Vector2(2200, -700), SALA + Vector2(2200, 1500), SALA + Vector2(-900, 1500)])
-	add_child(fuera)
-	var fondo := _sprite(load("res://assets/fondos/almacen_pequeno.png"), SALA + Vector2(640, 0))
-	fondo.scale = Vector2.ONE * SALA_ESCALA
-	fondo.offset.y = fondo.texture.get_height() / 2.0
-	add_child(fondo)
-	for x in [128, 1152]:
-		_texto_suelo("ALMACÉN", Vector2(x, 478))
+func _pintar_salas() -> void:
+	var suelo_bajo := _sprite(load("res://assets/fondos/muelle_suelo.png"), Vector2(0, 720))
+	suelo_bajo.centered = false
+	suelo_bajo.scale = Vector2.ONE * 1280.0 / suelo_bajo.texture.get_width()
+	add_child(suelo_bajo)
+	var bajo := _sprite(load("res://assets/fondos/muelle_bajo.png"), Vector2(0, Nave.SUELO_MUELLE.end.y))
+	bajo.centered = false
+	bajo.scale = Vector2.ONE * 1280.0 / bajo.texture.get_width()
+	add_child(bajo)
+	for s: int in Nave.SALAS:
+		var datos: Dictionary = Nave.SALAS[s]
+		var o := Nave.origen(s)
+		var fuera := Polygon2D.new()
+		fuera.color = datos.fuera
+		fuera.polygon = PackedVector2Array([o + Vector2(-1500, -900), o + Vector2(4500, -900), o + Vector2(4500, 1900), o + Vector2(-1500, 1900)])
+		add_child(fuera)
+		var fondo := _sprite(load("res://assets/fondos/%s.png" % datos.fondo), o)
+		fondo.centered = false
+		fondo.scale = Vector2.ONE * float(datos.k) * 1344.0 / fondo.texture.get_width()
+		add_child(fondo)
+	for i in Nave.PASOS.size():
+		var p: Dictionary = Nave.PASOS[i]
+		var c := Nave.centro_paso(i) - Vector2(p.lado) * (Vector2(124, 0) if p.lado.x else Vector2(0, 34))
+		if p.lado.x:
+			c.y += 34
+		_texto_suelo(Nave.NOMBRES[Nave.PASOS[i ^ 1].sala], c, 26)
+	if tiene_toro:
+		_texto_suelo("BATERÍAS", _zona_baterias().get_center())
+	for i in Nave.ESTANTES.size():
+		var t := Ui.texto(char(65 + i), 64, Ui.AMARILLO, 0)
+		t.modulate.a = 0.85
+		t.size = Vector2(120, 80)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.position = Nave.punto(Nave.MEDIANO, Nave.ESTANTES[i]) + Vector2(-172, -66)
+		add_child(t)
 
 
-## Hasta dónde llega el suelo por la izquierda, a esa altura de la sala.
-static func _pared(y: float) -> float:
-	return remap(y, SALA_ARRIBA, SALA_ABAJO, SALA_PARED[0], SALA_PARED[1])
+## Lo que va de pie en las salas: las máquinas aparcadas y las estanterías.
+func _montar_nave() -> void:
+	for id: String in _maquinas():
+		if id != maquina:
+			_aparcar(id)
+	for e in Nave.ESTANTES:
+		var s := _poner_objeto("estanteria_hueco", Nave.punto(Nave.MEDIANO, e), Vector2(162, 38), ESTANTE_NAVE * 2)
+		_estantes.append(s)
+	_txt_antesala = Ui.texto("", 24, Color.WHITE, 8)
+	_txt_antesala.position = Vector2(100, 420)
+	add_child(_txt_antesala)
+	move_child(_txt_antesala, _ras.get_index())
+	var icono := _sprite(load("res://assets/sprites/icono_palet.png"), Vector2(84, 436))
+	icono.scale = Vector2.ONE * 30.0 / icono.texture.get_width()
+	add_child(icono)
+	move_child(icono, _ras.get_index())
+	_marco_lejos = Ui.panel()
+	_lejos = Ui.texto("", 24, Ui.AMARILLO)
+	_marco_lejos.add_child(_lejos)
+	_anclar(_marco_lejos, 0.5, 0.0, Vector2(0, 6))
+	_marco_lejos.visible = false
 
 
-func _cabe_en_sala(r: Rect2) -> bool:
-	r.position -= SALA
-	var x := _pared(r.position.y)
-	return r.position.y > SALA_ARRIBA and r.end.y < SALA_ABAJO and r.position.x > x and r.end.x < 1280 - x
+## Las que tiene Alex.
+func _maquinas() -> Array[String]:
+	var r: Array[String] = ["traspaleta"]
+	if tiene_toro:
+		for id: String in ["toro", "toro_agil"]:
+			if id in Guardado.leer("compras") or id == maquina:
+				r.append(id)
+	return r
 
 
-## Las paredes de la sala están inclinadas: al subir pegado a una, se resbala por ella.
+func _crear_maquina(id: String) -> Traspaleta:
+	var t: Traspaleta = Traspaleta.new() if id == "traspaleta" else (Toro.new() if id == "toro_agil" else ToroBarato.new())
+	t.tipo = Ajustes.TRASPALETA if id == "traspaleta" else Ajustes.TORO
+	return t
+
+
+func _aparcar(id: String) -> void:
+	var donde := Nave.punto(Nave.MAQUINAS, Nave.PLAZAS[id])
+	var s := _sprite(load("res://assets/sprites/%s.png" % ("traspaleta_lado" if id == "traspaleta" else "toro_aparcado")), donde)
+	s.offset.y = -s.texture.get_height() / 2.0 + 30
+	_mundo.add_child(s)
+	var r := Rect2(donde - Nave.PLAZA_HUELLA[id] / 2, Nave.PLAZA_HUELLA[id])
+	_solidos.append(r)
+	_aparcadas[id] = [s, r]
+
+
+## La máquina aparcada que tiene al lado, si va vacío, o "".
+func _para_cambiar() -> String:
+	var mejor := ""
+	if traspaleta.palet or sala != Nave.MAQUINAS:
+		return mejor
+	var cerca := 135.0
+	for id: String in _aparcadas:
+		var d := traspaleta.position.distance_to(Nave.punto(Nave.MAQUINAS, Nave.PLAZAS[id]))
+		if d < cerca:
+			cerca = d
+			mejor = id
+	return mejor
+
+
+## Deja la que lleva en su plaza y se sube a la otra, en la suya.
+func _cambiar_maquina(id: String) -> void:
+	_aparcar(maquina)
+	_subirse(id)
+	Sonido.sonar("palet_colocado")
+
+
+func _subirse(id: String) -> void:
+	if _aparcadas.has(id):
+		_aparcadas[id][0].queue_free()
+		_solidos.erase(_aparcadas[id][1])
+		_aparcadas.erase(id)
+	traspaleta.queue_free()
+	maquina = id
+	con_toro = id != "traspaleta"
+	traspaleta = _crear_maquina(id)
+	traspaleta.nivel = self
+	traspaleta.position = Nave.punto(Nave.MAQUINAS, Nave.PLAZAS[id])
+	traspaleta.carga_caida.connect(_al_caer_carga)
+	traspaleta.carga_caida.connect(func(_p: Palet, _r: int) -> void: _contar_caida())
+	_mundo.add_child(traspaleta)
+	if not con_toro:
+		_falla = INF
+		_fallando = false
+
+
+## Los rectángulos de la máquina y de lo que lleva.
+func _bultos() -> Array[Rect2]:
+	var r := traspaleta._huellas(traspaleta.position, traspaleta.dir)
+	if traspaleta.palet:
+		r.append(Rect2(traspaleta.punto_horquilla() - Palet.HUELLA / 2, Palet.HUELLA))
+	return r
+
+
+## Al llegar a un paso, de frente o marcha atrás, se cambia de sala.
+func _mirar_pasos() -> void:
+	var t := traspaleta
+	for i in Nave.PASOS.size():
+		var p: Dictionary = Nave.PASOS[i]
+		var lado := Vector2(p.lado)
+		if p.sala != sala or t.vel.dot(lado) < 8.0 or absf(Vector2(t.dir).dot(lado)) < 0.5:
+			continue
+		var a_lo_largo := (t.position - Nave.origen(sala)).dot(lado.abs().orthogonal().abs())
+		if a_lo_largo < p.entre[0] or a_lo_largo > p.entre[1]:
+			continue
+		if _bultos().any(func(r: Rect2) -> bool: return Nave.falta(sala, p.lado, r) < Nave.CERCA):
+			_pasar(i)
+			return
+
+
+## Sale por el paso `i` y aparece al otro lado, andando hacia el mismo lado y con lo que lleve.
+func _pasar(i: int) -> bool:
+	var t := traspaleta
+	var otro: Dictionary = Nave.PASOS[i ^ 1]
+	var va := Vector2(Nave.PASOS[i].lado)
+	var borde := Nave.centro_paso(i ^ 1)
+	var antes := t.position
+	for aparta: float in [0.0, 24.0, -24.0, 44.0, -44.0]:
+		for lejos in range(20, 330, 6):
+			t.position = borde + va * lejos + va.orthogonal() * aparta
+			if t._cabe_en(t.position, t.dir) and _bultos().all(func(r: Rect2) -> bool: return Nave.falta(otro.sala, otro.lado, r) > Nave.CERCA):
+				_llegar_a(otro.sala)
+				return true
+	t.position = antes
+	t.vel = Vector2.ZERO
+	_tapado_paso = 1.5
+	return false
+
+
+func _llegar_a(nueva: int) -> void:
+	sala = nueva
+	traspaleta._desvio = Vector2.ZERO
+	traspaleta._desvio_palet = Vector2.ZERO
+	for p in traspaleta.todos():
+		p.position = traspaleta.punto_horquilla()
+	traspaleta._animar(0.0)
+	_mirar_camara(INF)
+	if sala == Nave.MUELLE and not Guardado.leer("sala_vista") and en_casa():
+		Guardado.escribir("sala_vista", true)
+
+
+## La cámara sigue a Alex sin salirse de la sala.
+func _mirar_camara(delta: float) -> void:
+	var va := Nave.camara(traspaleta.position)
+	_camara.position = va if delta == INF else _camara.position.lerp(va, 1.0 - exp(-5.0 * delta))
+
+
+func palets_en(cual: int) -> int:
+	return palets.filter(func(p: Palet) -> bool: return not traspaleta.lleva(p) and Nave.sala_de(p.position) == cual).size()
+
+
+## El sitio de la antesala que hay en ese punto, o INF.
+func _sitio_antesala(punto: Vector2) -> Vector2:
+	var mejor := Vector2.INF
+	for s in _antesala:
+		var d := (s - punto).abs()
+		if d.x < 50 and d.y < 30 and s.distance_to(punto) < mejor.distance_to(punto):
+			mejor = s
+	return mejor
+
+
+## El primero que esté libre y al que se llegue, o INF.
+func antesala_libre(p: Palet) -> Vector2:
+	for s in _antesala:
+		if _pila_sin(s, p).is_empty():
+			return s
+	return Vector2.INF
+
+
+## Las paredes de las salas están inclinadas: al subir pegado a una, se resbala por ella.
 func _despegar(t: Traspaleta, entrada: Vector2) -> float:
 	if entrada.y > -0.3:
 		return 0.0
 	for r in t._huellas(t.position, t.dir):
-		var x := _pared(r.position.y - SALA.y) + 8.0
-		if r.position.x < x:
+		if Nave.falta(sala, Vector2i.LEFT, r) < 8.0:
 			return 170.0
-		if r.end.x > 1280 - x:
+		if Nave.falta(sala, Vector2i.RIGHT, r) < 8.0:
 			return -170.0
 	return 0.0
 
 
-## Al llegar al paso de un lado se cambia de sitio. Con un palet encima, no.
-func _mirar_pasos() -> void:
-	var t := traspaleta
-	if not en_casa() or t.dir.x == 0 or t.palet:
-		return
-	var y := t.position.y - (SALA.y if en_sala else 0.0)
-	var paso: Array = SALA_PUERTA if en_sala else MUELLE_PASO
-	if y < paso[0] or y > paso[1]:
-		return
-	var borde := _pared(y) if en_sala else SUELO.position.x
-	for r in t._huellas(t.position, t.dir):
-		var falta := r.position.x - borde if t.dir.x < 0 else 1280 - borde - r.end.x
-		if falta < 10:
-			_pasar(not en_sala, t.dir.x)
-			return
-
-
-## Sale por el otro extremo, andando hacia el mismo lado.
-func _pasar(a_la_sala: bool, hacia: int) -> void:
-	en_sala = a_la_sala
-	var y: float = 545.0 if en_sala else 442.0
-	var borde := _pared(y) if en_sala else SUELO.position.x
-	var t := traspaleta
-	t.vel = Vector2.ZERO
-	t.dir = Vector2i(hacia, 0)
-	for lejos in range(30, 200, 5):
-		var x := borde + lejos
-		t.position = Vector2(1280 - x if hacia < 0 else x, y) + (SALA if en_sala else Vector2.ZERO)
-		if t._cabe_en(t.position, t.dir):
-			break
-	t._dibujar()
-	_camara.position = SALA + Vector2(640, 360) if en_sala else VISTA
-	if not en_sala:
-		Guardado.escribir("sala_vista", true)
+## La flecha señala el paso si lo que hay que hacer está en otra sala.
+func _guiar() -> void:
+	super()
+	_flecha.rotation = PI / 2
+	var otra := Nave.sala_de(_flecha.position)
+	if _flecha.visible and otra != sala:
+		var i := Nave.paso_hacia(sala, otra, traspaleta.position)
+		var va := Vector2(Nave.PASOS[i].lado)
+		_flecha.rotation = va.angle()
+		_flecha.position = Nave.centro_paso(i) - va * (56.0 - 8.0 * sin(Time.get_ticks_msec() / 160.0))
 
 
 func _pintar_suelo() -> void:
-	if en_casa():
-		_pintar_sala()
+	_pintar_salas()
 	if cinta:
 		add_child(cinta)
 		_solidos.append(Rect2(0, Cinta.Y + 20, Cinta.TOPE + 75, 80))
@@ -545,8 +728,6 @@ func _pintar_suelo() -> void:
 	_marcar_puesto(FILM)
 	_texto_suelo("FILM", FILM + Vector2(0, 42))
 	_texto_suelo("FLEJES", FLEJES + Vector2(0, 56))
-	if con_toro:
-		_texto_suelo("BATERÍAS", BATERIAS + Vector2(0, 30))
 	_texto_suelo("PLACAS", ESTANTE + Vector2(0, 66))
 
 
@@ -571,8 +752,6 @@ func _persianas() -> Array[int]:
 
 
 func _poner_puestos() -> void:
-	if con_toro:
-		_poner_objeto.call_deferred("bateria_cargador", BATERIAS, Vector2(54, 24), 0.8)
 	_poner_puesto.call_deferred()
 	_poner_film()
 	if not descarga:
@@ -875,6 +1054,9 @@ func _pulsar_accion() -> void:
 	if _para_bateria():
 		_cambiar_bateria()
 		return
+	if _para_cambiar() != "":
+		_cambiar_maquina(_para_cambiar())
+		return
 	_arreglando = _para_arreglar()
 	_pulsado = 0.0
 	if _arreglando == Vector2.INF:
@@ -890,13 +1072,21 @@ func _quieto() -> bool:
 
 
 func _tiempo_parado() -> bool:
-	return _explica.cartel != null or en_sala
+	return _explica.cartel != null or (en_casa() and not Guardado.leer("sala_vista"))
 
 
 func _trabajar(delta: float) -> void:
 	_mirar_pasos()
-	if en_sala:
-		return
+	_mirar_camara(delta)
+	_tapado_paso -= delta
+	for s: Sprite2D in _estantes:
+		# Si tapa a Alex, se ve a través
+		var d := traspaleta.position - s.position
+		s.modulate.a = move_toward(s.modulate.a, 0.45 if absf(d.x) < 130 and d.y < 0 and d.y > -260 else 1.0, delta * 4)
+	_guardar_en -= delta
+	if _guardar_en <= 0.0:
+		_guardar_en = Ajustes.SEGUNDOS_GUARDAR
+		NaveGuardada.guardar(self)
 	_ver_perdido -= delta
 	if con_toro and traspaleta.vel.length() > 5.0:
 		Bateria.gastar(delta)
@@ -944,8 +1134,10 @@ func _cabe_en_camion(r: Rect2) -> bool:
 
 ## En la rampa solo se entra por abajo: los bordes no dejan pasar.
 func cabe(r: Rect2, ignorar: Array[Palet]) -> bool:
-	if en_sala:
-		return _cabe_en_sala(r)
+	var en := Nave.sala_de(r.get_center())
+	if en != Nave.MUELLE:
+		return Nave.dentro(en, r) and not _solidos.any(func(s: Rect2) -> bool: return s.intersects(r)) \
+			and palets.all(func(p: Palet) -> bool: return p in ignorar or not p.huella().grow(-3).intersects(r))
 	if r.position.y >= CAMION.end.y and r.position.y < RAMPA.end.y:
 		for i in _abiertas:
 			var izq := PUERTAS[i] - RAMPA_MITAD
@@ -969,6 +1161,8 @@ func palet_en(punto: Vector2) -> Palet:
 	var p := super(punto)
 	if p and _detras(p):
 		return null
+	if p and not con_toro and _pila(p.position)[-1].piso > 0:
+		return null  # sin toro no se llega al de arriba
 	return _pila(p.position)[-1] if p else _placa_en(punto)
 
 
@@ -1001,7 +1195,7 @@ func _placa_en(punto: Vector2) -> Palet:
 ## Con equilibrio de sobra, otro palet más: el que queda justo delante de lo que lleva.
 func para_juntar() -> Palet:
 	var t := traspaleta
-	if not t.tipo.apila or t.palet == null or t.palet.tipo.placa or t.juntos.size() + 2 > Partida.juntos() or en_sala:
+	if not t.tipo.apila or t.palet == null or t.palet.tipo.placa or t.juntos.size() + 2 > Partida.juntos():
 		return null
 	var lejos := 34.0 if t.dir.y != 0 else 80.0
 	var mejor: Palet = null
@@ -1066,6 +1260,12 @@ func _destino(punto: Vector2, llevado: Palet) -> Dictionary:
 	var puesto := puesto_en(punto)
 	if puesto != Vector2.INF:
 		return {"sitio": puesto, "casilla": NINGUNA, "zona": -1, "pila": [], "flejes": true} if palet_en_puesto(puesto, llevado) == null else {}
+	var apartado := _sitio_antesala(punto)
+	if apartado != Vector2.INF:
+		var pila := _pila_sin(apartado, llevado)
+		if not pila.is_empty() and (not con_toro or llevado.girado or pila[-1].girado):
+			return {}
+		return {"sitio": apartado, "casilla": NINGUNA, "zona": -1, "pila": pila, "antesala": true}
 	for i in _zonas.size():
 		var d := (_zonas[i] - punto).abs()
 		if d.x < 50 and d.y < 40:
@@ -1087,7 +1287,15 @@ func _destino(punto: Vector2, llevado: Palet) -> Dictionary:
 	for z in _zonas:
 		if Rect2(z - HUECO_SUELO / 2, HUECO_SUELO).intersects(r):
 			return {}
+	if Nave.tapa_paso(r) or _estorba(r):
+		return {}
 	return {"sitio": punto, "casilla": NINGUNA, "zona": -1, "pila": []} if cabe(r, sin) else {}
+
+
+## En las plazas de las máquinas no se dejan palets, ni a medias en un sitio de la antesala.
+func _estorba(r: Rect2) -> bool:
+	return Nave.PLAZAS.keys().any(func(id: String) -> bool: return Rect2(Nave.punto(Nave.MAQUINAS, Nave.PLAZAS[id]) - Nave.PLAZA_HUELLA[id] / 2, Nave.PLAZA_HUELLA[id]).grow(12).intersects(r)) \
+		or _antesala.any(func(s: Vector2) -> bool: return Rect2(s - Palet.HUELLA / 2, Palet.HUELLA).intersects(r))
 
 
 func altura_en(punto: Vector2) -> float:
@@ -1104,7 +1312,7 @@ func altura_para_coger(punto: Vector2) -> float:
 
 ## Encara el palet, la columna del camión o el sitio que tiene delante al ir recto hacia él.
 func ayuda(t: Traspaleta, entrada: Vector2) -> float:
-	if en_sala:
+	if sala != Nave.MUELLE and _despegar(t, entrada) != 0.0:
 		return _despegar(t, entrada)
 	if t.dir.y == 0 or absf(entrada.x) > 0.3 or entrada.y * t.dir.y < 0.3:
 		return 0.0
@@ -1123,6 +1331,7 @@ func ayuda(t: Traspaleta, entrada: Vector2) -> float:
 		elif t.palet.tipo.placa:
 			objetivos.assign(huecos_sin_tapar())
 		else:
+			objetivos.append_array(_antesala)
 			objetivos.append(FLEJES)
 			if hay_film():
 				objetivos.append(FILM)
@@ -1201,6 +1410,7 @@ func _contar_caida() -> void:
 
 func _despedir(motivo: String) -> void:
 	estado = Estado.FIN
+	NaveGuardada.borrar()
 	_fin_de_partida()
 	_actualizar_marcadores()
 	Partida.game_over(cajas_rotas)
@@ -1230,6 +1440,14 @@ func _tras_perder() -> void:
 
 func _todo_hecho() -> bool:
 	return camiones.listo() if camiones else palets_cargados() == por_cargar()
+
+
+## Mientras el palet caído no ha vuelto, se guarda aparte: salir del juego no lo pierde.
+func _reponer(tipo: TipoPalet, pos: Vector2, precintado: bool, rotas: int, con_film: bool) -> void:
+	var este := [String(tipo.id), pos.x, pos.y, rotas, con_film]
+	_por_reponer.append(este)
+	await super(tipo, pos, precintado, rotas, con_film)
+	_por_reponer.erase(este)
 
 
 func sitios_para_reponer(origen: Vector2) -> Array[Vector2]:
@@ -1331,7 +1549,7 @@ func _marcar_casilla() -> void:
 		_casilla.polygon = PackedVector2Array([
 			Vector2(caja.x_de_columna(c.x, y0), y0), Vector2(caja.x_de_columna(c.x + tam.x, y0), y0),
 			Vector2(caja.x_de_columna(c.x + tam.x, y1), y1), Vector2(caja.x_de_columna(c.x, y1), y1)])
-	elif not d.is_empty() and (d.zona >= 0 or not d.pila.is_empty() or d.has("flejes")):
+	elif not d.is_empty() and (d.zona >= 0 or not d.pila.is_empty() or d.has("flejes") or d.has("antesala")):
 		_pintar_casilla(Rect2(d.sitio - HUECO_SUELO / 2, HUECO_SUELO))
 	else:
 		return
@@ -1351,10 +1569,10 @@ func _pintar_casilla(r: Rect2) -> void:
 
 func _objetivo() -> Array[String]:
 	var titulo := "NIVEL 1 - EL TETRIS DEL CAMIONERO" if pedido == 1 and not descarga else "PEDIDO %d: %s" % [pedido, "DESCARGA" if descarga else ("NEVERAS" if cinta else ("MUELLE LLENO" if camiones and camiones.lleno else "CARGA"))]
-	var maquina := "el toro" if con_toro else "la traspaleta"
-	var texto := "OBJETIVO: con %s, mete los %d palets en el camión." % [maquina, tipos.size()]
+	var con_que := "el toro" if con_toro else "la traspaleta"
+	var texto := "OBJETIVO: con %s, mete los %d palets en el camión." % [con_que, tipos.size()]
 	if descarga:
-		texto = "OBJETIVO: con %s, saca los %d palets\ny déjalos en los sitios marcados." % [maquina, tipos.size()]
+		texto = "OBJETIVO: con %s, saca los %d palets\ny déjalos en los sitios marcados." % [con_que, tipos.size()]
 	if camiones:
 		texto = _objetivo_muelle()
 	elif con_toro and descarga:
@@ -1366,7 +1584,7 @@ func _objetivo() -> Array[String]:
 	if _herramientas and not (baches + huecos).is_empty():
 		texto += "\nCon las herramientas, arregla los baches y los huecos."
 	if cinta:
-		texto = "OBJETIVO: con %s, mete en el camión las %d neveras que trae la cinta." % [maquina, tipos.size()]
+		texto = "OBJETIVO: con %s, mete en el camión las %d neveras que trae la cinta." % [con_que, tipos.size()]
 		texto += "\nSi la cinta se llena, la primera se cae y se pierde."
 		if con_toro:
 			texto += "\nCuando el suelo del camión esté lleno, ponlas encima de las otras."
@@ -1387,8 +1605,10 @@ func _aviso_material() -> String:
 
 
 func _que_toca() -> Array:
-	if en_sala:
-		return ["TU ALMACÉN, VACÍO. SAL AL MUELLE POR UN LADO", SALA + Vector2(1280 - _pared(545) - 30, 430)]
+	if en_casa() and not Guardado.leer("sala_vista"):
+		return ["TU ALMACÉN. SAL AL MUELLE POR LA DERECHA", Vector2(640, 440)]
+	if _tapado_paso > 0.0:
+		return ["HAY ALGO AL OTRO LADO: NO SE PUEDE PASAR", Vector2.ZERO]
 	if _fallando and (-_falla < Ajustes.AVERIA_AVISO or fmod(-_falla, 6.0) < 2.0):
 		return ["LA HORQUILLA HACE UN RUIDO RARO...", Vector2.ZERO]
 	if not descarga and tiempo_total - tiempo < Ajustes.AVISO_MATERIAL and _ver_perdido <= 0.0:
@@ -1400,13 +1620,17 @@ func _que_toca() -> Array:
 	if _para_bateria():
 		return [_con_horquilla("PARA CAMBIAR LA BATERÍA"), Vector2.ZERO]
 	if con_toro and traspaleta.palet == null and Bateria.avisa() and (Bateria.queda() <= 0.0 or fmod(tiempo, 12.0) < 4.0):
-		return ["TORO SIN BATERÍA: LLÉVALO A CAMBIARLA" if Bateria.queda() <= 0.0 else "QUEDA POCA BATERÍA: LLEVA EL TORO A CAMBIARLA", BATERIAS - Vector2(0, 110)]
+		return ["TORO SIN BATERÍA: LLÉVALO A CAMBIARLA" if Bateria.queda() <= 0.0 else "QUEDA POCA BATERÍA: LLEVA EL TORO A CAMBIARLA", _zona_baterias().get_center() - Vector2(0, 60)]
+	if _para_cambiar() != "":
+		return [_con_horquilla("PARA COGER " + {"traspaleta": "LA TRASPALETA", "toro": "EL TORO", "toro_agil": "EL TORO ÁGIL"}[_para_cambiar()]), Vector2.ZERO]
 	var llevado := traspaleta.palet
 	var delante: Palet = null if llevado else palet_en(traspaleta.punto_horquilla())
 	if traspaleta is ToroBarato and traspaleta.sin_sitio > 0.5:
 		return ["AQUÍ NO PUEDE GIRAR: DA MARCHA ATRÁS", Vector2.ZERO]
 	if llevado == null and delante == null:
 		var tapado := super.palet_en(traspaleta.punto_horquilla())
+		if tapado and not con_toro and _pila(tapado.position)[-1].piso > 0:
+			return ["ESTÁ EN ALTO: HACE FALTA EL TORO", Vector2.ZERO]
 		if tapado and _detras(tapado):
 			return ["SACA ANTES EL QUE TIENE DELANTE", Vector2.ZERO]
 	if delante and not traspaleta.recta():
@@ -1445,6 +1669,10 @@ func _que_toca() -> Array:
 	if llevado:
 		var d := _destino(traspaleta.punto_horquilla(), llevado)
 		var donde := Vector2.ZERO
+		if d.has("antesala") and not _se_cae(d.pila, llevado) and not _aplasta(d.pila, llevado):
+			return [_con_horquilla("PARA APARTARLO AQUÍ"), Vector2.ZERO]
+		if d.is_empty() and Nave.tapa_paso(Rect2(traspaleta.punto_horquilla() - Palet.HUELLA / 2, Palet.HUELLA)):
+			return ["AQUÍ NO: TAPARÍA EL PASO", Vector2.ZERO]
 		if avisa:
 			donde = _zona_para(llevado) if descarga else _hueco_camion_para(llevado)
 		if not d.is_empty() and (d.zona >= 0 or d.casilla.x >= 0 or not d.pila.is_empty()):
@@ -1543,7 +1771,7 @@ func siguiente_palet() -> Palet:
 			continue
 		if camiones and ((p.casilla.x < 0 and not _falta_meter()) or (p.casilla.x >= 0 and camiones.se_va(p.puerta))):
 			continue  # los del suelo ya no hacen falta y los de un camión que se va, tampoco
-		var c := p.position.distance_to(traspaleta.position)
+		var c := Nave.distancia(traspaleta.position, p.position)
 		if p.position.distance_to(FLEJES) < 6 or (p.film and p.position.distance_to(FILM) < 6):
 			c -= 20000.0  # el que se ha dejado en los flejes
 		elif p.precintado and _explica.paso() == Explicaciones.FLEJES:
@@ -1590,6 +1818,8 @@ func _hueco_camion_para(p: Palet) -> Vector2:
 	var puerta := puerta_que_conviene()
 	if puerta < 0:
 		var libre := sitio_libre(p)
+		if libre == Vector2.INF:
+			libre = antesala_libre(p)
 		return Vector2.ZERO if libre == Vector2.INF else libre - Vector2(0, 40)
 	var c := casilla_que_conviene(p, puerta)
 	if c == NINGUNA:
@@ -1630,7 +1860,7 @@ func sitio_libre(p: Palet) -> Vector2:
 func _objetivo_muelle() -> String:
 	if not camiones.lleno:
 		return "OBJETIVO: ha llegado un camión. Vacíalo y carga el tuyo,\nel del centro, con %d palets. Se cobra al entregarlos." % camiones.nuestros
-	return "¡MUELLE LLENO! Vacía o llena cada camión antes de que se vaya\ny carga el tuyo con %d palets. Los que tienen prisa pagan el doble.\nVale cualquier palet. Por los lados te traen más." % camiones.nuestros
+	return "¡MUELLE LLENO! Vacía o llena cada camión antes de que se vaya\ny carga el tuyo con %d palets. Los que tienen prisa pagan el doble.\nVale cualquier palet. Del almacén mediano te traen más." % camiones.nuestros
 
 
 ## El sitio del suelo que conviene al descargar. Los bajos van a un sitio vacío mientras
@@ -1686,6 +1916,7 @@ func puntos() -> int:
 ## La partida se guarda antes de enseñar nada, por si se cierra el juego.
 func _ganar() -> void:
 	estado = Estado.FIN
+	NaveGuardada.borrar()
 	_fin_de_partida()
 	if descarga:
 		_cobro = Cobro.new(self, _interfaz)
@@ -1727,7 +1958,13 @@ func _ganar() -> void:
 
 ## Cargando o descargando sin más, al salir de la tienda no hace falta cuenta atrás.
 func _cuadro_pausa() -> Control:
-	return Pausa.cuadro(self, _interfaz, _continuar, [], cinta != null or (camiones != null and camiones.lleno))
+	NaveGuardada.guardar(self)
+	var c := Pausa.cuadro(self, _interfaz, _continuar, [], cinta != null or (camiones != null and camiones.lleno))
+	var columna: Control = c.get_meta("columna")
+	var plano := PlanoNave.new(self)
+	columna.add_child(plano)
+	columna.move_child(plano, 1)
+	return c
 
 
 func _pausar() -> void:
@@ -1819,6 +2056,11 @@ func _poner_dedo(dedo: int, pos: Vector2) -> void:
 		return
 	if not _explica.en_boton(pos):
 		super(dedo, pos)
+
+
+func _perder() -> void:
+	NaveGuardada.borrar()
+	super()
 
 
 func _seguir() -> void:

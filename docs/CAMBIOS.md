@@ -4,7 +4,15 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 28-12-2026, falta que Héctor lo pruebe
 
-- Entre un pedido y el siguiente hay siempre un minijuego corto, sin repetir los últimos
+- La nave tiene cuatro salas: muelle, almacén pequeño (izquierda), sala de máquinas (derecha) y almacén mediano (abajo). Se vuelve por donde se ha entrado
+- El almacén pequeño sirve para apartar palets: 16 en el suelo, y encima con el toro
+- Las máquinas y las baterías están en la sala de máquinas, y ahí se cambia de una a otra
+- Plano de la nave en la pausa. Al salir del juego, el almacén se queda como estaba
+- Muelle lleno más difícil desde la segunda vuelta: hay que apartar palets
+- Los minijuegos entre pedidos van en lista, sin repetir hasta que salen todos. Desde la segunda ronda se eligen, y siempre se pueden saltar
+- Árboles también en el primer viaje, y el doble en todos
+- La palanca y los botones de la carretera solo salen en pantallas táctiles
+- Entre un pedido y el siguiente hay siempre un minijuego corto
 - Vaciar un camión que llega ya no pasa en cada pedido: es uno de esos minijuegos
 - La primera vuelta cambia de orden. Las partidas que la tienen a medias siguen con el suyo
 - Cambio de batería del toro: se saca y se mete con otro toro. Hay que desenchufar antes, enchufar después y dejar la gastada cargando

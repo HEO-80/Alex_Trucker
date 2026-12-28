@@ -165,36 +165,18 @@ func _esconder(x: Cruce) -> void:
 	_mundo.add_child(s)
 
 
-## Árboles y matorrales por la hierba, a los dos lados. Los troncos paran al camión.
-func _plantar() -> void:
-	var d := Pedido._dado(_semilla, 15)
-	var puestos: Array[Vector2] = []
-	var s := recorrido - 600.0
-	while s < _ida.get_baked_length():
-		s += Ajustes.HUECO_ARBOLES * d.randf_range(0.5, 1.5)
-		var lado := 1.0 if d.randf() < 0.5 else -1.0
-		var p := _ida.sample_baked(maxf(s, 0.0)) + _izquierda(maxf(s, 0.0)) * (44 + lado * d.randf_range(290, 620))
-		var arbol := d.randf() < 0.5
-		var cual: String = ["arbol_encina", "arbol_pino", "arbol_olivo", "arbol_cipres"][d.randi() % 4] if arbol else ["mata_grande", "mata_flores", "mata_seto", "mata_seca"][d.randi() % 4]
-		var espejo := d.randf() < 0.5
-		if not _vale_para_planta(p, 200.0 if arbol else 130.0) or puestos.any(func(o: Vector2) -> bool: return o.distance_to(p) < 190):
-			continue
-		puestos.append(p)
-		var i := _imagen(cual, p, 0.96)
-		i.flip_h = espejo
-		_mundo.add_child(i)
-		if arbol:
-			solido(p, Vector2(14, 8))
+## Se planta más tarde, cuando ya se sabe dónde están los piquetes y quién cruza.
+func _con_plantas() -> bool:
+	return false
 
 
-## En la hierba, sin tapar la carretera ni los edificios, y lejos de los piquetes, que se rodean
-## por el campo. `alto`: lo que sube el dibujo.
+func _semilla_plantas() -> int:
+	return _semilla
+
+
+## Además, lejos de los piquetes, que se rodean por el campo, y de quien cruza.
 func _vale_para_planta(p: Vector2, alto: float) -> bool:
-	for q in [Vector2(-110, 30), Vector2(110, 30), Vector2(-110, -alto), Vector2(110, -alto), Vector2(0, -alto / 2), Vector2(0, 30)]:
-		if carretera.suelo_en(p + q) != Carretera.Suelo.FUERA:
-			return false
-	var casas := [sitio_edificio(llegada)] + _otra.map(sitio_edificio)
-	return casas.all(func(o: Vector2) -> bool: return o.distance_to(p) > 420) \
+	return super(p, alto) and ([sitio_edificio(llegada)] + _otra.map(sitio_edificio)).all(func(o: Vector2) -> bool: return o.distance_to(p) > 420) \
 		and _muros.all(func(o: Vector2) -> bool: return o.distance_to(p) > 620) \
 		and _cruces.all(func(c: Cruce) -> bool: return c.position.distance_to(p) > 260)
 
@@ -372,11 +354,6 @@ func es_horizontal(casilla: Vector2i) -> bool:
 ## Al lado de la carretera, a la altura de esa casilla.
 func sitio_edificio(casilla: Vector2i) -> Vector2:
 	return Carretera.centro(casilla) + (Vector2(0, -250) if es_horizontal(casilla) else Vector2(330, 60))
-
-
-## Algo que para el camión: su centro en el suelo y lo que ocupa a cada lado.
-func solido(centro: Vector2, medio: Vector2) -> void:
-	_solidos.append(Rect2(centro - medio, medio * 2))
 
 
 func ver_edificio(si: bool) -> void:

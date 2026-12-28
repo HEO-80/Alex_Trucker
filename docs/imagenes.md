@@ -16,7 +16,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `07_camion_almacen.png` | En parte | Camión abierto, bache, hueco, cono, cajas y pila de palets. Sobran la estantería y el palet gris |
 | `08_palets_cajas_toro.png` | En parte | Palet, caja, caja rota y carga pesada. El toro vacío, no |
 | `09_alex_toro.png` | Sí | Alex en el toro |
-| `10_fondo_muelle.png` | Sí | Fondo de cargar y descargar |
+| `10_fondo_muelle.png` | Sí | Fondo de cargar y descargar. De él salen `muelle_bajo.png` y `muelle_suelo.png`, la parte de abajo |
 | `11_fondo_intro.png` | Sí | Introducción |
 | `12_fondo_menu.png`, `13_menu_piezas.png` | Sí | Menú |
 | `14_camion_vistas.png` | Sí | Camión del jefe en la carretera |
@@ -32,7 +32,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `25_cajas_herramientas.png` | Sí | Cajas reforzada, plástico y metálica; herramientas, parche y rollo |
 | `26_ayudante.png.jpeg` | Todavía no | Parte 2, pequeño |
 | `27_camion_nuevo.png.jpeg` | Sí | Camión de Alex: oficina, muelle, carretera y llegada |
-| `28_almacen_pequeno.png,.jpeg` | Sí | La sala de Alex, el almacén de las estanterías (niveles 1 y 2) y la pared del cambio de batería |
+| `28_almacen_pequeno.png,.jpeg` | Sí | La antesala (`antesala.png`, con el paso izquierdo tapado), el almacén de las estanterías (niveles 1 y 2) y la pared del cambio de batería |
 | `28_almacen_mediano.png,.jpg` | Sí | El "Continuará" del final. En la parte 2, la sala mediana |
 | `28_almacen_grande.png,.jpeg` | Todavía no | Parte 2, grande. Vale para el nivel 4 de las estanterías |
 | `28.1_almacen_propio.png.jpeg` | No | Tres puertas, vista de frente: descartada |
@@ -72,6 +72,8 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `57_bateria_toro_1.jpeg` | En parte | El toro aparcado, de lado y sin nadie. El del hueco abierto, no |
 | `57_bateria_toro_2.jpeg` | En parte | Cambio de batería: toro desde atrás, baterías, cargador, enchufes y llave. El hueco se abre por detrás y no vale. Sobran la mesa de rodillos y los guantes |
 | `57_camino_tierra.jpeg` | Sí | Los atajos |
+| `60_sala_maquinas.jpeg` | Sí | La sala de máquinas |
+| `62_almacen_mediano_entradas.jpeg` | Sí | El almacén mediano, con sus dos entradas |
 
 ## Faltan
 

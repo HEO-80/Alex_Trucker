@@ -3,51 +3,57 @@ extends Node
 ## godot --headless --path . res://pruebas/pruebas.tscn
 ## Sale con código 1 si algo falla. Usa su propio archivo: no toca la partida del jugador.
 
-const RUTA := "user://pruebas_auto.json"
+static var RUTA := "user://pruebas_auto.json"
 
 var _grupo := ""
 var _bien := 0
 var _mal := 0
 
 
+## Los grupos, repartidos para poder correrlos a la vez: `-- parte=1`. Sin parte, todos.
+func _grupos() -> Array:
+	return [
+		[["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["CAJAS QUE SE GASTAN", _gastar],
+			["PEDIDOS", _pedidos], ["PESO", _peso], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas],
+			["VUELTAS", _vueltas], ["TIENDA", _tienda], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion], ["APILAR", _apilar],
+			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
+		[["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["CONDUCIR HACIA DONDE SE PULSA", _apuntar], ["CONDUCIR CON VOLANTE", _conducir_volante],
+			["CAMINOS DE TIERRA Y PLANTAS", _campo]],
+		[["EL TORO", _toro], ["BATERÍA DEL TORO", _bateria], ["ESTANTERÍAS", _estanterias], ["MUELLE LLENO", _camiones],
+			["CHOCAR CON LA POLICÍA", _choque_policia], ["BOTÓN COBRAR", _boton_cobrar], ["EL JEFE EXPLICA EL COBRO", _explica_cobro]],
+		[["LAS SALAS", _salas], ["LA ANTESALA", _antesala], ["SEGUIR EN CADA SALA", _seguir_en_sala]],
+	]
+
+
 func _ready() -> void:
 	await get_tree().process_frame
+	var parte := 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("parte="):
+			parte = int(a.get_slice("=", 1))
 	var de_verdad := Guardado.ruta
+	RUTA = RUTA.replace(".json", "%d.json" % parte)
 	Guardado.ruta = RUTA
-	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["CAJAS QUE SE GASTAN", _gastar], ["PEDIDOS", _pedidos], ["PESO", _peso], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["VUELTAS", _vueltas], ["TIENDA", _tienda], ["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion]]:
-		_grupo = g[0]
-		_nueva()
-		g[1].call()
-	_grupo = "APILAR"
-	await _apilar()
-	_grupo = "CONDUCIR HACIA DONDE SE PULSA"
-	await _apuntar()
-	_grupo = "CONDUCIR CON VOLANTE"
-	Guardado.escribir("conducir", "volante")
-	await _conducir()
-	Guardado.escribir("conducir", "apuntar")
-	_grupo = "EL TORO"
-	await _toro()
-	_grupo = "MINIJUEGOS ENTRE PEDIDOS"
-	_entre_pedidos()
-	_grupo = "CAMINOS DE TIERRA Y PLANTAS"
-	await _campo()
-	_grupo = "BATERÍA DEL TORO"
-	await _bateria()
-	_grupo = "ESTANTERÍAS"
-	await _estanterias()
-	_grupo = "MUELLE LLENO"
-	await _camiones()
-	_grupo = "CHOCAR CON LA POLICÍA"
-	await _choque_policia()
-	_grupo = "BOTÓN COBRAR"
-	await _boton_cobrar()
-	_grupo = "EL JEFE EXPLICA EL COBRO"
-	await _explica_cobro()
+	var grupos := _grupos()
+	for i in grupos.size():
+		if parte in [0, i + 1]:
+			for g: Array in grupos[i]:
+				_grupo = g[0]
+				_nueva()
+				var antes := Time.get_ticks_msec()
+				await g[1].call()
+				if Time.get_ticks_msec() - antes > 3000:
+					print("    %s: %.0f s" % [g[0], (Time.get_ticks_msec() - antes) / 1000.0])
 	_limpiar()
 	Guardado.ruta = de_verdad
 	print("\n%d bien, %d mal" % [_bien, _mal])
 	get_tree().quit(1 if _mal else 0)
+
+
+func _conducir_volante() -> void:
+	Guardado.escribir("conducir", "volante")
+	await _conducir()
+	Guardado.escribir("conducir", "apuntar")
 
 
 ## Lleva el otro toro soltando a tiempo para que pare en la marca. Con `mal`, se pasa.
@@ -60,53 +66,283 @@ func _empujar_bateria(c: CambioBateria, mal := false) -> void:
 
 
 ## Cinco vueltas: antes de cada pedido hay siempre un minijuego y no se repiten seguidos.
+## Lo que sale en `hasta` pedidos. En las rondas en las que se elige, uno al azar. Los del propio
+## pedido, entre paréntesis; con "|", empieza otra ronda.
+func _lista_cortos(hasta: int, semilla: int) -> Array[String]:
+	var d := RandomNumberGenerator.new()
+	d.seed = semilla
+	var salen: Array[String] = []
+	var ronda := 1
+	for n in range(2, hasta + 1):
+		Guardado.escribir("pedido", float(n), false)
+		Cortos.preparar(n)
+		if int(Guardado.leer("cortos_ronda")) != ronda:
+			ronda = int(Guardado.leer("cortos_ronda"))
+			salen.append("|")
+		if Cortos.cual() == Cortos.ELEGIR:
+			var hay := Cortos.para_elegir(n)
+			Cortos.elegir(hay[d.randi() % hay.size()])
+		if Cortos.cual() != "":
+			salen.append(Cortos.cual())
+			Cortos.anotar(Cortos.cual())
+		elif Cortos._del_pedido(n) not in ["torre", "moto", "tuberia"]:
+			salen.append("NINGUNO")
+		if Cortos._del_pedido(n) != "":
+			salen.append("(%s)" % Cortos._del_pedido(n))
+	return salen
+
+
 func _entre_pedidos() -> void:
-	const ESTRENA := {"averia": "averia_jugada", "aparcar": "aparcar_jugada", "torre": "torre_jugada", "moto": "moto_jugada"}
-	var sin_nada := 0
+	Guardado._bloqueado = true  # que no escriba en el disco cada vez
+	var repetidos := 0
+	var del_pedido := 0
+	var vacios := 0
 	var seguidos := 0
-	var casi := 0
-	var todos := 0
 	for toro in 2:
 		for s in 40:
-			_nueva()
+			Guardado._datos = Guardado.POR_DEFECTO.duplicate(true)
 			Guardado.escribir("juegos_semilla", float(s), false)
 			Guardado.escribir("compras", ["toro"] if toro else [], false)
-			var cuenta := {}
-			var salen: Array[String] = []
-			for n in range(1, 61):
-				Guardado.escribir("pedido", float(n), false)
-				Cortos.preparar(n)
-				var cual := Cortos.cual()
-				var juego := Vueltas.juego(n)
-				sin_nada += int(n > 1 and cual == "" and juego not in ["torre", "moto", "averia"])
-				for c: String in [cual, Cortos.DEL_PEDIDO.get(juego, "")]:
-					if c == "":
-						continue
-					seguidos += int(c in salen.slice(-1))
-					casi += int(c in salen.slice(-2))
-					todos += 1
-					salen.append(c)
-					cuenta[c] = cuenta.get(c, 0) + 1
-				if ESTRENA.has(juego):
-					Guardado.escribir(ESTRENA[juego], true, false)
-				if s == 0 and n == 12:
-					print("    primera vuelta, %s: %s" % ["con toro" if toro else "sin toro", ", ".join(salen)])
-			if cuenta.size() != 5 + toro:
-				_es("salen todos", cuenta, "")
-	_es("antes de cada pedido hay uno", sin_nada, 0)
+			var salen := _lista_cortos(40, s)
+			if s == 0:
+				print("    %s: %s" % ["con toro" if toro else "sin toro", ", ".join(salen.slice(0, 26))])
+			var ronda := []
+			var antes := ""
+			for c in salen:
+				if c == "|":
+					ronda = []
+					continue
+				var cual := c.trim_prefix("(").trim_suffix(")")
+				vacios += int(c == "NINGUNO")
+				if cual in ronda:
+					if c.begins_with("("):
+						del_pedido += 1
+					else:
+						repetidos += 1
+				seguidos += int(cual == antes)
+				antes = cual
+				ronda.append(cual)
+	_es("antes de cada pedido hay uno", vacios, 0)
+	_es("ninguno se repite hasta que han salido todos", repetidos, 0)
 	_es("nunca dos iguales seguidos", seguidos, 0)
-	_es("ni con uno solo en medio, salvo rarezas: %d de %d" % [casi, todos], casi < todos * 0.01, true)
+	print("    en 80 partidas de 40 pedidos, %d veces el pedido trae uno que ya había salido en la ronda" % del_pedido)
+	Guardado._datos = Guardado.POR_DEFECTO.duplicate(true)
+	Guardado.escribir("cortos_hechos", ["tuberia", "torre"], false)
+	Guardado.escribir("pedido", 6.0, false)
+	_es("sin toro, la batería se salta", "bateria" in Cortos.faltan(6), false)
+	Guardado.escribir("compras", ["toro"], false)
+	_es("y entra en cuanto se puede", Cortos.faltan(6)[0], "bateria")
+	_es("las estanterías, todavía no", "estanterias" in Cortos.faltan(6), false)
+	Ajustes.corto_estanterias = true
+	_es("salvo que se activen", "estanterias" in Cortos.faltan(6), true)
+	Ajustes.corto_estanterias = false
+	Cortos.preparar(6)
+	var toca := Cortos.cual()
+	Cortos.preparar(6)
+	_es("si se sale y se vuelve, es el mismo", [toca, Cortos.cual(), Cortos.toca()], ["bateria", "bateria", true])
 	_nueva()
-	Guardado.escribir("pedido", 5.0)
-	Guardado.escribir("averia_jugada", true)
-	Cortos.preparar(5)
-	var antes: String = Cortos.cual()
-	_es("falta jugarlo", Cortos.toca(), true)
-	Cortos.preparar(5)
-	_es("si se sale y se vuelve, es el mismo", [Cortos.cual(), Cortos.toca()], [antes, true])
 	_en_disco('{"version": 8, "actual": 0, "partidas": [{"pedido": 5, "fase": "carga"}]}')
 	_es("una partida a medias sigue con su orden", Vueltas.juego(5), "torre")
+	_en_disco('{"version": 9, "actual": 0, "partidas": [{"pedido": 5, "cortos": ["tuberia", "camion", "aparcar"]}]}')
+	_es("de antes: los que ya habían salido cuentan", [Guardado.leer("cortos_hechos"), Guardado.leer("cortos_ronda")], [["tuberia", "aparcar", "camion"], 1.0])
+	_en_disco('{"version": 9, "actual": 0, "partidas": [{"pedido": 9, "cortos": ["tuberia", "camion", "aparcar", "torre", "moto"]}]}')
+	_es("de antes: si eran todos, ya se elige", [Guardado.leer("cortos_hechos"), Guardado.leer("cortos_ronda")], [[], 2.0])
 	_nueva()
+
+
+## Pone la máquina en ese sitio, mirando hacia ahí y parada.
+func _colocar(e: Node, sitio: Vector2, dir: Vector2i) -> void:
+	var t: Traspaleta = e.traspaleta
+	t.position = sitio
+	t.vel = Vector2.ZERO
+	t.equilibrio = 0.0
+	t.dir = dir
+	if t is ToroBarato:
+		t.rumbo = Vector2(dir).angle()
+	e.sala = Nave.sala_de(sitio)
+	for p in t.todos():
+		p.position = t.punto_horquilla()
+
+
+## Cada paso, en los dos sentidos, con cada máquina, vacía, con un palet y marcha atrás.
+func _salas() -> void:
+	var e: Node = await _almacen(["toro", "toro_agil"])
+	e.set_physics_process(false)
+	e.set_process(false)
+	Guardado.escribir("bateria", 1.0)
+	_es("hay ocho pasos, de dos en dos", Nave.PASOS.size(), 8)
+	for i in 8:
+		var a: Dictionary = Nave.PASOS[i]
+		var b: Dictionary = Nave.PASOS[i ^ 1]
+		_es("el paso %d vuelve al suyo, por el lado contrario" % i, [Vector2i(b.lado), Nave.PASOS[i ^ 1 ^ 1].sala], [-Vector2i(a.lado), a.sala])
+	var suelto: Palet = e.palets.filter(func(p: Palet) -> bool: return p.casilla.x < 0)[0]
+	for p: Palet in e.palets:
+		if p != suelto:
+			p.position = Vector2(5000, 500)
+	for id: String in ["traspaleta", "toro", "toro_agil"]:
+		if e.maquina != id:
+			e._cambiar_maquina(id)
+			await get_tree().process_frame
+		for modo: String in ["vacía", "con palet", "marcha atrás"]:
+			var mal := []
+			for i in 8:
+				var paso: Dictionary = Nave.PASOS[i]
+				var lado := Vector2(paso.lado)
+				var t: Traspaleta = e.traspaleta
+				t.palet = suelto if modo == "con palet" else null
+				t._ignorados.assign([suelto])
+				suelto.position = Vector2(5000, 700)
+				_colocar(e, Nave.centro_paso(i) - lado * 210, -paso.lado if modo == "marcha atrás" else paso.lado)
+				var de: int = e.sala
+				for k in 400:
+					if e.sala != de:
+						break
+					e._arrastre = lado
+					e._physics_process(1 / 60.0)
+				var otro: Dictionary = Nave.PASOS[i ^ 1]
+				var lejos: float = ((t.position - Nave.centro_paso(i ^ 1)) * lado).dot(Vector2.ONE)
+				var bien: bool = e.sala == otro.sala and lejos > 0 and lejos < 360 and t._cabe_en(t.position, t.dir)
+				if modo == "con palet":
+					bien = bien and t.palet == suelto and Nave.sala_de(suelto.position) == otro.sala
+				if not bien:
+					mal.append([i, e.sala, roundi(lejos)])
+			_es("%s, %s: los ocho pasos" % [id, modo], mal, [])
+	e.traspaleta.palet = null
+	e.queue_free()
+	await get_tree().process_frame
+
+
+## Lo que hace la máquina al pulsar el botón delante de ese sitio. Vale para coger y para dejar.
+func _pulsar_en(e: Node, sitio: Vector2) -> bool:
+	var t: Traspaleta = e.traspaleta
+	var llevaba: Palet = t.palet
+	e.sala = Nave.sala_de(sitio)
+	for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if t._cabe_en(sitio - t._punto(d), d):
+			_colocar(e, sitio - t._punto(d), d)
+			e._arrastre = Vector2.ZERO
+			e._pulsar_accion()
+			e._soltar_accion()
+			for k in 40:
+				e._physics_process(1 / 60.0)
+			return t.palet != llevaba
+	return false
+
+
+func _de_muelle_lleno(compras: Array) -> Node:
+	_nueva()
+	var n := 2
+	while Vueltas.juego(n) != "muelle":
+		n += 1
+	for d: Array in [["pedido", float(n)], ["fase", "carga"], ["semilla", 3.0], ["explicacion", 4.0], ["film_explicado", true], ["antesala_explicada", true], ["compras", compras]]:
+		Guardado.escribir(d[0], d[1])
+	return await _abrir_muelle()
+
+
+func _abrir_muelle() -> Node:
+	var e: Node = load("res://escenas/pantalla_1.tscn").instantiate()
+	add_child(e)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	e.set_physics_process(false)
+	e.set_process(false)
+	return e
+
+
+func _foto_nave(e: Node) -> Array:
+	var r: Array = e.palets.filter(func(p: Palet) -> bool: return not e.traspaleta.lleva(p)).map(func(p: Palet) -> String:
+		return "%s %s %d %s" % [p.tipo.id, p.position.round(), p.piso, p.precintado])
+	r.sort()
+	return r
+
+
+## 16 en el suelo, los de encima con el toro, sacarlos, cargarlos y salir y volver.
+func _antesala() -> void:
+	var e: Node = await _de_muelle_lleno(["toro_agil"])
+	var sitios: Array = e._antesala
+	_es("dieciséis sitios", sitios.size(), 16)
+	var t: Traspaleta = e.traspaleta
+	var dejados := 0
+	var mios: Array[Palet] = []
+	for i in 18:
+		e._poner_palet(Pedido.tipo("estandar"), Vector2(5000, 500), i % 2 == 0, 0, false)
+		var p: Palet = e.palets[-1]
+		t.palet = p
+		dejados += int(_pulsar_en(e, sitios[i % 16]))
+		mios.append(p)
+	_es("caben 16 y encima, con el toro, más; con fleje y sin él", [dejados, e.palets_en(Nave.ANTESALA)], [18, 18])
+	_es("dos van encima", mios.slice(16).map(func(p: Palet) -> int: return p.piso), [1, 1])
+	e._actualizar_marcadores()
+	_es("el número del paso", e._txt_antesala.text.contains("18"), true)
+	# Salir y volver
+	NaveGuardada.guardar(e)
+	var antes := _foto_nave(e)
+	var tiempo: float = e.tiempo
+	e.queue_free()
+	await get_tree().process_frame
+	Guardado._datos = JSON.parse_string(JSON.stringify(Guardado._datos))
+	e = await _abrir_muelle()
+	_es("al volver, están donde estaban", _foto_nave(e), antes)
+	_es("y el tiempo sigue", absf(e.tiempo - tiempo) < 1.0, true)
+	# Sacarlos y cargarlos
+	t = e.traspaleta
+	var fuera := 0
+	var cargados := 0
+	for vez in 18:
+		var de_ahi: Array = e.palets.filter(func(q: Palet) -> bool: return Nave.sala_de(q.position) == Nave.ANTESALA)
+		de_ahi.sort_custom(func(x: Palet, y: Palet) -> bool: return x.piso > y.piso)
+		var p: Palet = null
+		for q: Palet in de_ahi:  # el primero al que se llegue
+			if _pulsar_en(e, q.position):
+				p = q
+				break
+		if p == null:
+			break
+		fuera += 1
+		var c: Vector2i = e.casilla_que_conviene(p, 1)
+		if c.x >= 0 and e.falta_en(1) != 0 and cargados < 4:
+			_colocar(e, e._cajas_camion[1].centro(c, p.casillas()) - t._punto(Vector2i.UP), Vector2i.UP)
+			e._pulsar_accion()
+			e._soltar_accion()
+			for k in 40:
+				e._physics_process(1 / 60.0)
+			cargados += int(t.palet == null and p.casilla.x >= 0)
+		if t.palet:
+			t.palet = null
+			p.position = Vector2(5000, 500)
+			p.piso = 0
+	_es("salen los 18", [fuera, e.palets_en(Nave.ANTESALA)], [18, 0])
+	_es("y se cargan en el camión", cargados, 4)
+	e.queue_free()
+	await get_tree().process_frame
+
+
+## Se guarda y se sigue en cada sala, con y sin palet. Una partida de antes empieza en el muelle.
+func _seguir_en_sala() -> void:
+	for sala in 4:
+		for con_palet in 2:
+			var e: Node = await _de_muelle_lleno(["toro"])
+			var sitio: Vector2 = Nave.origen(sala) + Vector2(640, 500)
+			var paso: Dictionary = Nave.PASOS[range(8).filter(func(i: int) -> bool: return Nave.PASOS[i].sala == sala)[0]]
+			sitio = Nave.centro_paso(Nave.PASOS.find(paso)) - Vector2(paso.lado) * 210
+			if con_palet:
+				e.traspaleta.palet = e.palets.filter(func(p: Palet) -> bool: return p.casilla.x < 0)[0]
+			_colocar(e, sitio, paso.lado)
+			var cuantos: int = e.palets.size()
+			NaveGuardada.guardar(e)
+			e.queue_free()
+			await get_tree().process_frame
+			Guardado._datos = JSON.parse_string(JSON.stringify(Guardado._datos))
+			e = await _abrir_muelle()
+			_es("sala %d%s" % [sala, ", con palet" if con_palet else ""],
+				[e.sala, e.traspaleta.position.distance_to(sitio) < 2, e.traspaleta.palet != null, e.palets.size()], [sala, true, con_palet == 1, cuantos])
+			e.queue_free()
+			await get_tree().process_frame
+	_en_disco('{"version": 9, "actual": 0, "partidas": [{"pedido": 5, "fase": "carga", "compras": ["toro"]}]}')
+	var v := await _abrir_muelle()
+	_es("una partida de antes empieza en el muelle", [v.sala, v.maquina], [Nave.MUELLE, "toro"])
+	v.queue_free()
+	await get_tree().process_frame
 
 
 func _campo() -> void:
@@ -210,7 +446,8 @@ func _bateria() -> void:
 	_es("a cero va lento", [vacia > 30, vacia < llena * 0.4], [true, true])
 	# Con ella a cero, un palet del suelo se coge y se lleva
 	e._arrastre = Vector2.ZERO
-	e.traspaleta.position = Vector2(806, 390)
+	e.traspaleta.position = e._zona_baterias().get_center()
+	e.sala = Nave.MAQUINAS
 	_es("delante del cargador", e._para_bateria(), true)
 	var antes: float = e.tiempo
 	e._pulsar_accion()
@@ -715,10 +952,15 @@ func _apuntar() -> void:
 		lleva.call("", 5.0)
 		_es("la palanca a %d grados" % grados, absf(angle_difference(c.rumbo, deg_to_rad(grados))) < deg_to_rad(1), true)
 	pista._palanca.soltar()
+	Ui.tactil = true
+	pista._poner_mandos()
 	_es("botones de cada modo", [pista._palanca.visible, pista._botones.freno.visible, pista._botones.acelerar.visible], [true, true, false])
 	Guardado.escribir("conducir", "volante")
 	pista._poner_mandos()
 	_es("y con volante, los de antes", [pista._palanca.visible, pista._botones.freno.visible, pista._botones.acelerar.visible], [false, false, true])
+	Ui.tactil = false
+	pista._poner_mandos()
+	_es("en el ordenador, ninguno", [pista._palanca.visible, pista._botones.acelerar.visible], [false, false])
 	Guardado.escribir("conducir", "apuntar")
 	pista.queue_free()
 	await get_tree().process_frame

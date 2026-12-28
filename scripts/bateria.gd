@@ -459,7 +459,7 @@ func _ganar() -> void:
 		filas.append(["Récord", "%.1f s" % record, "icono_trofeo"])
 	else:
 		Guardado.escribir("bateria", 1.0, false)
-		if not Cortos.activo:  # ya se ha hecho en el muelle: que no vuelva a tocar enseguida
+		if not Cortos.activo:  # ya se ha hecho en la sala de máquinas: cuenta como la de esta ronda
 			Cortos.anotar("bateria")
 		Guardado.escribir("bateria_cargando", cambio.cargando, false)
 		Guardado.escribir("bateria_dura", Ajustes.BATERIA_PREMIO if estrellas == 3 else 1.0, false)

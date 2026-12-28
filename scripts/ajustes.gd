@@ -284,6 +284,9 @@ const PRIMERA_VUELTA: Array[String] = ["almacen", "averia", "aparcar", "torre", 
 ## El orden de antes, para las partidas que van por la primera vuelta
 const PRIMERA_VUELTA_ANTES: Array[String] = ["almacen", "aparcar", "averia", "muelle", "torre", "moto", "contrarreloj", "cambio", "rivales",
 	"neveras", "helada", "curling"]
+## Los minijuegos cortos de entre dos pedidos, en su orden. Ver cortos.gd
+const CORTOS: Array[String] = ["tuberia", "torre", "bateria", "aparcar", "camion", "moto", "estanterias"]
+static var corto_estanterias := false  ## El almacén de estanterías entra en la lista. Hasta que Héctor lo juegue, no
 const CORTO_EUROS := 20.0  ## Al cobrar, por el minijuego corto de entre dos pedidos, si sale bien
 ## Cómo se llama cada uno en la tienda y los productos que se notan en él
 const JUEGOS := {
@@ -306,7 +309,7 @@ const PAGA_VUELTA: Array[float] = [0.0, 0.3, 0.45, 0.6]  ## Lo que paga de más 
 const PATIOS: Array[int] = [2, 5, 8, 11]  ## De APARCAR
 const NIVEL_AVERIA: Array[int] = [0, 1, 2, 2]  ## De AVERIAS
 const CAMION_TIERRA := 0.78  ## Lo que corre por el camino de tierra de los atajos
-const HUECO_ARBOLES := 330.0  ## Px entre árboles y matorrales, a los lados de la carretera
+const HUECO_ARBOLES := 170.0  ## Px entre árboles y matorrales, a los lados de la carretera
 const PEDIDO_ATAJOS := 2  ## Desde este hay atajos
 const ATAJOS_LARGO := 26  ## Casillas de camino desde las que hay dos
 const HOYOS_ATAJO: Array[float] = [0.2, 0.42, 0.6, 0.8]  ## Dónde, de 0 a 1: ahorra camino, pero está lleno
@@ -368,19 +371,20 @@ const JUNTOS_VELOCIDAD := 0.9  ## Lo que queda de velocidad por cada palet de m�
 ## Por vuelta, qué camiones llegan además del nuestro. Ver Camiones.lista()
 const MUELLE_CAMIONES := [
 	[["D", "D!"]],
-	[["D", "C!", "D"], ["C", "D!", "C"]],
-	[["D^", "D", "D!", "C"], ["C", "C!", "D", "D"]],
-	[["D^", "D!", "D", "C", "C!"], ["C", "C!", "D^", "D", "D!"]],
+	[["D^", "D", "D!", "C"], ["D", "D^", "D!", "C!"]],
+	[["D^", "D!", "D", "D", "C"], ["D", "D^", "D!", "C!", "D"]],
+	[["D^", "D!", "D", "D", "C", "C!"], ["D", "D^", "D!", "D", "C!", "C"]],
 ]
 const MUELLE_SACAR: Array[int] = [4, 5]  ## Palets que trae cada uno: con traspaleta y con toro
 const MUELLE_METER: Array[int] = [3, 4]  ## Y los que pide
-const MUELLE_SUELO := 3  ## Los que ya hay en el suelo al empezar
+const MUELLE_SUELO: Array[int] = [3, 5, 6, 6]  ## Los que ya hay en el suelo al empezar, por vuelta. Desde la segunda, sin apartar no caben
 const MUELLE_SOBRAN := 2  ## De más, por si se cae alguno
 const MUELLE_SEGUNDOS: Array[float] = [12.0, 26.0]  ## Por cada palet de los demás: al sacar y al meter
+const MUELLE_APARTAR: Array[float] = [0.0, 14.0, 14.0, 14.0]  ## Y por cada uno que se saca, por vuelta: hay que buscarle sitio
 const MUELLE_LLENO_FLEJES := 9.0  ## Más por palet nuestro: la mitad llega ya con flejes
 const CAMION_BASE := 40.0  ## Lo que espera un camión con prisa: esto, más lo de cada palet
 const CAMION_PALET := 26.0
-const CAMION_SIN_PRISA := 2.2  ## Los demás esperan por esto
+const CAMION_SIN_PRISA: Array[float] = [2.2, 2.9, 2.9, 2.9]  ## Los demás esperan por esto, según la vuelta
 const CAMION_CADA := 40.0  ## Segundos entre camión y camión
 const LADO_CADA := 5.0  ## Y entre palet y palet, por los lados
 ## En los demás pedidos: el camión que hay que vaciar para cargar el nuestro

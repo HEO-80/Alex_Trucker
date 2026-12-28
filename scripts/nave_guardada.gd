@@ -1,0 +1,175 @@
+class_name NaveGuardada
+## El almacén a medias: palets, máquinas, camiones, tiempo y material, estén en la sala que estén.
+## Se guarda en "nave" (guardado.gd) cada pocos segundos y al pausar, así salir del juego no
+## recoge nada. Al acabar el pedido, o si hay que repetirlo, se borra.
+
+const Nivel := preload("res://scripts/pantalla_1.gd")
+
+
+## El de este pedido, o vacío.
+static func leer(pedido: int, descarga: bool) -> Dictionary:
+	var d: Dictionary = Guardado.leer("nave")
+	if int(d.get("pedido", 0)) != pedido or bool(d.get("descarga", false)) != descarga or float(d.get("semilla", -1)) != float(Guardado.leer("semilla")):
+		return {}
+	return d
+
+
+static func borrar() -> void:
+	Guardado.escribir("nave", {}, false)
+
+
+static func _palet(p: Palet) -> Dictionary:
+	return {"tipo": String(p.tipo.id), "pos": [p.position.x, p.position.y], "origen": [p.origen.x, p.origen.y],
+		"precintado": p.precintado, "film": p.film, "doble": p.doble, "rotas": p.rotas, "girado": p.girado, "fleje": p.fleje,
+		"casilla": [p.casilla.x, p.casilla.y], "puerta": p.puerta, "zona": p.zona, "piso": p.piso, "apoyo": p.apoyo, "cinta": p.has_meta("cinta")}
+
+
+static func _camion(c: Dictionary) -> Dictionary:
+	var r := c.duplicate()
+	if r.get("queda", 0.0) == INF:
+		r.queda = -1.0  # el JSON no tiene infinito
+	return r
+
+
+static func _de_camion(c: Dictionary) -> Dictionary:
+	var r := c.duplicate()
+	if r.has("palets"):
+		r.palets = int(r.palets)
+	if r.get("queda", 0.0) < 0:
+		r.queda = INF
+	return r
+
+
+static func guardar(n: Nivel) -> void:
+	if n.estado == Almacen.Estado.FIN:
+		return
+	var t := n.traspaleta
+	var d := {
+		"pedido": n.pedido, "descarga": n.descarga, "semilla": Guardado.leer("semilla"), "tiene_toro": n.tiene_toro,
+		"maquina": n.maquina, "pos": [t.position.x, t.position.y], "dir": [t.dir.x, t.dir.y], "lleva": t.todos().map(_palet),
+		"palets": n.palets.filter(func(p: Palet) -> bool: return not t.lleva(p)).map(_palet), "reponer": n._por_reponer.duplicate(true),
+		"tiempo": n.tiempo, "tiempo_total": n.tiempo_total, "rotas": n.cajas_rotas, "perdidos": n.perdidos, "flejes": n.flejes, "film": n.film,
+		"placas": n.placas.map(func(p: Palet) -> Array: return [String(p.tipo.id), p.zona, p.position.x, p.position.y]),
+	}
+	var c := n.camiones
+	if c:
+		d["camiones"] = {
+			"muelle": n.muelle.duplicate(), "fase": c.fase.duplicate(), "datos": c.datos.map(_camion), "por_venir": c.por_venir.map(_camion), "cola": c.cola.map(_camion),
+			"por_lado": (c.por_lado + c.trayendo).map(func(x: TipoPalet) -> String: return String(x.id)), "nuestros": c.nuestros, "euros": c.euros,
+			"hechos": c.hechos, "idos": c.idos, "total": c._total, "hecho": c._hecho, "cada": c._cada,
+		}
+	if n.cinta:
+		d["cinta"] = [n.cinta.por_llegar, n.cinta._falta]
+	Guardado.escribir("nave", d)
+
+
+static func _poner(n: Nivel, d: Dictionary) -> Palet:
+	n._poner_palet(Pedido.tipo(d.tipo), Vector2(d.pos[0], d.pos[1]), d.precintado, int(d.rotas), d.film)
+	var p := n.palets[-1]
+	p.doble = d.doble
+	p.fleje = d.fleje
+	p.origen = Vector2(d.origen[0], d.origen[1])
+	p.casilla = Vector2i(int(d.casilla[0]), int(d.casilla[1]))
+	p.puerta = int(d.puerta)
+	p.zona = int(d.zona)
+	p.piso = int(d.piso)
+	p.apoyo = d.apoyo
+	if d.girado:
+		p.girar()
+	if d.cinta:
+		p.set_meta("cinta", true)
+	p.scale = Vector2.ONE * n.escala_en(p.position)
+	p.levantar(p.apoyo)
+	return p
+
+
+## Deja el almacén, recién montado, como estaba.
+static func seguir(n: Nivel, d: Dictionary) -> void:
+	for p: Palet in n.palets:
+		p.queue_free()
+	n.palets.clear()
+	for p in n.placas:
+		p.queue_free()
+	n.placas.clear()
+	n.tiempo = d.tiempo
+	n.tiempo_total = d.tiempo_total
+	n.cajas_rotas = int(d.rotas)
+	n.perdidos = int(d.perdidos)
+	n.flejes = int(d.flejes)
+	n.film = int(d.film)
+	if n._txt_flejes:
+		n._contar(n._txt_flejes, n.flejes)
+	if n._txt_film and Partida.film_abierto():
+		n._contar(n._txt_film, n.film)
+	for a: Array in d.placas:
+		for tipo: TipoPalet in Ajustes.PLACAS:
+			if String(tipo.id) == a[0]:
+				var p := n._nueva_placa(tipo, int(a[1]))
+				p.position = Vector2(a[2], a[3])
+				if p.zona == n.PARTIDA:
+					p.partir()
+	n._contar_placas()
+	if d.has("camiones") and n.camiones:
+		_seguir_camiones(n, d.camiones)
+	if d.has("cinta") and n.cinta:
+		n.cinta.por_llegar = int(d.cinta[0])
+		n.cinta._falta = d.cinta[1]
+	for x: Dictionary in d.palets:
+		var puerta := int(x.puerta)
+		if x.casilla[0] >= 0 and n.camiones and n.camiones.fase[puerta] != Camiones.AQUI:
+			continue  # se fue con su camión
+		_poner(n, x)
+	# La máquina, con lo que llevara
+	if d.maquina != n.maquina and d.maquina in n._maquinas():
+		n._aparcar(n.maquina)
+		n._subirse(d.maquina)
+	var t := n.traspaleta
+	t.position = Vector2(d.pos[0], d.pos[1])
+	t.dir = Vector2i(int(d.dir[0]), int(d.dir[1]))
+	if t is ToroBarato:
+		t.rumbo = Vector2(t.dir).angle()
+	if t is Toro:
+		t._vista = Vector2(t.dir).angle()
+	for x: Dictionary in d.lleva:
+		var p := _poner(n, x)
+		if t.palet:
+			t.juntos.append(t.palet)
+		t.palet = p
+		t._ignorados.append(p)
+	n.sala = Nave.sala_de(t.position)
+	t._animar(0.0)
+	for r: Array in d.reponer:
+		n._por_salir += 1
+		n._reponer.call_deferred(Pedido.tipo(r[0]), Vector2(r[1], r[2]), true, int(r[3]), r[4])
+	n._actualizar_marcadores()
+
+
+static func _seguir_camiones(n: Nivel, d: Dictionary) -> void:
+	var c := n.camiones
+	n.muelle.assign(d.muelle.map(func(x: float) -> int: return int(x)))
+	c.por_venir.assign(d.por_venir.map(_de_camion))
+	c.cola.assign(d.cola.map(_de_camion))
+	c.por_lado.assign(d.por_lado.map(func(id: String) -> TipoPalet: return Pedido.tipo(id)))
+	c.nuestros = int(d.nuestros)
+	c.euros = d.euros
+	c.hechos = int(d.hechos)
+	c.idos = int(d.idos)
+	c._total = int(d.total)
+	c._hecho = int(d.hecho)
+	c._cada = d.cada
+	n._abiertas.clear()
+	for i in 3:
+		var fase := int(d.fase[i])
+		c.datos[i] = _de_camion(d.datos[i])
+		if fase == Camiones.AQUI:
+			c.fase[i] = fase
+			n._abiertas.append(i)
+			n.vestir_puerta(i, "trasera_abierta")
+		elif fase == Camiones.VIENE:
+			n.vestir_puerta(i, "persiana")
+			c._entrar(i, c.datos[i])
+		else:  # ya se estaba yendo
+			c.fase[i] = Camiones.LIBRE
+			c.datos[i] = {}
+			n.muelle[i] = 0
+			n.vestir_puerta(i, "persiana")

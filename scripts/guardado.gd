@@ -6,7 +6,7 @@ class_name Guardado
 ## números, con decimales. Las partidas antiguas lo reciben solas. Si un dato cambia de
 ## nombre o de significado, sube VERSION y conviértelo en _migrar().
 
-const VERSION := 9
+const VERSION := 10
 const MAX_PARTIDAS := 4
 ## Comunes a todas las partidas. Sonido: de 0 a 1
 const AJUSTES := {
@@ -52,6 +52,8 @@ const POR_DEFECTO := {
 	"pedido_precintado": false,  # todo lo que se cargó iba precintado
 	"meritos": 0.0,
 	"almacen": "",  # el de Alex. Vacío: trabaja para el jefe
+	"antesala_explicada": false,
+	"nave": {},  # el almacén a medias. Lo lee y lo escribe nave_guardada.gd
 	"sala_vista": false,  # ya ha salido de su almacén al muelle
 	## Lo que ya se ha explicado
 	"explicacion": 0.0,  # por cuál va en el almacén. 4: vistas todas
@@ -94,7 +96,8 @@ const POR_DEFECTO := {
 	"policia_explicada": false,
 	## El reto de la torre
 	"corto": {},  # el minijuego de antes de este pedido: ver cortos.gd
-	"cortos": [],  # los últimos que han salido
+	"cortos_ronda": 1.0,  # la primera sale en orden; en las demás se elige
+	"cortos_hechos": [],  # los que ya han salido en esta ronda
 	"encargo_visto": 0.0,  # el último pedido en el que ha hablado el jefe
 	"torre_ofrecida": 0.0,  # el último pedido en el que ha salido
 	"torre_jugada": false,  # ya se puede repetir desde el menú
@@ -313,6 +316,14 @@ static func _migrar(leido: Dictionary, version: int) -> Dictionary:
 			# La primera vuelta ha cambiado de orden: quien la tenga a medias sigue con el suyo
 			if p is Dictionary and version >= 5 and float(p.get("pedido", 1.0)) > 1.0 and not p.get("juegos"):
 				p["juegos"] = Ajustes.PRIMERA_VUELTA_ANTES.duplicate()
+	if version < 10 and leido.get("partidas") is Array:
+		for p in leido.partidas:
+			if p is Dictionary and p.get("cortos") is Array:
+				# Los que ya habían salido cuentan. Si eran todos, empieza la ronda en la que se elige
+				var hechos := Ajustes.CORTOS.filter(func(c: String) -> bool: return c in p.cortos)
+				var todos: bool = hechos.size() >= Ajustes.CORTOS.size() - (1 if p.get("compras") is Array and ("toro" in p.compras or "toro_agil" in p.compras) else 2)
+				p["cortos_hechos"] = [] if todos else hechos
+				p["cortos_ronda"] = 2.0 if todos else 1.0
 	return leido
 
 

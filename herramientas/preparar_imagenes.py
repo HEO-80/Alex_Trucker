@@ -734,7 +734,9 @@ def fondos():
                             ("12_fondo_menu.png", "menu"), ("28_almacen_pequeno.png,.jpeg", "almacen_pequeno"),
                             ("28_almacen_mediano.png,.jpg", "almacen_mediano"), ("43_oficina_jefe.png,.jpg", "oficina"),
                             ("37_nave_hielo.png.jpeg", "nave_hielo"), ("46_fondo_campo.png,.jpeg", "campo"),
-                            ("48_patio.png,.jpeg", "patio")):
+                            ("48_patio.png,.jpeg", "patio"),
+                            ("60_sala_maquinas.jpeg", "sala_maquinas"),
+                            ("62_almacen_mediano_entradas.jpeg", "almacen_mediano_entradas")):
         if not (ORIGEN / nombre).exists():
             print(f"  FALTA {nombre}")
             continue
@@ -742,6 +744,62 @@ def fondos():
         ancho = min(1920, im.width)
         im = im.resize((ancho, round(im.height * ancho / im.width)), Image.LANCZOS)
         guardar(im, destino, FONDOS)
+
+
+def antesala():
+    """El almacén pequeño, con el paso de la izquierda tapado con su misma pared."""
+    print("Antesala (28)")
+    im = np.asarray(Image.open(FONDOS / "almacen_pequeno.png").convert("RGB")).copy()
+    k = im.shape[1] / 1344
+    suelo = lambda x: 375 * k + (468 * k - x) * 230 / 145  # donde la pared izquierda toca el suelo
+    limpio = round(438 * k), round(462 * k)  # trozo de pared sin nada, a la derecha de la puerta
+    n = limpio[1] - limpio[0]
+    for x in range(round(379 * k), round(436 * k)):
+        i = (x - round(379 * k)) % (2 * n - 2)
+        de = limpio[0] + (i if i < n else 2 * n - 2 - i)  # ida y vuelta, sin costuras
+        for y in range(round(286 * k), min(im.shape[0], round(suelo(x)) + 1)):
+            im[y, x] = im[round(suelo(de) - (suelo(x) - y)), de]
+    guardar(Image.fromarray(im), "antesala", FONDOS)
+
+
+def muelle_bajo():
+    """La pared de abajo del muelle, con sus dos entradas, hecha con los bloques oscuros de
+    los lados. A 1280 de ancho; empieza en la línea en la que acaba el suelo."""
+    print("Pared de abajo del muelle (10)")
+    im = Image.open(FONDOS / "muelle.png").convert("RGB")
+    k = im.width / 1280
+    borde = im.crop((round(2 * k), round(502 * k), round(40 * k), round(516 * k)))  # el canto de arriba
+    franja = im.crop((round(41 * k), round(368 * k), round(58 * k), round(500 * k)))  # amarilla y negra
+    oscuro = im.getpixel((round(20 * k), round(620 * k)))
+    ancho, alto = im.width, round(420 * k)
+    pared = Image.new("RGBA", (ancho, alto), (0, 0, 0, 0))
+    huecos = [(220, 420), (871, 1071)]
+    x0 = 0
+    for a, b in huecos + [(1280, 1280)]:
+        x1 = round(a * k)
+        pared.paste(oscuro, (x0, 0, x1, alto))
+        for x in range(x0, x1, borde.width):
+            pared.paste(borde.crop((0, 0, min(borde.width, x1 - x), borde.height)), (x, 0))
+        canto = borde.rotate(90, expand=True)
+        for y in range(0, alto, canto.height):
+            if x0 > 0:
+                pared.paste(canto, (x0, y))
+            if x1 < ancho:
+                pared.paste(canto.transpose(Image.FLIP_LEFT_RIGHT), (x1 - canto.width, y))
+        x0 = round(b * k)
+    tira = franja.rotate(90, expand=True)
+    for a, b in huecos:
+        # La franja, a los dos lados de cada entrada, en el suelo
+        for x in (a - 66, b):
+            t = tira.crop((0, 0, round(66 * k), tira.height))
+            pared.paste(t, (round(x * k), 0))
+    guardar(pared, "muelle_bajo", FONDOS)
+    # El suelo que falta por debajo del dibujo: el de encima, en espejo y otra vez del derecho
+    trozo = im.crop((0, im.height - round(155 * k), im.width, im.height))
+    suelo = Image.new("RGB", (im.width, trozo.height * 2))
+    suelo.paste(trozo.transpose(Image.FLIP_TOP_BOTTOM), (0, 0))
+    suelo.paste(trozo, (0, trozo.height))
+    guardar(suelo, "muelle_suelo", FONDOS)
 
 
 def iconos():
@@ -869,4 +927,6 @@ if __name__ == "__main__":
     fichas()
     menu()
     fondos()
+    antesala()
+    muelle_bajo()
     iconos()
