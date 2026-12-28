@@ -50,7 +50,7 @@ func _ready() -> void:
 ## Un paso de juego. `entrada`: dirección de 0 a 1. `inclinar`: de -1 a 1.
 func mover(entrada: Vector2, inclinar: float, delta: float) -> void:
 	_revisar_ignorados()
-	_girar(entrada)
+	_girar(entrada, delta)
 	var vmax := tipo.velocidad * (palet.tipo.velocidad if palet else 1.0)
 	vmax *= pow(Ajustes.JUNTOS_VELOCIDAD, juntos.size())
 	if palet and palet.tipo.caja and tipo.nota_el_peso:
@@ -59,15 +59,13 @@ func mover(entrada: Vector2, inclinar: float, delta: float) -> void:
 	if suelo < 1.0 and vel.length() > vmax * suelo:
 		_empujar(-vel * 0.6)
 		vel = vel.normalized() * vmax * suelo
-	var objetivo := entrada.limit_length() * vmax * suelo
+	var objetivo := _objetivo(entrada.limit_length() * vmax * suelo)
 	var antes := vel
 	vel = _acercar(objetivo, delta)
 	_empujar(vel - antes)
 
 	var paso: Vector2 = vel * delta
-	paso.x += nivel.ayuda(self, entrada) * delta
-	_avanzar(Vector2(paso.x, 0))
-	_avanzar(Vector2(0, paso.y))
+	_mover_paso(paso, entrada, delta)
 	_revisar_bache()
 
 	if palet:
@@ -78,6 +76,22 @@ func mover(entrada: Vector2, inclinar: float, delta: float) -> void:
 	_animar(delta)
 
 
+## Hacia dónde puede ir la máquina con lo que se pulsa.
+func _objetivo(pedido: Vector2) -> Vector2:
+	return pedido
+
+
+func _mover_paso(paso: Vector2, entrada: Vector2, delta: float) -> void:
+	paso.x += nivel.ayuda(self, entrada) * delta
+	_avanzar(Vector2(paso.x, 0))
+	_avanzar(Vector2(0, paso.y))
+
+
+## Si está encarada para coger o dejar.
+func recta() -> bool:
+	return true
+
+
 ## La velocidad que toca, con la inercia de la máquina.
 func _acercar(objetivo: Vector2, delta: float) -> Vector2:
 	var frena := objetivo.length() < vel.length() or objetivo.dot(vel) < 0
@@ -85,7 +99,12 @@ func _acercar(objetivo: Vector2, delta: float) -> Vector2:
 
 
 func punto_horquilla(d := dir) -> Vector2:
-	return position + tipo.punto_palet(d)
+	return position + _punto(d)
+
+
+## Del centro de la máquina a la horquilla, mirando hacia `d`.
+func _punto(d: Vector2i) -> Vector2:
+	return tipo.punto_palet(d)
 
 
 func _punto_apoyo() -> Vector2:
@@ -112,7 +131,7 @@ func _meneo_juntos() -> float:
 	return 1.0 + juntos.size() * Ajustes.JUNTOS_MENEO + sueltos * Ajustes.JUNTOS_SUELTO
 
 
-func _girar(entrada: Vector2) -> void:
+func _girar(entrada: Vector2, _delta: float) -> void:
 	if entrada.length() < 0.2:
 		return
 	# El eje actual tiene ventaja, para que en diagonal no cambie sin parar
@@ -217,6 +236,8 @@ func _revisar_bache() -> void:
 
 ## Sube o baja la horquilla: coge el palet que tenga debajo o suelta el que lleva.
 func usar_horquilla() -> void:
+	if not recta():
+		return
 	if palet == null:
 		var p: Palet = nivel.palet_en(punto_horquilla())
 		if p == null:
@@ -226,7 +247,7 @@ func usar_horquilla() -> void:
 		_ignorados.append(p)
 		# Si centrado en la horquilla no cabe, la máquina se arrima al palet
 		if not _cabe_en(position, dir):
-			var arrimada := p.position - tipo.punto_palet(dir)
+			var arrimada := p.position - _punto(dir)
 			if not _cabe_en(arrimada, dir):
 				palet = null
 				_ignorados.erase(p)

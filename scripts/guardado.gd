@@ -6,7 +6,7 @@ class_name Guardado
 ## números, con decimales. Las partidas antiguas lo reciben solas. Si un dato cambia de
 ## nombre o de significado, sube VERSION y conviértelo en _migrar().
 
-const VERSION := 7
+const VERSION := 8
 const MAX_PARTIDAS := 4
 ## Comunes a todas las partidas. Sonido: de 0 a 1
 const AJUSTES := {
@@ -35,6 +35,7 @@ const POR_DEFECTO := {
 	"suelo_pedido": 0.0,
 	"suelo_semilla": 0.0,
 	"caja": "carton",  # con la que se carga este pedido: id de Pedido.CAJAS
+	"cajas_usos": {},  # id de la caja comprada -> pedidos que le quedan
 	"arreglados": [],  # sitios del suelo con cemento, para siempre: [x, y]
 	## Lo que se lleva hecho en este pedido
 	"pedido_rotas": 0.0,
@@ -43,6 +44,8 @@ const POR_DEFECTO := {
 	"pedido_usado": 0.0,
 	"viaje": {},  # el que está a medias. Lo lee y lo escribe viaje_guardado.gd
 	"viaje_sobra": 0.0,  # los segundos que sobraron en la carretera: se cobran
+	"pedido_perdidos": 0.0,  # palets sueltos caídos: ni salen otra vez ni se cobran
+	"material_comprado": [],  # paquetes para el camión que se carga: "fleje" y "film"
 	"pedido_caidas": 0.0,  # a la tercera, despedido
 	"pedidos_toro": 0.0,  # los hechos con el toro: al principio avisa de lo que se cae
 	"pedido_tarde": false,  # se ha agotado el tiempo alguna vez
@@ -288,7 +291,24 @@ static func _migrar(leido: Dictionary, version: int) -> Dictionary:
 		for p in leido.partidas:
 			if p is Dictionary:
 				_compensar(p)
+	if version < 8 and leido.get("partidas") is Array:
+		for p in leido.partidas:
+			if p is Dictionary:
+				_gastar_cajas(p)
 	return leido
+
+
+## Las cajas eran para siempre y ahora se gastan: quien las tenía las conserva como recién
+## compradas y se le devuelve la diferencia de precio.
+static func _gastar_cajas(p: Dictionary) -> void:
+	if not p.get("compras") is Array:
+		return
+	var usos := {}
+	for id: String in Ajustes.CAJAS_USOS:
+		if id in p.compras:
+			usos[id] = float(Ajustes.CAJAS_USOS[id])
+			p["dinero"] = float(p.get("dinero", 0.0)) + Ajustes.CAJAS_ANTES[id] - Producto.uno(id).precio
+	p["cajas_usos"] = usos
 
 
 ## Las partidas que sufrieron el camión que no obedecía: dinero de una vez. Y quien tenía las

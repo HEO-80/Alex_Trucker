@@ -190,7 +190,7 @@ static func pieza(id: String) -> int:
 
 ## El camión nuevo, o el viejo con todas las piezas al máximo.
 static func camion_fino() -> bool:
-	return propio() or Ajustes.PIEZAS.all(func(id: String) -> bool: return pieza(id) == Ajustes.NIVELES_PIEZA)
+	return propio() or Ajustes.PIEZAS.slice(0, Ajustes.PIEZAS_FINO).all(func(id: String) -> bool: return pieza(id) == Ajustes.NIVELES_PIEZA)
 
 
 ## Si Alex ya trabaja por su cuenta, con su almacén y su camión.
@@ -238,7 +238,7 @@ static func paga_vuelta(n := int(Guardado.leer("pedido"))) -> float:
 static func paga_mejoras() -> float:
 	var suma := 0.0
 	for id: String in Ajustes.MEJORAS:
-		if tiene(id) and (not Pedido.CAJAS.has(id) or Guardado.leer("caja") == id):
+		if tiene(id) and (not Pedido.CAJAS.has(id) or (Guardado.leer("caja") == id and not Pedido.sin_flejes(int(Guardado.leer("pedido"))))):
 			suma += Ajustes.MEJORAS[id] * (pieza(id) if id in Ajustes.PIEZAS else 1)
 	return suma
 
@@ -258,7 +258,7 @@ static func _dar_meritos() -> Array[String]:
 	var motivos: Array[String] = []
 	if not Guardado.leer("pedido_tarde"):
 		motivos.append("a tiempo")
-	if Guardado.leer("pedido_rotas") == 0.0:
+	if Guardado.leer("pedido_rotas") + Guardado.leer("pedido_perdidos") == 0.0:
 		motivos.append("sin roturas")
 	if Guardado.leer("pedido_precintado"):
 		motivos.append("precintado")
@@ -276,6 +276,7 @@ static func montar_almacen(tamano: String) -> void:
 	Guardado.escribir("compras", Guardado.leer("compras").filter(Producto.es_de_alex), false)
 	Guardado.escribir("por_montar", [], false)
 	Guardado.escribir("caja", "carton", false)
+	Guardado.escribir("cajas_usos", {}, false)
 	Guardado.escribir("sala_vista", false, false)
 	_a_cero()
 	Guardado.escribir("fase", "oficina")
@@ -312,10 +313,16 @@ static func film_abierto() -> bool:
 	return Guardado.leer("pedido") >= Ajustes.PEDIDO_FILM
 
 
-## Lo que hay para este pedido de "flejes", "film", "placa_madera" o "placa_metal". Todo el
-## almacén lo pide aquí: si un día se vende más, se suma en este sitio.
+## Lo que hay para este pedido de "flejes", "film", "placa_madera" o "placa_metal", con el
+## paquete que se haya comprado para él. Todo el almacén lo pide aquí.
 static func material(que: String) -> int:
-	return 0 if que == "film" and not film_abierto() else int(Ajustes.MATERIAL[que])
+	if que == "film" and not film_abierto():
+		return 0
+	var n := int(Ajustes.MATERIAL[que])
+	for id: String in Guardado.leer("material_comprado"):
+		if Ajustes.PAQUETE[id][0] == que:
+			n += Ajustes.PAQUETE[id][1]
+	return n
 
 
 ## Paga el pedido entregado. Una parte va a la deuda, sin pasarse de lo que se debe.
@@ -343,6 +350,9 @@ static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) ->
 		lineas.insert(2, ["Tus compras (+%d %%)" % roundi(paga_mejoras() * 100), mejoras, "Con mejor material, el cliente paga más.", true])
 	if extra == 0.0:
 		lineas.remove_at(1)
+	var caidos := int(Guardado.leer("pedido_perdidos"))
+	if caidos:
+		lineas.insert(1, ["%d %s: no se %s" % [caidos, ("nevera caída" if neveras else "palet caído") if caidos == 1 else ("neveras caídas" if neveras else "palets caídos"), "cobra" if caidos == 1 else "cobran"], 0.0, "Lo que se cae suelto se pierde. Y no se cobra.", true])
 	if paga_vuelta() > 1.0:
 		lineas.insert(1, _linea_vuelta(pago))
 	return _repartir(lineas)
@@ -435,7 +445,7 @@ static func acabar_viaje(carga: Array, rotas: int, sobra: float, limite: float) 
 static func acabar_descarga(palets: int, apilados: int, rotas: int, sobra: float, limite: float, parte_rotas := 1.0) -> Dictionary:
 	_sumar_fase(sobra, limite, rotas)
 	anotar(0, rotas)
-	var ritmo: float = (Guardado.leer("pedido_usado") + limite - sobra) / (2.0 * palets)
+	var ritmo: float = (Guardado.leer("pedido_usado") + limite - sobra) / (2.0 * maxi(1, palets))
 	var mejor: float = Guardado.leer("mejor_ritmo")
 	var batido := mejor > 0.0 and ritmo < mejor
 	if mejor <= 0.0 or batido:
@@ -454,7 +464,7 @@ static func acabar_descarga(palets: int, apilados: int, rotas: int, sobra: float
 	puntuar(total)
 	var c := cobrar(palets, Guardado.leer("viaje_sobra"), int(Guardado.leer("pedido_rotas")), parte_rotas)
 	var rapido: bool = Guardado.leer("pedido_sobra") >= Guardado.leer("pedido_limite") * Ajustes.ESTRELLA_RAPIDEZ
-	var estrellas := 1 + int(Guardado.leer("pedido_rotas") == 0.0) + int(rapido)
+	var estrellas := 1 + int(Guardado.leer("pedido_rotas") + Guardado.leer("pedido_perdidos") == 0.0) + int(rapido)
 
 	# Se cobra con el nivel que había al aceptarlo
 	var era := nivel()
@@ -463,11 +473,14 @@ static func acabar_descarga(palets: int, apilados: int, rotas: int, sobra: float
 	if nivel() > era:
 		filas.append(["¡Se abren los pedidos de nivel %d!" % (nivel() + 1), "+%d %%" % tanto_por_ciento(), "icono_billetes"])
 
+	if not Pedido.sin_flejes(int(Guardado.leer("pedido"))):
+		_gastar_cajas()
 	Guardado.sumar("equilibrio", palets)
 	if nivel_equilibrio() > int(Guardado.leer("equilibrio_visto")):
 		Guardado.escribir("equilibrio_visto", float(nivel_equilibrio()), false)
 		filas.append([("¡Más equilibrio! Llevas %d palets juntos" if tiene("toro") else "¡Más equilibrio! Con el toro, %d palets juntos") % juntos(), "NIVEL %d" % (nivel_equilibrio() + 1), "cajas_enflejadas"])
 	Guardado.sumar("pedido", 1)
+	Guardado.escribir("material_comprado", [], false)
 	_sentir()
 	Guardado.escribir("semilla", float(randi() % 1000000), false)
 	if tiene("toro"):
@@ -479,12 +492,25 @@ static func acabar_descarga(palets: int, apilados: int, rotas: int, sobra: float
 	return c
 
 
+## Las cajas compradas duran unos pedidos: al entregar se gasta uno.
+static func _gastar_cajas() -> void:
+	var id: String = Guardado.leer("caja")
+	if not tiene(id):
+		return
+	var usos: Dictionary = Guardado.leer("cajas_usos")
+	usos[id] = float(usos.get(id, 1.0)) - 1.0
+	if usos[id] <= 0:
+		usos.erase(id)
+		Guardado.leer("compras").erase(id)
+		Guardado.escribir("caja", "carton", false)
+
+
 static func _a_cero() -> void:
 	Guardado.escribir("fase", "carga", false)
 	Guardado.escribir("carga", [], false)
 	ViajeGuardado.borrar(false)
 	Guardado.escribir("viaje_multas", [0.0, 0.0, 0.0], false)
-	for clave in ["pedido_rotas", "pedido_sobra", "pedido_limite", "pedido_usado", "viaje_sobra", "pedido_caidas"]:
+	for clave in ["pedido_rotas", "pedido_sobra", "pedido_limite", "pedido_usado", "viaje_sobra", "pedido_caidas", "pedido_perdidos"]:
 		Guardado.escribir(clave, 0.0, false)
 	Guardado.escribir("aparcar_medias", [0.0, 0.0, 0.0, 0.0], false)
 	for clave in ["pedido_tarde", "pedido_precintado", "aparcado"]:

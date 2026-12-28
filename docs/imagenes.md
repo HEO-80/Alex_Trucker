@@ -54,7 +54,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `38_movil_llamadas.png.jpg` | Sí | Móvil, caras de quien llama, policía, multa y manos libres |
 | `39_obras_destinos.png,.jpg` | Sí | Obras, puertas de destino y aparcamiento |
 | `40_moviles_animo.png,.jpg` | Sí | Móviles, corazones, fiesta y ánimo |
-| `41_contestador_conductores.png.jpg` | En parte | El contestador. Los conductores, en la parte 2 |
+| `41_contestador_conductores.png.jpg` | En parte | El contestador. Los conductores, en la parte 2. El mapa, en la ficha del minimapa |
 | `42_camiones_muelle.png.jpg` | Sí | Traseras de los tres camiones y rampa del muelle |
 | `43_oficina_jefe.png,.jpg` | Sí | Fondo de la despedida. El camión nuevo ya sale por la ventana |
 | `44_tuberias.png.jpeg` | En parte | Tubos, cruce, válvula y manómetro de la avería. No es la que se pidió: ver "Faltan" |
@@ -74,6 +74,8 @@ El texto para Leonardo está en `docs/prompts_leonardo.md`.
 | `44_tuberias.png` como se pidió: pieza tapada, bloqueada, tubo rápido con rayo, lento con copo, tubo roto, placa vacía y placa con llave | La avería | No: se usan la placa de metal, la barrera de la 47, los tubos amarillo y azul y el charco de la 45 |
 | Caras de reacción de la novia y del policía | Que se note con la cara si la excusa ha colado. Sin nombre ni texto todavía | No: ahora se nota por la frase |
 | `51_piezas_camion_2.png`: barra estabilizadora y equipo de frío | Fichas de estabilidad y refrigeración | No: se ven la rueda de la moto y una nevera |
+| `55_toro_diagonal.png`: el toro en diagonal | Que el toro gire sin saltos entre dibujos | No: se inclinan los de lado, de frente y de espaldas |
+| `56_motor_turbo.png`: motor y turbo de camión | Fichas de motor y turbo | No: se ven la flecha de acelerar y un brazo |
 | `52_trafico_diagonal.png`: los coches y la policía en diagonal | Que el tráfico y la patrulla giren tan bien como el camión | No: solo hay de lado, de frente y de espaldas, inclinados hasta 22 grados |
 | `54_palanca.png`: la palanca redonda para conducir en el móvil | La palanca de la carretera | En parte: usa el estilo de los botones y sus flechas |
 | `53_campo_obstaculos.png`: árbol, casa, valla y roca | Obstáculos campo a través | No: el campo está vacío |

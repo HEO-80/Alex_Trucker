@@ -303,7 +303,7 @@ def llamadas():
     im[agujero] = (62, 190, 255, 255)
     guardar(Image.fromarray(im), "cara_triste")
     print("Contestador (41)")
-    rejilla("41_contestador_conductores.png.jpg", 3, 0.24, ["contestador"] + [""] * 5, lambda im: quitar_liso(im, 45, 60))
+    rejilla("41_contestador_conductores.png.jpg", 3, 0.24, ["contestador"] + [""] * 4 + ["minimapa"], lambda im: quitar_liso(im, 45, 60))
 
 
 def muelle_camiones():

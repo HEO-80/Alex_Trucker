@@ -50,6 +50,20 @@ func punto_alex(dir: Vector2i) -> Vector2:
 	return _segun(dir, alex_lado, alex_arriba, alex_abajo)
 
 
+## Lo mismo en cualquier ángulo, para el que no gira de golpe. Va por una elipse: el suelo
+## se ve inclinado.
+func punto_en(a: float) -> Vector2:
+	var y := sin(a)
+	return Vector2(cos(a) * palet_lado.x, y * (-palet_arriba.y if y < 0 else palet_abajo.y) + palet_lado.y * absf(cos(a)))
+
+
+func cuerpo_en(a: float) -> Rect2:
+	var de_lado := 1.0 - absf(angle_difference(0.0 if cos(a) >= 0 else PI, a)) / (PI / 2)
+	var recto := cuerpo_arriba if sin(a) < 0 else cuerpo_abajo
+	var lado := cuerpo(Vector2i.RIGHT if cos(a) >= 0 else Vector2i.LEFT)
+	return Rect2(recto.position.lerp(lado.position, de_lado), recto.size.lerp(lado.size, de_lado))
+
+
 func cuerpo(dir: Vector2i) -> Rect2:
 	if dir.y != 0:
 		return cuerpo_arriba if dir.y < 0 else cuerpo_abajo

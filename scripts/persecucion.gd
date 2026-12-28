@@ -13,6 +13,7 @@ var patrulla: Patrulla
 var huyendo := false  ## Ya no vale parar por las buenas
 var ultima: Patrulla  ## La que lo acaba de parar
 var alto := false  ## Le ha dado el alto por la prisa, no por el móvil
+var golpe := false  ## Lo persigue porque le ha dado un golpe
 var aviso := ""  ## Lo que hay que enseñar arriba
 
 var _viaje: TrayectoEscena
@@ -103,6 +104,7 @@ func recuperar(d: Dictionary, donde: Vector2) -> void:
 	patrulla.parada = d.parada
 	huyendo = d.huyendo
 	alto = d.get("alto", false)
+	golpe = d.get("golpe", false)
 	_tiempo = d.tiempo
 	_perdida = d.perdida
 
@@ -111,6 +113,17 @@ func _empezar(c: Coche) -> void:
 	_viaje.coches.erase(c)
 	c.queue_free()
 	_soltar_patrulla(c.position, c.rumbo().angle(), c.vel)
+	empieza.emit()
+
+
+## Alex ha chocado con ella. Se queda parada un momento: da tiempo a decidir.
+func por_golpe(c: Coche) -> void:
+	_viaje.coches.erase(c)
+	c.queue_free()
+	_soltar_patrulla(c.position, c.rumbo().angle(), 0.0)
+	golpe = true
+	patrulla.aturdir(Ajustes.GOLPE_POLICIA_VENTAJA)
+	_quieto = -Ajustes.GOLPE_POLICIA_VENTAJA
 	empieza.emit()
 
 
@@ -130,6 +143,7 @@ func _soltar_patrulla(donde: Vector2, p_rumbo: float, p_vel: float) -> void:
 	patrulla.dibujar()
 	huyendo = false
 	alto = false
+	golpe = false
 	_tiempo = 0
 	_perdida = 0
 	_quieto = 0
@@ -155,7 +169,7 @@ func _perseguir(delta: float) -> void:
 	if not huyendo and _tiempo > Ajustes.SEGUNDOS_DECIDIR and camion.vel > 60:
 		huyendo = true
 	# Parar por las buenas
-	_quieto = _quieto + delta if camion.vel < 12 else 0.0
+	_quieto = _quieto + delta if camion.vel < 12 else minf(_quieto, 0.0)
 	if _quieto > 0.5 and (not huyendo or d < 260):
 		_atrapar()
 		return

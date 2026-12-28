@@ -29,6 +29,8 @@ var _nuevo := Partida.propio()  # el que le regala el jefe
 var _radio: float = Ajustes.DIRECCION_RADIO[Partida.pieza("direccion")]
 var _se_va: float = 0.0 if Partida.propio() else Ajustes.DIRECCION_SE_VA[Partida.pieza("direccion")]
 var _frenos: float = Ajustes.FRENOS_FRENADA[Partida.pieza("frenos")]
+var _motor: float = Ajustes.MOTOR_VELOCIDAD[Partida.pieza("motor")]
+var _turbo: float = Ajustes.TURBO_ACELERA[Partida.pieza("turbo")]
 var _fino := Partida.camion_fino()  # ni da tirones ni tarda tanto en coger velocidad
 var _tiron := 0.0  # segundos que le quedan al tirón de arrancar
 var _parado := 0.0  # segundos parado con el freno puesto, antes de ir marcha atrás
@@ -59,7 +61,7 @@ func apuntar(hacia: Vector2, freno: bool, delta: float) -> void:
 		_lado = signf(falta)
 		giro = clampf(falta * Ajustes.APUNTA_GIRO, -1, 1)
 		# Si le falta mucho por girar, afloja: a tope la curva sería enorme
-		tope = lerpf(Ajustes.CAMION_VELOCIDAD, Ajustes.APUNTA_VELOCIDAD, clampf((absf(falta) - 0.3) / 0.6, 0, 1))
+		tope = lerpf(velocidad_maxima(), Ajustes.APUNTA_VELOCIDAD, clampf((absf(falta) - 0.3) / 0.6, 0, 1))
 		tope = minf(tope, velocidad_maxima() * minf(1.0, hacia.length()))
 		if vel < 0.0:
 			giro = -giro  # marcha atrás, el morro va al revés que el volante
@@ -74,7 +76,7 @@ func conducir(gas: bool, freno: bool, atras: bool, giro: float, delta: float, to
 	var maxima := velocidad_maxima()
 	var corre := minf(maxima, tope)
 	var frenada := Ajustes.CAMION_FRENADA * (Ajustes.HIELO_FRENADA if hielo else 1.0) * _frenos
-	var acelera := Ajustes.CAMION_ACELERACION * (Ajustes.CAMION_FINO if _fino else 1.0)
+	var acelera := Ajustes.CAMION_ACELERACION * (Ajustes.CAMION_FINO if _fino else 1.0) * _turbo
 	if freno or (atras and vel > 0):
 		vel = move_toward(vel, 0, frenada * delta)
 		_parado = 0.0
@@ -121,7 +123,7 @@ func _fuerza_tiron() -> float:
 
 
 func velocidad_maxima() -> float:
-	return Ajustes.CAMION_VELOCIDAD * (1.0 if en_calzada() else Ajustes.CAMION_CAMPO)
+	return Ajustes.CAMION_VELOCIDAD * _motor * (1.0 if en_calzada() else Ajustes.CAMION_CAMPO)
 
 
 func en_calzada() -> bool:

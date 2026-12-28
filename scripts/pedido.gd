@@ -44,6 +44,11 @@ static func de_neveras(n: int) -> bool:
 	return especial(n) in ["neveras", "curling"]
 
 
+## Si no hay palets que precintar: neveras o la moto.
+static func sin_flejes(n: int) -> bool:
+	return de_neveras(n) or especial(n) == "moto"
+
+
 ## Si el viaje es por la carretera helada.
 static func helado(n: int) -> bool:
 	return especial(n) in ["helada", "curling"]
@@ -137,6 +142,8 @@ static func _barajar(lista: Array, d: RandomNumberGenerator) -> void:
 ## lo que se gana con ella se cobra.
 static func segundos_almacen(n: int, cuantos: int, descarga: bool) -> float:
 	var por_palet := maxf(Ajustes.SEGUNDOS_PALET_MIN, Ajustes.SEGUNDOS_PALET * pow(Ajustes.MAS_RAPIDO, n - 1))
+	if Partida.tiene("toro"):
+		por_palet = Ajustes.SEGUNDOS_PALET_TORO
 	var extra := 0.0 if descarga else Ajustes.SEGUNDOS_PLACAS + cuantos * Ajustes.SEGUNDOS_FLEJES
 	return roundf(Ajustes.SEGUNDOS_BASE + cuantos * por_palet + extra)
 
@@ -181,12 +188,16 @@ static func camino(n: int, semilla: int) -> Dictionary:
 	var ramales := {}  # casilla -> lados por los que sale o entra un desvío
 	var desvios := []
 	var cortadas := 0 if nieve else Probar.piquetes(Ajustes.PIQUETES[Vueltas.grado(n)] if especial(n) == "cambio" else 0)
+	var atajos := 0 if nieve or cortadas > 0 or n < Ajustes.PEDIDO_ATAJOS else (2 if largo >= Ajustes.ATAJOS_LARGO else 1)
 	var vuelta := 0
 	_tramo(celdas, adelante, 5)
-	while celdas.size() < largo or desvios.size() < cortadas:
+	while celdas.size() < largo or desvios.size() < cortadas + atajos:
 		vuelta += 1
 		if vuelta % 2 == 0 and desvios.size() < cortadas:
 			desvios.append(_cortar(celdas, adelante, lado, ramales, d))
+			continue
+		if vuelta % 2 == 0 and desvios.size() < cortadas + atajos:
+			desvios.append(_atajar(celdas, adelante, lado, ramales, 1 if d.randf() < 0.5 else -1))
 			continue
 		var s := 1 if d.randf() < 0.5 else -1
 		if absi(deriva) > 3:
@@ -280,7 +291,8 @@ static func camino(n: int, semilla: int) -> Dictionary:
 			cortes.append([c - zona.position, s, 400.0 if c in rotondas else 300.0])
 	for v: Dictionary in desvios:
 		for clave in ["desde", "hasta", "piquete"]:
-			v[clave] -= zona.position
+			if v.has(clave):
+				v[clave] -= zona.position
 		for camino_otro: Array in v.caminos:
 			for i in camino_otro.size():
 				camino_otro[i] -= zona.position
@@ -340,6 +352,20 @@ static func _cortar(celdas: Array[Vector2i], adelante: Vector2i, lado: Vector2i,
 	ramales[desde] = lados.map(func(l: Array) -> Vector2i: return l[0])
 	ramales[hasta] = ramales[desde]
 	return {"desde": desde, "hasta": hasta, "piquete": desde + adelante * 2, "caminos": caminos}
+
+
+## La carretera da un rodeo y, de frente, un camino lo ataja: más corto y lleno de hoyos.
+static func _atajar(celdas: Array[Vector2i], adelante: Vector2i, lado: Vector2i, ramales: Dictionary, s: int) -> Dictionary:
+	_tramo(celdas, adelante, 2)
+	var desde := celdas[-1]
+	_tramo(celdas, lado * s, 2)
+	_tramo(celdas, adelante, 4)
+	_tramo(celdas, -lado * s, 2)
+	var hasta := celdas[-1]
+	_tramo(celdas, adelante, 2)
+	ramales[desde] = [adelante]
+	ramales[hasta] = [-adelante]
+	return {"desde": desde, "hasta": hasta, "atajo": true, "caminos": [[desde + adelante, desde + adelante * 2, desde + adelante * 3]]}
 
 
 static func _tramo(celdas: Array[Vector2i], hacia: Vector2i, cuantas: int) -> void:

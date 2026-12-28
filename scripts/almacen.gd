@@ -23,6 +23,7 @@ const RADIO_SUELO := Vector2(46, 24)
 var estado := Estado.JUGANDO
 var tiempo := 0.0
 var cajas_rotas := 0
+var perdidos := 0  ## Palets sueltos que se han caído: no salen otra vez ni se cobran
 var palets: Array[Palet] = []
 var traspaleta: Traspaleta  ## La máquina que se maneja: la traspaleta o el toro
 
@@ -34,6 +35,7 @@ var baches: Array[Vector2] = []
 var huecos: Array[Vector2] = []
 var objetos: Array = []  ## [imagen, centro del suelo, huella que bloquea el paso]
 
+var _por_salir := 0  # precintados caídos que aún no han vuelto a salir
 var _solidos: Array[Rect2] = []
 var _abiertas: Array[int] = [1]  ## Las puertas con un camión en el que se puede entrar
 var _toques := {}  # dedo -> "mover" | "inclinar" | "horquilla"
@@ -343,7 +345,7 @@ func cabe(r: Rect2, ignorar: Array[Palet]) -> bool:
 
 ## Los palets que hay que dejar en su sitio para acabar.
 func por_cargar() -> int:
-	return tipos.size()
+	return tipos.size() - perdidos
 
 
 func factor_suelo(p: Vector2) -> float:
@@ -442,32 +444,31 @@ func _con_horquilla(para: String) -> String:
 
 
 func _al_caer_carga(p: Palet, rotas: int) -> void:
-	cajas_rotas += rotas
-	if _vuelve_por_cinta(p):
-		Sonido.sonar("cajas_rotas")
-		palets.erase(p)
-		return
 	Sonido.sonar("cajas_rotas" if rotas > 1 else "palet_suelto")
 	palets.erase(p)
-	# Uno precintado se levanta otra vez con lo que se le haya roto; uno suelto es otro nuevo
+	# Uno precintado cae en bloque y se levanta con lo que se le haya roto. Uno suelto se pierde
 	if p.precintado:
+		cajas_rotas += rotas
+		_por_salir += 1
 		_reponer.call_deferred(p.tipo, p.origen, true, p.rotas, p.film)
 	else:
-		_reponer.call_deferred(p.tipo, p.origen, false, 0, false)
+		perdidos += 1
+		_al_perder()
 
 
-## Las neveras que se caen vuelven a llegar por la cinta.
-func _vuelve_por_cinta(_p: Palet) -> bool:
-	return false
+## Ha caído un palet suelto: hay uno menos.
+func _al_perder() -> void:
+	pass
 
 
-## Sale otro palet igual en su sitio o en uno de reserva, cuando esté despejado.
+## Sale otra vez en su sitio o en uno de reserva, cuando esté despejado.
 func _reponer(tipo: TipoPalet, pos: Vector2, precintado: bool, rotas: int, film: bool) -> void:
 	await get_tree().create_timer(1.0).timeout
 	while true:
 		for sitio in sitios_para_reponer(pos):
 			var zona := Rect2(sitio - Palet.HUELLA / 2, Palet.HUELLA).grow(6)
 			if cabe(zona, []) and not traspaleta.pisa(zona):
+				_por_salir -= 1
 				_poner_palet(tipo, sitio, precintado, rotas, film)
 				return
 		await get_tree().create_timer(0.3).timeout

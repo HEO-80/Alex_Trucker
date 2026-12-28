@@ -36,16 +36,16 @@ const DEUDA_INICIAL := 5000
 
 # --- Dinero (los precios de la tienda están en datos/productos/) ---
 ## Se cobra una vez por pedido, al entregarlo
-const EUROS_PALET := 42.0  ## Por cada palet entregado, en el primer pedido
-const EUROS_PALET_PASO := 6.0  ## Lo que sube en cada pedido
-const EUROS_PALET_MAX := 120.0
-const EUROS_PALET_VUELTAS := 70.0  ## Desde la segunda vuelta ya no sube: es esto más lo de PAGA_VUELTA
+const EUROS_PALET := 38.0  ## Por cada palet entregado, en el primer pedido
+const EUROS_PALET_PASO := 5.0  ## Lo que sube en cada pedido
+const EUROS_PALET_MAX := 100.0
+const EUROS_PALET_VUELTAS := 60.0  ## Desde la segunda vuelta ya no sube: es esto más lo de PAGA_VUELTA
 ## Lo que suma cada compra a lo que se paga por los palets, en todos los pedidos. De las
 ## cajas cuenta solo la que se usa
 const MEJORAS := {
 	"carton_reforzado": 0.08, "plastico": 0.16, "metalica": 0.25,
 	"maquina_flejes": 0.08, "herramientas": 0.05, "retractiladora": 0.08,
-	"direccion": 0.02, "frenos": 0.02, "suspension": 0.03, "estabilidad": 0.02, "refrigeracion": 0.02,  # por nivel
+	"direccion": 0.02, "frenos": 0.02, "suspension": 0.03, "estabilidad": 0.02, "refrigeracion": 0.02, "motor": 0.02, "turbo": 0.02,  # por nivel
 	"movil_bueno": 0.04, "contestador": 0.04, "manos_libres": 0.06,
 }
 const EUROS_ARREGLO := 30.0  ## Por cada bache o hueco arreglado con las herramientas
@@ -90,6 +90,8 @@ const SEGUNDOS_ENFLEJADORA := 0.7  ## La máquina, sola
 ## Lo que hay en el almacén para cada pedido. Se repone al volver; lo que sobra no se acumula
 const MATERIAL := {"flejes": 5, "film": 4, "placa_madera": 2, "placa_metal": 1}
 const PEDIDO_FILM := 5  ## En el que se abre el film
+## Lo que trae cada paquete de la tienda. Uno de cada por camión, y solo mientras se carga
+const PAQUETE := {"fleje": ["flejes", 3], "film": ["film", 2]}
 const AVISO_MATERIAL := 4.0  ## Segundos que dura el aviso de "6 palets, 5 flejes"
 ## Lo que costaban los rollos y las placas, para devolverlo en las partidas que los tenían
 const DEVOLVER := {"flejes": [10, 40.0], "film": [20, 80.0], "placa_madera": 15.0, "placa_metal": 40.0}
@@ -102,7 +104,7 @@ const DOBLE_AGUANTA := 0.02  ## Con flejes y film
 
 const ROTAS_CAIDA_PRECINTADO := 1  ## Cajas que se rompen si cae un palet precintado
 const PEDIDO_TIENDA := 3  ## En el que se abre la tienda
-const SE_MONTA: Array[String] = ["toro", "direccion", "frenos", "suspension", "estabilidad", "refrigeracion"]  ## Lo que espera a volver al almacén
+const SE_MONTA: Array[String] = ["toro", "direccion", "frenos", "suspension", "estabilidad", "refrigeracion", "motor", "turbo"]  ## Lo que espera a volver al almacén
 const PEDIDO_FLEJES := 2  ## En el que se aprende a precintar
 
 # --- Herramientas ---
@@ -131,13 +133,20 @@ const HUECO_GRIETAS := 750.0  ## Px entre grietas
 const DANO_GOLPE := 0.5  ## Por cada 100 px/s del choque, además de la caja segura
 # Mejoras del camión, de la tienda. Multiplican lo de siempre
 ## Cada pieza tiene tres niveles: el primer número es sin ella
-const PIEZAS: Array[String] = ["direccion", "frenos", "suspension", "estabilidad", "refrigeracion"]
+const PIEZAS: Array[String] = ["direccion", "frenos", "suspension", "estabilidad", "refrigeracion", "motor", "turbo"]
+const PIEZAS_FINO := 5  ## Con estas primeras al máximo, el camión viejo deja de dar tirones
+const MOTOR_VELOCIDAD: Array[float] = [1.0, 1.04, 1.08, 1.12]  ## Corre más. Con el 3 va casi como la policía
+const TURBO_ACELERA: Array[float] = [1.0, 1.3, 1.6, 2.0]  ## Coge velocidad antes
 const NIVELES_PIEZA := 3
 const DIRECCION_RADIO: Array[float] = [1.0, 0.9, 0.82, 0.74]  ## Gira más cerrado
 const DIRECCION_SE_VA: Array[float] = [1.0, 0.5, 0.2, 0.0]  ## Lo que se va a la derecha
 ## Lo que se dice al empezar el viaje siguiente a comprarlas
 const ESTRENOS := {"direccion": "DIRECCIÓN NUEVA: GIRA MÁS CERRADO", "frenos": "FRENOS NUEVOS: EL CAMIÓN PARA ANTES", "suspension": "SUSPENSIÓN NUEVA: LOS HOYOS ROMPEN MENOS",
-	"estabilidad": "ESTABILIDAD NUEVA: LAS CURVAS ROMPEN MENOS", "refrigeracion": "REFRIGERACIÓN NUEVA: LAS NEVERAS AGUANTAN MÁS"}
+	"estabilidad": "ESTABILIDAD NUEVA: LAS CURVAS ROMPEN MENOS", "refrigeracion": "REFRIGERACIÓN NUEVA: LAS NEVERAS AGUANTAN MÁS",
+	"motor": "MOTOR NUEVO: EL CAMIÓN CORRE MÁS", "turbo": "TURBO NUEVO: COGE VELOCIDAD ANTES"}
+## Pedidos que dura cada tipo de caja comprada
+const CAJAS_USOS := {"carton_reforzado": 2, "plastico": 1, "metalica": 1}
+const CAJAS_ANTES := {"carton_reforzado": 200.0, "plastico": 450.0, "metalica": 800.0}  ## Lo que costaban cuando eran para siempre
 const DIRECCION_VOLANTE: Array[float] = [1.0, 1.15, 1.3, 1.4]  ## Marcha atrás, el volante
 const FRENOS_FRENADA: Array[float] = [1.0, 1.2, 1.4, 1.6]
 const POLICIA_FRENAZO: Array[float] = [0.6, 1.0, 1.4, 1.8]  ## Segundos que se pasa de largo la patrulla si se frena en seco
@@ -210,6 +219,7 @@ const POLICIA_ATURDIDA := 1.2  ## Segundos parada si se la embiste
 const EMBESTIDA_EUROS := 100.0  ## Lo que cuesta el golpe en el camión
 const POLICIA_DESPISTE := 2.2  ## Segundos que pierde si se la esquiva
 const POLICIA_EMBISTE := 90.0  ## Px/s de más con los que un golpe cuenta como embestida
+const GOLPE_POLICIA_VENTAJA := 2.0  ## Segundos que tarda en salir detrás si le da un golpe
 const MULTA_MOVIL := 100.0
 const MULTA_SEGUNDOS := 15.0  ## Lo que se pierde parado. Huyendo, el doble de todo
 
@@ -229,9 +239,9 @@ const JUEGOS := {
 	"muelle": {"nombre": "muelle lleno", "ayudan": ["toro", "maquina_flejes"]},
 	"torre": {"nombre": "el reto de la torre", "ayudan": ["toro"]},
 	"moto": {"nombre": "un paquete urgente en moto", "ayudan": []},
-	"contrarreloj": {"nombre": "contrarreloj con la policía", "ayudan": ["direccion", "frenos", "suspension"]},
-	"cambio": {"nombre": "carretera cortada y llamada del jefe", "ayudan": ["manos_libres", "contestador", "suspension"]},
-	"rivales": {"nombre": "camiones de la competencia", "ayudan": ["direccion", "estabilidad", "suspension"]},
+	"contrarreloj": {"nombre": "contrarreloj con la policía", "ayudan": ["motor", "turbo", "direccion", "frenos"]},
+	"cambio": {"nombre": "carretera cortada y llamada del jefe", "ayudan": ["minimapa", "manos_libres", "contestador"]},
+	"rivales": {"nombre": "camiones de la competencia", "ayudan": ["turbo", "direccion", "estabilidad"]},
 	"neveras": {"nombre": "neveras por la cinta", "ayudan": ["toro", "suspension", "refrigeracion"]},
 	"helada": {"nombre": "carretera helada", "ayudan": ["direccion", "frenos", "refrigeracion"]},
 	"curling": {"nombre": "curling de neveras", "ayudan": ["direccion", "frenos", "refrigeracion"]},
@@ -241,6 +251,9 @@ const PAGA_VUELTA: Array[float] = [0.0, 0.3, 0.45, 0.6]  ## Lo que paga de más 
 ## Lo difícil de cada uno en la primera vuelta, la segunda, la tercera y las demás
 const PATIOS: Array[int] = [2, 5, 8, 11]  ## De APARCAR
 const NIVEL_AVERIA: Array[int] = [0, 1, 2, 2]  ## De AVERIAS
+const PEDIDO_ATAJOS := 2  ## Desde este hay atajos
+const ATAJOS_LARGO := 26  ## Casillas de camino desde las que hay dos
+const HOYOS_ATAJO: Array[float] = [0.2, 0.42, 0.6, 0.8]  ## Dónde, de 0 a 1: ahorra camino, pero está lleno
 const PIQUETES: Array[int] = [1, 2, 3, 3]
 const MOTO_MENOS: Array[float] = [0.0, 3.0, 6.0, 8.0]  ## Segundos menos para llegar
 const TORRE_MENOS: Array[float] = [0.0, 5.0, 10.0, 14.0]
@@ -283,10 +296,11 @@ const CURLING_APUNTAR := 0.5  ## Radianes a cada lado
 # --- Pedidos: cada vez más difíciles ---
 const MAS_RAPIDO := 0.95  ## El tiempo se multiplica por esto en cada pedido, hasta su mínimo
 const SEGUNDOS_BASE := 20.0
-const SEGUNDOS_PALET := 26.0
-const SEGUNDOS_PALET_MIN := 24.0
+const SEGUNDOS_PALET := 24.0
+const SEGUNDOS_PALET_MIN := 22.0
+const SEGUNDOS_PALET_TORO := 20.0  ## Con el toro se va más deprisa
 const SEGUNDOS_PLACAS := 25.0  ## Más, al cargar, para preparar el suelo
-const SEGUNDOS_FLEJES := 17.0  ## Más por palet, al cargar, para llevarlo a precintar
+const SEGUNDOS_FLEJES := 13.0  ## Más por palet, al cargar, para llevarlo a precintar
 ## Equilibrio de Alex: sube con cada palet que deja en su sitio y baja si se le cae uno
 const EQUILIBRIO_NIVELES := [30.0, 90.0]  ## Con el primero lleva 2 palets juntos; con el segundo, 3
 const EQUILIBRIO_POR_CAIDA := 3.0  ## Lo que baja con cada caída
@@ -328,10 +342,11 @@ const VELOCIDAD_HUECO := 0.18  ## Fracción de velocidad con el palet atascado
 const EMPUJE := 0.17  ## Por cada px/s que cambia la velocidad
 const EMPUJE_VERTICAL := 0.6  ## Fracción del empuje al acelerar arriba o abajo
 const EMPUJE_GIRO := 14.0  ## Al girar a velocidad máxima
-## El toro derrapa si al girar va hacia un lado más rápido que esto, en px/s
-const TORO_DERRAPE := 60.0
-const TORO_AGARRE := 330.0  ## Px/s que pierde por segundo hacia ese lado. Menos: derrapa más
-const TORO_GIRO := 1.8  ## Cuánto más acelera hacia el lado nuevo
+const TORO_VUELTA := 3.8  ## Radianes por segundo que gira: 90 grados en 0,4 s
+const TORO_ATRAS := 0.8  ## Lo que corre marcha atrás, de lo que corre hacia delante
+const TORO_ENCARA := 0.22  ## Radianes de error de la palanca o el dedo que se corrigen para ir recto
+const TORO_AYUDA := 0.32  ## Lo más que se tuerce solo para encarar un palet
+const TORO_SACAR := 52.0  ## Px que hay que retroceder tras dejar un palet para poder girar
 const EMPUJE_CHOQUE := 0.12  ## Extra por px/s al chocar
 const EMPUJE_BACHE := 42.0  ## Al pasar un bache a velocidad máxima
 const VELOCIDAD_BACHE := 100.0  ## Por debajo, el bache no afecta
@@ -452,4 +467,4 @@ const TORRE_SESGO := 60.0  ## Lo que tira por segundo una torre a punto de caers
 const TORRE_VENCE := 0.08  ## Por caja y segundo: lo que crece solo el desequilibrio
 const TORRE_GOLPE := 130.0  ## Un golpe que mueve más que esto la tira entera
 const TORRE_QUEDA := 45.0  ## El equilibrio después de perder una caja
-const TORRE_PASO := 112.0  ## Px del paso estrecho, solo con el toro
+const TORRE_PASO := 144.0  ## Px del paso estrecho, solo con el toro

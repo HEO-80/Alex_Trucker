@@ -64,6 +64,7 @@ var en_sala := false  ## Alex está en su almacén y no en el muelle
 
 var _explica: Explicaciones
 var _cobro: Cobro  ## Guardado aquí: si no, se borra y el botón COBRAR no hace nada
+var _ver_perdido := 0.0  # segundos que le quedan al aviso de palet perdido
 var _pulsado := 0.0  # segundos con el botón apretado
 var flejes := 0  ## Palets que se pueden precintar en este pedido
 var _herramientas := false
@@ -150,7 +151,7 @@ func _ready() -> void:
 	if not muelle.is_empty():
 		tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), true) + Ajustes.SEGUNDOS_PLACAS + muelle.reduce(func(a: int, m: int) -> int: return a + maxi(0, m), 0) * Ajustes.MUELLE_LLENO_FLEJES
 	if cinta:
-		tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), true) + Ajustes.SEGUNDOS_PLACAS + tipos.size() * 4.0
+		tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), true) + Ajustes.SEGUNDOS_PLACAS + tipos.size() * (0.0 if con_toro else 4.0)
 	_montar()
 	_preparar_averia()
 	_montar_placas()
@@ -259,7 +260,7 @@ func falta_vaciar() -> bool:
 
 ## Vuelve a haber para cinco palets. Si quedaban más, no se quitan.
 func _reponer_flejes() -> void:
-	flejes = maxi(flejes, Partida.material("flejes"))
+	flejes = maxi(flejes, Ajustes.MATERIAL.flejes)  # los comprados son para un solo camión
 	if _txt_flejes:
 		_contar(_txt_flejes, flejes)
 
@@ -798,6 +799,7 @@ func _trabajar(delta: float) -> void:
 	_mirar_pasos()
 	if en_sala:
 		return
+	_ver_perdido -= delta
 	if _cartel_film == null:
 		_explica.tic(delta, _interfaz)
 	if _explica.cartel == null:
@@ -863,7 +865,14 @@ func en_camion(t: Traspaleta) -> bool:
 ## Coge siempre el de arriba de la pila. Si no hay palet, una placa.
 func palet_en(punto: Vector2) -> Palet:
 	var p := super(punto)
+	if p and _detras(p):
+		return null
 	return _pila(p.position)[-1] if p else _placa_en(punto)
+
+
+## Dentro de un camión, si tiene otro delante: hay que sacar antes el más cercano.
+func _detras(p: Palet) -> bool:
+	return p.casilla.x >= 0 and _tapada(p.casilla, p, p.puerta)
 
 
 ## Todo el estante y lo de delante: arrimado a él, la horquilla se mete debajo.
@@ -1067,7 +1076,7 @@ func palet_soltado(p: Palet) -> void:
 	p.zona = d.zona
 	_actualizar_marcadores()
 	Sonido.sonar("palet_colocado" if _colocado(p) else "palet_suelto")
-	if muelle.is_empty() and palets_cargados() == tipos.size() or not muelle.is_empty() and _muelle_listo():
+	if _todo_hecho():
 		_ganar()
 
 
@@ -1085,19 +1094,43 @@ func _contar_caida() -> void:
 	Guardado.guardar()
 	if Guardado.leer("pedido_caidas") < Ajustes.MAX_CAIDAS or estado != Estado.JUGANDO:
 		return
+	_despedir("Se te ha caído la carga %d veces.\nHay que repetir el pedido." % Ajustes.MAX_CAIDAS)
+
+
+func _despedir(motivo: String) -> void:
 	estado = Estado.FIN
 	_fin_de_partida()
 	_actualizar_marcadores()
 	Partida.game_over(cajas_rotas)
 	await get_tree().create_timer(1.4).timeout
-	_panel = Ui.game_over(_interfaz, "¡DESPEDIDO!", "Se te ha caído la carga %d veces.\nHay que repetir el pedido." % Ajustes.MAX_CAIDAS, Probar.al_acabar([
+	_panel = Ui.game_over(_interfaz, "¡DESPEDIDO!", motivo, Probar.al_acabar([
 		["REPETIR PEDIDO", _seguir], ["MENÚ", _ir_al_menu]]))
 
 
-func _vuelve_por_cinta(_p: Palet) -> bool:
-	if cinta:
-		cinta.por_llegar += 1
-	return cinta != null
+func _al_perder() -> void:
+	_ver_perdido = Ajustes.AVISO_MATERIAL
+	_tras_perder.call_deferred()
+
+
+## Con un palet menos puede que ya esté todo, que no lleguen para otro camión o que no
+## quede ninguno que llevar.
+func _tras_perder() -> void:
+	if estado != Estado.JUGANDO:
+		return
+	if not muelle.is_empty():
+		var hay := _por_salir + palets.filter(func(p: Palet) -> bool: return not _colocado(p)).size()
+		for i: int in [0, 2, 1]:
+			while muelle[i] > 0 and falta_en(i) > 0 and hay < range(3).reduce(func(a: int, k: int) -> int: return a + (falta_en(k) if muelle[k] > 0 else 0), 0):
+				muelle[i] -= 1
+	_actualizar_marcadores()
+	if muelle[1] == 0 if muelle else por_cargar() == 0:
+		_despedir("Se te han caído todos los palets.\nHay que repetir el pedido.")
+	elif _todo_hecho():
+		_ganar()
+
+
+func _todo_hecho() -> bool:
+	return palets_cargados() == por_cargar() if muelle.is_empty() else _muelle_listo()
 
 
 func sitios_para_reponer(origen: Vector2) -> Array[Vector2]:
@@ -1235,14 +1268,14 @@ func _objetivo() -> Array[String]:
 		texto += "\nCon las herramientas, arregla los baches y los huecos."
 	if cinta:
 		texto = "OBJETIVO: con %s, mete en el camión las %d neveras que trae la cinta." % [maquina, tipos.size()]
-		texto += "\nSi la cinta se llena, la primera se cae y se rompe."
+		texto += "\nSi la cinta se llena, la primera se cae y se pierde."
 		if con_toro:
 			texto += "\nCuando el suelo del camión esté lleno, ponlas encima de las otras."
 	elif not descarga and pedido > 1 and tipos[0].caja.fragilidad > 0:
 		texto += "\nPrecinta los palets sueltos: si no, se romperán cajas por el camino."
 	if not descarga and Partida.nivel() > 0:
 		texto += "\nPor tus méritos, este pedido es de nivel %d: +%d %%." % [Partida.nivel() + 1, Partida.tanto_por_ciento()]
-	texto += "\nSi se te caen %d veces, ¡despedido!" % Ajustes.MAX_CAIDAS
+	texto += "\nSi un palet suelto se cae, se pierde. Si se te caen %d veces, ¡despedido!" % Ajustes.MAX_CAIDAS
 	return [titulo, texto]
 
 
@@ -1259,10 +1292,20 @@ func _que_toca() -> Array:
 		return ["TU ALMACÉN, VACÍO. SAL AL MUELLE POR UN LADO", SALA + Vector2(1280 - _pared(545) - 30, 430)]
 	if _fallando and (-_falla < Ajustes.AVERIA_AVISO or fmod(-_falla, 6.0) < 2.0):
 		return ["LA HORQUILLA HACE UN RUIDO RARO...", Vector2.ZERO]
-	if not descarga and tiempo_total - tiempo < Ajustes.AVISO_MATERIAL:
+	if not descarga and tiempo_total - tiempo < Ajustes.AVISO_MATERIAL and _ver_perdido <= 0.0:
 		return [_aviso_material(), Vector2.ZERO]
+	if _ver_perdido > 0.0:
+		return ["¡%s! NO SALE OTRA VEZ NI SE COBRA" % ("NEVERA PERDIDA" if cinta else "PALET PERDIDO"), Vector2.ZERO]
 	var llevado := traspaleta.palet
 	var delante: Palet = null if llevado else palet_en(traspaleta.punto_horquilla())
+	if traspaleta is Toro and traspaleta.sin_sitio > 0.5:
+		return ["AQUÍ NO PUEDE GIRAR: DA MARCHA ATRÁS", Vector2.ZERO]
+	if llevado == null and delante == null:
+		var tapado := super.palet_en(traspaleta.punto_horquilla())
+		if tapado and _detras(tapado):
+			return ["SACA ANTES EL QUE TIENE DELANTE", Vector2.ZERO]
+	if delante and not traspaleta.recta():
+		return ["PONTE RECTO PARA COGERLO", Vector2.ZERO]
 	if llevado and llevado.tipo.placa:
 		return _que_toca_placa(llevado)
 	if _explica.paso() == Explicaciones.MUELLE and llevado == null and not huecos_sin_tapar().is_empty() and quedan_placas():
@@ -1518,7 +1561,7 @@ func _zona_para(p: Palet) -> Vector2:
 
 ## En un muelle lleno cuentan los que hay que meter y los que hay que sacar.
 func por_cargar() -> int:
-	return tipos.size() if muelle.is_empty() else muelle.reduce(func(a: int, m: int) -> int: return a + absi(m), 0)
+	return super() if muelle.is_empty() else muelle.reduce(func(a: int, m: int) -> int: return a + absi(m), 0)
 
 
 func palets_cargados() -> int:
@@ -1542,14 +1585,16 @@ func _ganar() -> void:
 	if descarga:
 		_cobro = Cobro.new(self, _interfaz)
 		var parte := await _cobro.broncas(cajas_rotas)
-		var c := Partida.acabar_descarga(tipos.size(), apilados(), cajas_rotas, tiempo, tiempo_total, parte)
+		Guardado.sumar("pedido_perdidos", perdidos)
+		var c := Partida.acabar_descarga(por_cargar(), apilados(), cajas_rotas, tiempo, tiempo_total, parte)
 		await get_tree().create_timer(0.8).timeout
 		_cobro.entregado(pedido, c)
 		return
 	Sonido.sonar("claxon")
+	Guardado.escribir("pedido_perdidos", float(perdidos), false)
 	var nuestros := palets.filter(func(p: Palet) -> bool: return muelle.is_empty() or (p.casilla.x >= 0 and p.puerta == 1))
 	if not muelle.is_empty():
-		var otros := por_cargar() - muelle[1]
+		var otros := maxi(0, por_cargar() - muelle[1] - perdidos)
 		Partida.apuntar("Muelle lleno: %d palets de otros camiones" % otros, otros * Ajustes.MUELLE_LLENO_EUROS)
 	var carga := nuestros.map(func(p: Palet) -> Array: return [String(p.tipo.id), p.casilla.x, p.casilla.y, p.piso, p.precintado, p.rotas, p.film, p.girado, p.doble])
 	var sueltos := nuestros.filter(func(p: Palet) -> bool: return not p.precintado).size()
@@ -1563,10 +1608,10 @@ func _ganar() -> void:
 	Sonido.sonar("puntos")
 	if cinta:
 		_panel = Ui.cuadro(_interfaz, "¡CAMIÓN CARGADO!", [
-			["Neveras cargadas", str(nuestros.size()), "nevera"], ["Neveras rotas", str(cajas_rotas), "nevera_rota"],
+			["Neveras cargadas", str(nuestros.size()), "nevera"], ["Neveras perdidas", str(perdidos), "nevera_rota"],
 			["Puntos", "+%d" % ganados, "estrella"]], Probar.al_acabar([["A LA CARRETERA", _seguir]]))
 		return
-	_panel = Ui.cuadro(_interfaz, "¡CAMIÓN CARGADO!", [
+	_panel = Ui.cuadro(_interfaz, "¡CAMIÓN CARGADO!", ([["Palets perdidos", str(perdidos), "icono_caja_rota"]] if perdidos else []) + [
 		["Palets precintados", str(nuestros.size() - sueltos), "cajas_enflejadas"],
 		["Palets sueltos: cuidado en la carretera" if nuestros.any(func(p: Palet) -> bool: return not p.precintado and p.tipo.se_rompe()) else "Palets sueltos", str(sueltos), "cajas_desordenadas"],
 		["Flejes sin usar", str(flejes), "rollo_fleje"],
@@ -1647,6 +1692,13 @@ func al_comprar(id: String) -> void:
 			_cambiar_a_retractiladora()
 		"herramientas":
 			_herramientas = true
+		"fleje":
+			flejes += Ajustes.PAQUETE.fleje[1]
+			_contar(_txt_flejes, flejes)
+		"film":
+			film += Ajustes.PAQUETE.film[1]
+			if _txt_film:
+				_contar(_txt_film, film)
 
 
 func _fin_de_partida() -> void:

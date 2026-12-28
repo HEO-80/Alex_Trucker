@@ -275,3 +275,11 @@ Pixel art de 16 bits, contorno oscuro grueso, vista cenital de tres cuartos. Fon
 ## 54_palanca.png
 
 Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo azul marino y metal que los botones del juego. Fondo magenta liso (#FF00FF). 2 columnas x 1 fila, vistos de frente y separados: base redonda de palanca, azul oscuro con borde metálico y una flecha amarilla en cada uno de los cuatro lados; botón redondo amarillo de la palanca, más pequeño, con brillo.
+
+## 55_toro_diagonal.png
+
+Pixel art de 16 bits, contorno oscuro grueso, el mismo toro rojo con Alex y el mismo tamaño que en el juego, vista cenital de tres cuartos. Fondo magenta liso (#FF00FF). 2 columnas x 1 fila, separados: en diagonal hacia abajo a la derecha; en diagonal hacia arriba a la derecha.
+
+## 56_motor_turbo.png
+
+Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo que `50_mejoras_camion.png`. Fondo magenta liso (#FF00FF). 2 columnas x 1 fila, vistos en tres cuartos, separados y sin texto: motor diésel de camión; turbocompresor metálico.

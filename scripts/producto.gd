@@ -10,7 +10,7 @@ extends Resource
 @export var foto: Texture2D
 ## Solo si ya hace algo en el juego. Si no, sale con candado y "Próximamente".
 @export var disponible := false
-@export var consumible := false  ## Se gasta y se puede comprar más veces
+@export var consumible := false  ## Material: un paquete por camión
 @export_range(0, 2) var pagina := 0  ## 0: almacén. 1: crecer o más cosas. 2: camión
 ## En qué parte del juego se vende. RETIRADO: no sale en la tienda
 @export_enum("Retirado:-1", "Siempre:0", "Empleado:1", "Por tu cuenta:2") var parte := 0
@@ -52,6 +52,11 @@ func explica() -> String:
 	return descripcion + (" Cobras un %d%% más%s." % [roundi(mas * 100), " por nivel" if precios else ""] if mas > 0 else "")
 
 
+## Los pedidos que le quedan a una caja comprada.
+func usos() -> int:
+	return int(Guardado.leer("cajas_usos").get(String(id), 0))
+
+
 ## Los niveles pagados de una pieza, montados o no.
 func nivel() -> int:
 	return Guardado.leer("compras").count(String(id)) + Guardado.leer("por_montar").count(String(id))
@@ -73,7 +78,9 @@ func cuesta() -> float:
 func comprado() -> bool:
 	if precios:
 		return nivel() >= precios.size()
-	return de_serie or por_montar() or (not consumible and String(id) in Guardado.leer("compras"))
+	if consumible:
+		return String(id) in Guardado.leer("material_comprado")
+	return de_serie or por_montar() or String(id) in Guardado.leer("compras")
 
 
 ## Pagado, pero todavía sin montar: el camión y el toro están en el almacén.
@@ -85,14 +92,18 @@ func por_montar() -> bool:
 func cuando() -> String:
 	if String(id) in Ajustes.SE_MONTA:
 		return "\nSe monta al volver al almacén."
+	if consumible:
+		return "\nSolo para este camión: lo que sobre no se guarda."
 	return "\nVale desde el siguiente pedido." if Pedido.CAJAS.has(String(id)) else ""
 
 
 ## Por qué no se puede comprar ahora. Vacío si se puede.
 func motivo() -> String:
-	if not disponible or consumible:  # el material todavía no se vende: ver Partida.material()
+	if not disponible:
 		return "Próximamente"
-	if id == &"retractiladora" and not Partida.film_abierto():
+	if consumible and (Guardado.leer("fase") != "carga" or Pedido.sin_flejes(int(Guardado.leer("pedido")))):
+		return "Solo al cargar palets"
+	if id in [&"retractiladora", &"film"] and not Partida.film_abierto():
 		return "Se abre en el pedido %d" % Ajustes.PEDIDO_FILM
 	if pide_sin_deuda and Guardado.leer("pedido") <= Vueltas.ultimo():
 		return "Acaba el pedido %d" % Vueltas.ultimo()
@@ -113,7 +124,11 @@ func comprar() -> bool:
 		Guardado.escribir("oferta", "", false)  # era para una sola compra
 	if pide_sin_deuda:
 		Partida.montar_almacen("pequeno")
+	elif consumible:
+		Guardado.leer("material_comprado").append(String(id))
 	else:
+		if Ajustes.CAJAS_USOS.has(String(id)):
+			Guardado.leer("cajas_usos")[String(id)] = float(Ajustes.CAJAS_USOS[String(id)])
 		Guardado.leer("por_montar" if String(id) in Ajustes.SE_MONTA else "compras").append(String(id))
 	Guardado.guardar()
 	return true

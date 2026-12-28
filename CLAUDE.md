@@ -43,7 +43,14 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Se carga donde se descargó. Con almacén propio, siempre en el suyo.
 - Las puertas junto al camión son de otros camiones, que están fuera. No son pasos.
 - El palet se precinta solo al dejarlo en los flejes. Con el muelle lleno, los flejes vuelven a 5 con cada camión.
-- El material se repone en cada pedido (`Ajustes.MATERIAL`): no se acumula ni se compra. Todo el almacén lo pide en `Partida.material()`.
+- El material se repone en cada pedido (`Ajustes.MATERIAL`) y no se acumula. Se compra un paquete de flejes y otro de film por camión (`Ajustes.PAQUETE`).
+- Un palet suelto que se cae se pierde: ni sale otra vez ni se cobra.
+- Dentro del camión se coge primero el palet más cercano a la puerta.
+- El toro gira casi en el sitio, pero nunca avanza de lado.
+- Las cajas compradas se gastan: reforzado, 2 pedidos; plástico y metálica, 1 (`Ajustes.CAJAS_USOS`).
+- Si se choca con la policía, persigue y multa.
+- Los atajos son opcionales, más cortos y con hoyos.
+- Todo el almacén lo pide en `Partida.material()`.
 - Las placas y las tablas se recogen y se cambian de sitio. El toro rompe las de madera.
 - Cualquier pedido se puede acabar sin coger el teléfono.
 - El suelo es del almacén, no del pedido. Lo arreglado con cemento es para siempre.
@@ -103,6 +110,7 @@ Scripts que hay que conocer:
 - `trayecto.gd` y `viaje.gd`, que hereda de él: la carretera.
 - `llamadas.gd` lee `datos/llamadas.json`: frases, respuestas y excusas. `telefono.gd` es el móvil en pantalla, `eleccion.gd` las respuestas y `entrega.gd` los cambios de destino.
 - `vista.gd`: coge el dibujo que más se parece al ángulo y lo inclina, hasta 22 grados. Camión, tráfico y patrulla.
+- `minimapa.gd`: el mapa del viaje, si se ha comprado.
 - `patrulla.gd` y `persecucion.gd`: la policía. Corre más en recta, gira peor y va lenta por la hierba.
 - `pista.gd`: campo abierto para tocar el camión, solo en PRUEBAS.
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.

@@ -65,6 +65,14 @@ static func controles_trayecto() -> Array:
 
 
 static func controles_almacen() -> Array:
+	if Partida.tiene("toro"):
+		var filas := _controles_almacen()
+		filas.insert(1, [["TORO"], "Gira y avanza, no va de lado. Hacia atrás, marcha atrás"])
+		return filas
+	return _controles_almacen()
+
+
+static func _controles_almacen() -> Array:
 	if Ui.tactil:
 		return [[FLECHAS, "Moverse. También arrastrando el dedo"], [["SUBIR / BAJAR"], "Coger y soltar el palet"], [["GIRAR"], "Endereza un palet cruzado"],
 			[["INCLINAR"], "Mantén y desliza: endereza la carga"]]

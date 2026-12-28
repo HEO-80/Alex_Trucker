@@ -6,11 +6,11 @@
 [resource]
 script = ExtResource("1")
 id = &"fleje"
-nombre = "Fleje"
-descripcion = "Precinta 10 palets al cargar: aguantan mejor los viajes."
-precio = 40
+nombre = "Flejes: 3 más"
+descripcion = "Para precintar 3 palets más. Un paquete por camión."
+precio = 20
 foto = ExtResource("2")
 disponible = true
 de_serie = false
 consumible = true
-parte = -1
+parte = 0

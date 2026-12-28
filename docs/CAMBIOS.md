@@ -4,6 +4,15 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 28-12-2026, falta que Héctor lo pruebe
 
+- El toro ya no va de lado: gira casi en el sitio y avanza por donde mira
+- Dentro del camión se coge antes el palet más cercano a la puerta
+- Un palet suelto que se cae se pierde: ni sale otra vez ni se cobra
+- Paquetes de flejes (3) y de film (2), uno de cada por camión
+- Menos tiempo para cargar y descargar, y menos dinero por palet
+- Las cajas compradas se gastan: reforzado, 2 pedidos; plástico y metálica, 1. Son mucho más baratas, y a quien ya las tenía se le devuelve la diferencia
+- Motor y turbo, con 3 niveles cada uno, y minimapa
+- Atajos en la carretera, más cortos y con hoyos
+- Si se choca con la policía, persigue y multa
 - El camión va hacia donde se pulsa en la pantalla, mire hacia donde mire, en 360 grados
 - En el móvil, palanca redonda y un botón grande de frenar. En el PC, flechas, WASD o ratón: izquierdo para ir y derecho para frenar. En el mando, palanca y LT
 - El control de antes sigue en Opciones: "Conducir: volante"

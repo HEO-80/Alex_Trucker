@@ -17,9 +17,9 @@ Es un arcade 2D en pixel art. Cargas el camión sin tirar los palets, conduces a
 La primera parte entera, en la que Alex trabaja para el jefe, y la entrada a su primer almacén.
 
 1. **Cargar.** Tapa los huecos con las placas, precinta los palets y súbelos al camión por la rampa antes de que acabe el tiempo.
-2. **Viajar.** Cada pedido tiene su camino. Los frenazos, los baches y las curvas rápidas rompen cajas. Se cruzan personas y animales, y los piquetes cortan la carretera.
+2. **Viajar.** Cada pedido tiene su camino. Los frenazos, los baches y las curvas rápidas rompen cajas. Se cruzan personas y animales, los piquetes cortan la carretera y hay atajos con hoyos.
 3. **Descargar y cobrar.** La mitad de lo que ganas paga la deuda. El resto es tuyo.
-4. **Mejorar.** En la tienda, desde la pausa y a partir del pedido 3, hay cajas más duras, una máquina de flejes, herramientas, mejoras del camión y el toro.
+4. **Mejorar.** En la tienda, desde la pausa y a partir del pedido 3, hay cajas más duras (se gastan), una máquina de flejes, herramientas, mejoras del camión, minimapa y el toro.
 5. **Contestar al teléfono.** El jefe puede cambiar la entrega. Pero si la policía te ve con el móvil en la mano, te persigue.
 6. **Jugar al reto.** En el pedido 5: ¿cuántas cajas puedes llevar en una torre? En él, Espacio o un toque suelta la caja e Intro o "¡ME PLANTO!" termina.
 7. **Sorpresas.** Son 12 pedidos y cada uno trae un minijuego distinto: aparcar, tuberías, varios camiones, moto, policía, neveras, hielo y curling. Después empieza otra vuelta, más difícil.

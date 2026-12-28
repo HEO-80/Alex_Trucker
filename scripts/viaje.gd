@@ -26,6 +26,7 @@ var _s_desde: Array[float] = []  # px de la ruta en los que está cada desvío
 var _frenada := 0.0  # px/s perdidos en este frenazo
 var _hay_golpe := false
 var _txt_carga: Label
+var _minimapa: Minimapa
 var _c_meritos: Contador
 
 # El móvil, la policía y los cambios de entrega
@@ -100,20 +101,20 @@ func _casillas(elegido: Array) -> Array[Vector2i]:
 
 
 func _ruta_trafico() -> Array[Vector2i]:
-	return _casillas(_desvios.map(func(_v: Dictionary) -> int: return 0))
+	return _casillas(_desvios.map(func(v: Dictionary) -> int: return -1 if v.has("atajo") else 0))
 
 
 ## Reparte los baches y los que cruzan por todos los caminos, y monta los piquetes.
 func _llenar_carretera() -> void:
 	var fin := Carretera.centro(llegada)
 	for k in 2:
-		var curva := carretera.trazar(_casillas(_desvios.map(func(v: Dictionary) -> int: return mini(k, v.caminos.size() - 1))))
+		var curva := carretera.trazar(_casillas(_desvios.map(func(v: Dictionary) -> int: return k - 1 if v.has("atajo") else mini(k, v.caminos.size() - 1))))
 		var final := curva.get_closest_offset(fin)
-		limite = maxf(limite, Pedido.segundos_viaje(pedido, final - recorrido) + _desvios.size() * Ajustes.SEGUNDOS_PIQUETE)
+		limite = maxf(limite, Pedido.segundos_viaje(pedido, final - recorrido) + _desvios.filter(func(v: Dictionary) -> bool: return not v.has("atajo")).size() * Ajustes.SEGUNDOS_PIQUETE)
 		# La segunda vez, solo lo que hay en el otro camino
 		var tramos := []
 		for v in _desvios:
-			if v.caminos.size() > 1:
+			if v.caminos.size() > 1 or v.has("atajo"):
 				tramos.append([curva.get_closest_offset(Carretera.centro(v.desde)) + 400, curva.get_closest_offset(Carretera.centro(v.hasta)) - 400])
 		var vale := func(s: float) -> bool:
 			return k == 0 or tramos.any(func(t: Array) -> bool: return s > t[0] and s < t[1])
@@ -131,7 +132,11 @@ func _llenar_carretera() -> void:
 	if nevada:
 		_helar(fin)
 	for v in _desvios:
-		_poner_piquete(Carretera.centro(v.piquete), Vector2(v.hasta - v.desde).normalized())
+		if v.has("atajo"):
+			for f: float in Ajustes.HOYOS_ATAJO:
+				_baches.append(Carretera.centro(v.desde).lerp(Carretera.centro(v.hasta), f) + Vector2(v.hasta - v.desde).normalized().orthogonal() * (44.0 if int(f * 10) % 4 == 0 else -44.0))
+		else:
+			_poner_piquete(Carretera.centro(v.piquete), Vector2(v.hasta - v.desde).normalized())
 		_s_desde.append(_ida.get_closest_offset(Carretera.centro(v.desde)))
 
 
@@ -341,6 +346,8 @@ func _montar_interfaz() -> void:
 	persecucion.empieza.connect(_empieza_persecucion)
 	persecucion.fuga.connect(func() -> void: avisar("¡TE HAS ESCAPADO!", 2.5))
 	persecucion.multa.connect(_multar)
+	if Partida.tiene("minimapa"):
+		_poner_minimapa()
 	# La carga, arriba en el centro, y los avisos debajo
 	carga = CargaViaje.new(Guardado.leer("carga"))
 	var marco := Ui.panel(0.82)
@@ -359,6 +366,11 @@ func _montar_interfaz() -> void:
 	marco.offset_right = 0
 	marco.offset_top = 6
 	_aviso.offset_top = 86
+
+
+func _poner_minimapa() -> void:
+	_minimapa = Minimapa.new(self)
+	_interfaz.add_child(_minimapa)
 
 
 func _contador(icono: String, ancho: float, y: float) -> Contador:
@@ -398,7 +410,7 @@ func _ver_un_rato(c: Contador, dato: String) -> void:
 ## La que hay delante sin rodear, o -1.
 func _cortada() -> int:
 	for i in _desvios.size():
-		if _elegido[i] < 0 and recorrido > _s_desde[i] - 800 and recorrido < _s_desde[i] + Carretera.CASILLA * 2 + 100:
+		if not _desvios[i].has("atajo") and _elegido[i] < 0 and recorrido > _s_desde[i] - 800 and recorrido < _s_desde[i] + Carretera.CASILLA * 2 + 100:
 			return i
 	return -1
 
@@ -415,6 +427,20 @@ func _elegir_camino() -> void:
 			if k != _elegido[i] and (enfila or aqui in v.caminos[k]):
 				_cambiar_camino(i, k)
 				return
+		# Del atajo se puede volver a la carretera
+		if v.has("atajo") and _elegido[i] >= 0:
+			var sigue := _ruta_base[_ruta_base.find(v.desde) + 1]
+			if aqui == sigue or (d.length() < 420 and d.dot(Vector2(sigue - v.desde)) > 40 and absf(angle_difference(camion.rumbo, Vector2(sigue - v.desde).angle())) < 0.6):
+				_cambiar_camino(i, -1)
+				return
+
+
+## El atajo que hay delante sin coger, o -1.
+func _atajo_delante() -> int:
+	for i in _desvios.size():
+		if _desvios[i].has("atajo") and _elegido[i] < 0 and recorrido > _s_desde[i] - 900 and recorrido < _s_desde[i] + 60:
+			return i
+	return -1
 
 
 func _cambiar_camino(i: int, k: int) -> void:
@@ -436,6 +462,8 @@ func trazar_ruta() -> void:
 func _lado_salida(v: Dictionary, k: int) -> String:
 	if _apunta:
 		return _lado_de(Vector2(v.caminos[k][0] - v.desde).angle()).to_upper()
+	if v.has("atajo"):
+		return "TODO RECTO"
 	return "DERECHA" if Vector2(v.hasta - v.desde).cross(Vector2(v.caminos[k][0] - v.desde)) > 0 else "IZQUIERDA"
 
 
@@ -594,6 +622,12 @@ func _contar_inmune(delta: float) -> void:
 	camion.modulate.a = 0.45 if _sin_choque > 0 and fmod(_sin_choque, 0.3) > 0.15 else 1.0
 
 
+## Un golpe a una patrulla: sale detrás.
+func _ha_dado(c: Coche) -> void:
+	if c.es_policia() and estado == Estado.CONDUCIENDO and not persecucion.activa():
+		persecucion.por_golpe(c)
+
+
 func _golpe(fuerza: float) -> void:
 	_hay_golpe = true
 	# Con hielo, un derrape no acaba con el pedido. Adelantar mal, sí
@@ -651,6 +685,9 @@ func _avisar(gas: bool, delta: float) -> void:
 			_txt_aviso.text = "CARRETERA CORTADA: DA LA VUELTA"
 		else:
 			_txt_aviso.text = "¡CARRETERA CORTADA! OTRO CAMINO: " + _salidas(c)
+	elif _atajo_delante() >= 0 and not _aviso.visible:
+		_aviso.visible = true
+		_txt_aviso.text = "ATAJO: %s. ES MÁS CORTO, PERO TIENE HOYOS" % _lado_salida(_desvios[_atajo_delante()], 0)
 	# Un cartel cada vez: con alguien hablando, solo lo urgente
 	if telefono.fondo() > 90 and _dolor <= 0 and persecucion.aviso == "":
 		_aviso.visible = false
@@ -744,6 +781,8 @@ func _cuadro_pausa() -> Control:
 
 ## Lo que se compra desde la pausa y funciona al momento.
 func al_comprar(id: String) -> void:
+	if id == "minimapa":
+		_poner_minimapa()
 	if id == "movil_bueno":
 		telefono.estrenar()
 	elif id == "manos_libres" and persecucion.activa():
@@ -1149,6 +1188,8 @@ func _empieza_persecucion() -> void:
 	telefono.cortar()
 	_por_policia = false
 	_guardar()
+	if persecucion.golpe:
+		avisar("¡LE HAS DADO A LA POLICÍA!", 2.0)
 	if persecucion.alto:
 		_cartel("¡ALTO, POLICÍA!", "\n".join(["Si paras, no llegas a tiempo.", "",
 			"ESCAPAR: aléjate hasta que no te vea y aguanta.", "Por la hierba va más lenta que tú.",
@@ -1157,12 +1198,12 @@ func _empieza_persecucion() -> void:
 	if Guardado.leer("policia_explicada"):
 		return
 	Guardado.escribir("policia_explicada", true)
-	_cartel("¡POLICÍA!", "\n".join(["Te ha visto con el móvil en la mano.", "",
+	_cartel("¡POLICÍA!", "\n".join(["Le has dado un golpe a la patrulla." if persecucion.golpe else "Te ha visto con el móvil en la mano.", "",
 		"PARAR: frena del todo antes de %d segundos." % int(Ajustes.SEGUNDOS_DECIDIR),
 		"Multa de %s y pierdes %d segundos." % [Ui.euros(Ajustes.MULTA_MOVIL), int(Ajustes.MULTA_SEGUNDOS)], "",
 		"ESCAPAR: aléjate hasta que no te vea y aguanta.",
 		"Si te alcanza huyendo, el doble de todo.", "",
-		"Si cuelgas antes de que se acerque, no pasa nada."]))
+		"Ten cuidado de no darles." if persecucion.golpe else "Si cuelgas antes de que se acerque, no pasa nada."]))
 
 
 ## Alex le da un golpe a la patrulla.
@@ -1191,7 +1232,8 @@ func _multar(doble: bool) -> void:
 	var alto := persecucion.alto
 	if alto:
 		doble = false
-	var juicio := {"parte": 1.0} if alto else await Eleccion.excusa(_interfaz, "policia_movil")
+	var golpe := persecucion.golpe
+	var juicio := {"parte": 1.0} if alto or golpe else await Eleccion.excusa(_interfaz, "policia_movil")
 	var multa := roundf(Ajustes.MULTA_MOVIL * juicio.parte)
 	var parado := roundf(Ajustes.MULTA_SEGUNDOS * juicio.parte)
 	Partida.multa_policia(multa * veces)
@@ -1200,7 +1242,7 @@ func _multar(doble: bool) -> void:
 		parado = maxf(parado, tiempo - (_s_accidente - recorrido) / Ajustes.CAMION_VELOCIDAD * 0.8)
 	tiempo = maxf(1.0, tiempo - parado * veces)
 	ViajeGuardado.guardar(self)  # cerrar el juego ahora no la quita ni la repite
-	var filas := [["Ir con prisas" if alto else "Hablar con el móvil en la mano", "-" + Ui.euros(multa)]]
+	var filas := [["Ir con prisas" if alto else "Chocar con la policía" if golpe else "Hablar con el móvil en la mano", "-" + Ui.euros(multa)]]
 	if doble:
 		filas.append(["Huir de la policía", "-" + Ui.euros(multa)])
 	filas.append(["Tiempo parado", "-%d s" % int(parado * veces)])

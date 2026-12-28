@@ -3,6 +3,8 @@ class_name ViajeGuardado
 ## llamadas y cambios de entrega. Se guarda en "viaje" (guardado.gd) cada pocos segundos,
 ## al pausar y después de cada golpe, así salir del juego no borra nada.
 
+## Se sube si cambia cómo se hacen los caminos: un viaje a medias empezaría en otro mapa
+const MAPA := 2
 const ViajeEscena := preload("res://scripts/viaje.gd")
 
 
@@ -23,7 +25,7 @@ static func guardar(v: ViajeEscena) -> void:
 	var e := v.entrega
 	var p := v.persecucion
 	var d := {
-		"pedido": v.pedido, "semilla": v._semilla,
+		"mapa": MAPA, "pedido": v.pedido, "semilla": v._semilla,
 		"pos": _xy(v.camion.position), "rumbo": v.camion.rumbo, "vel": v.camion.vel,
 		"tiempo": v.tiempo, "limite": v.limite, "sin_choque": v._sin_choque,
 		"carga": v.carga.carga.duplicate(true), "rotas": v.carga.rotas, "meneo": v.carga._meneo.duplicate(),
@@ -39,14 +41,14 @@ static func guardar(v: ViajeEscena) -> void:
 	}
 	if p.activa():
 		d.policia = {"pos": _xy(p.patrulla.position), "rumbo": p.patrulla.rumbo, "vel": p.patrulla.vel,
-			"parada": p.patrulla.parada, "huyendo": p.huyendo, "alto": p.alto, "tiempo": p._tiempo, "perdida": p._perdida}
+			"parada": p.patrulla.parada, "huyendo": p.huyendo, "alto": p.alto, "golpe": p.golpe, "tiempo": p._tiempo, "perdida": p._perdida}
 	Guardado.escribir("viaje", d)
 
 
 ## Si hay uno a medias de este mismo pedido.
 static func hay(pedido: int, semilla: int) -> bool:
 	var d: Dictionary = Guardado.leer("viaje")
-	return d.has("pos") and int(d.pedido) == pedido and int(d.semilla) == semilla and d.carga.size() == Guardado.leer("carga").size()
+	return d.has("pos") and int(d.get("mapa", 1)) == MAPA and int(d.pedido) == pedido and int(d.semilla) == semilla and d.carga.size() == Guardado.leer("carga").size()
 
 
 static func borrar(en_disco := true) -> void:

@@ -14,7 +14,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var de_verdad := Guardado.ruta
 	Guardado.ruta = RUTA
-	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["VUELTAS", _vueltas], ["TIENDA", _tienda], ["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion]]:
+	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["CAJAS QUE SE GASTAN", _gastar], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["VUELTAS", _vueltas], ["TIENDA", _tienda], ["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion]]:
 		_grupo = g[0]
 		_nueva()
 		g[1].call()
@@ -26,6 +26,10 @@ func _ready() -> void:
 	Guardado.escribir("conducir", "volante")
 	await _conducir()
 	Guardado.escribir("conducir", "apuntar")
+	_grupo = "EL TORO"
+	await _toro()
+	_grupo = "CHOCAR CON LA POLICÍA"
+	await _choque_policia()
 	_grupo = "BOTÓN COBRAR"
 	await _boton_cobrar()
 	_grupo = "EL JEFE EXPLICA EL COBRO"
@@ -143,7 +147,16 @@ func _vueltas() -> void:
 	var sube: float = media.call(1) / media.call(0)
 	_es("la segunda vuelta paga alrededor de un 30 %% más: %.2f" % sube, sube > 1.25 and sube < 1.4, true)
 	_es("la avería, solo en el 3", range(1, 13).filter(func(n: int) -> bool: return Averia.toca(n, 7) != ""), [3])
-	_es("los piquetes, solo en el 8", range(1, 13).filter(func(n: int) -> bool: return not Pedido.camino(n, 7).desvios.is_empty()), [8])
+	_es("los piquetes, solo en el 8", range(1, 13).filter(func(n: int) -> bool: return Pedido.camino(n, 7).desvios.any(func(v: Dictionary) -> bool: return not v.has("atajo"))), [8])
+	for n: int in range(1, 25):
+		for s in 5:
+			for v: Dictionary in Pedido.camino(n, s * 977 + 3).desvios:
+				if v.has("atajo"):
+					var r: Array = Pedido.camino(n, s * 977 + 3).recorrido.ruta_completa()
+					var ahorra: int = r.find(v.hasta) - r.find(v.desde) - v.caminos[0].size() - 1
+					if ahorra != 4 or v.caminos[0].any(func(c: Vector2i) -> bool: return c in r):
+						_es("atajo del pedido %d, semilla %d" % [n, s], ahorra, 4)
+	_es("los atajos, desde el 2", [1, 2, 9].map(func(n: int) -> bool: return Pedido.camino(n, 7).desvios.any(func(v: Dictionary) -> bool: return v.has("atajo"))), [false, true, true])
 
 	# Partidas con los 14 pedidos de antes
 	for caso: Array in [
@@ -199,6 +212,10 @@ func _mejoras_camion() -> void:
 		suma += euros
 	Guardado.escribir("dinero", 5.0 * suma)
 	for id: String in Ajustes.PIEZAS:
+		if id in ["motor", "turbo"]:
+			var suyos: Array[int] = Producto.uno(id).precios
+			_es(id + ", tres niveles, cada uno más caro", suyos.size() == 3 and suyos[0] < suyos[1] and suyos[1] < suyos[2], true)
+			continue
 		for n in Ajustes.NIVELES_PIEZA:
 			_es("%s, nivel %d" % [id, n + 1], [Producto.uno(id).cuesta(), Producto.uno(id).comprar()], [float(precios[n]), true])
 		_es(id + ", no hay más niveles", Producto.uno(id).comprado(), true)
@@ -708,6 +725,29 @@ func _pedidos() -> void:
 
 # --- El material del almacén --------------------------------------------------
 
+## Cajas que se gastan, palets perdidos y el toro, que no va de lado.
+func _gastar() -> void:
+	_nueva()
+	Guardado.escribir("dinero", 500.0)
+	Guardado.escribir("pedido", 2.0)
+	_es("se compra reforzado", Producto.uno("carton_reforzado").comprar(), true)
+	Guardado.escribir("caja", "carton_reforzado")
+	_es("dura dos pedidos", Producto.uno("carton_reforzado").usos(), 2)
+	Partida._gastar_cajas()
+	_es("queda uno", [Producto.uno("carton_reforzado").usos(), Partida.tiene("carton_reforzado")], [1, true])
+	Partida._gastar_cajas()
+	_es("se acaba y se vuelve al cartón", [Partida.tiene("carton_reforzado"), Guardado.leer("caja")], [false, "carton"])
+	_es("se puede comprar otra vez", Producto.uno("carton_reforzado").comprar(), true)
+	Partida._gastar_cajas()
+	_es("el cartón no gasta las otras", Producto.uno("carton_reforzado").usos(), 2)
+	_en_disco('{"version": 7, "actual": 0, "partidas": [{"dinero": 10.0, "fase": "carga", "compras": ["metalica", "toro"]}]}')
+	_es("a quien la tenía se le devuelve la diferencia", [Guardado.leer("dinero"), Producto.uno("metalica").usos(), Partida.tiene("toro")], [10.0 + 800 - Producto.uno("metalica").precio, 1, true])
+	_nueva()
+	Guardado.escribir("compras", ["motor", "motor", "motor"])
+	_es("el motor no gana a la policía en recta", Ajustes.CAMION_VELOCIDAD * Ajustes.MOTOR_VELOCIDAD[3] < Ajustes.POLICIA_VELOCIDAD, true)
+	_es("sin viaje de otro mapa", ViajeGuardado.hay(2, 1), false)
+
+
 func _material() -> void:
 	_es("nunca hay un hueco delante del film", range(200).any(func(i: int) -> bool: return Pedido.DELANTE_DEL_FILM in Pedido.suelo(1 + i % 24, i * 37).huecos), false)
 	Guardado.escribir("pedido", 4.0)
@@ -715,8 +755,13 @@ func _material() -> void:
 	_es("ni retractiladora", Producto.uno("retractiladora").motivo(), "Se abre en el pedido 5")
 	Guardado.escribir("pedido", 5.0)
 	_es("en el 5 se abre", Partida.material("film"), 4)
-	_es("el material no se vende", Producto.en_venta().any(func(p: Producto) -> bool: return p.consumible), false)
-	_es("ni lo ofrece el vendedor", Llamadas._toca(Llamadas.una("comercial_flejes")), false)
+	_es("se venden paquetes de flejes y de film", Producto.en_venta().filter(func(p: Producto) -> bool: return p.consumible).map(func(p: Producto) -> String: return String(p.id)), ["fleje", "film"])
+	Guardado.escribir("fase", "carga")
+	Guardado.escribir("dinero", 100.0)
+	_es("se compra uno de cada", [Producto.uno("fleje").comprar(), Producto.uno("film").comprar()], [true, true])
+	_es("y suman", ["flejes", "film"].map(Partida.material), [8, 6])
+	_es("pero solo una vez por camión", Producto.uno("fleje").comprar(), false)
+	Guardado.escribir("material_comprado", [])
 	for caso: Array in [
 			[{"pedido": 2, "flejes": 4.0, "quedan_placas": {"placa_madera": 2.0}}, 100.0],
 			[{"pedido": 6, "flejes": 13.0, "film": 25.0, "quedan_placas": {"placa_madera": 3.0, "placa_metal": 2.0}}, 100.0 + 80 + 160 + 15 + 40],
@@ -886,6 +931,72 @@ func _boton(n: Node, texto: String) -> Button:
 
 
 ## Se pulsa de verdad: tiene que salir el recibo con sus botones.
+## Gira hacia donde se pulsa, pero solo se mueve hacia donde mira. Y dentro del camión se
+## coge antes el palet más cercano a la puerta.
+func _toro() -> void:
+	_nueva()
+	for d: Array in [["compras", ["toro"]], ["pedido", 9.0], ["semilla", 7.0], ["suelo_pedido", 8.0], ["fase", "carga"], ["explicacion", 4.0]]:
+		Guardado.escribir(d[0], d[1])
+	var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
+	add_child(n)
+	await get_tree().process_frame
+	n.set_physics_process(false)
+	n.set_process(false)
+	var fondo: Palet = n.palets[0]
+	var delante: Palet = n.palets[1]
+	for q: Array in [[fondo, 0], [delante, 1]]:
+		q[0].puerta = 1
+		q[0].girado = false
+		q[0].casilla = Vector2i(0, q[1])
+		q[0].position = n._caja.centro(q[0].casilla, q[0].casillas())
+	_es("el del fondo no se coge", n.palet_en(fondo.position), null)
+	_es("el de delante sí", n.palet_en(delante.position) == delante, true)
+	var suelto: Palet = null
+	for p: Palet in n.palets:
+		if p.casilla.x < 0 and not p.precintado:
+			suelto = p
+	var antes: int = n.palets.size()
+	n._tirar(suelto, 1.0)
+	_es("un palet suelto que se cae se pierde", [n.palets.size(), n.perdidos], [antes - 1, 1])
+	for p: Palet in n.palets:
+		p.position = Vector2(2000, 2000)
+	var t: Node2D = n.traspaleta
+	var de_lado := 0.0
+	for a in 16:
+		for b in 16:
+			t.position = Vector2(640, 460)
+			t.vel = Vector2.ZERO
+			t.rumbo = a * TAU / 16
+			t.dir = Vector2i(Vector2.from_angle(snappedf(t.rumbo, PI / 2)).round())
+			for k in 40:
+				var p0: Vector2 = t.position
+				t.mover(Vector2.from_angle(b * TAU / 16), 0.0, 1 / 60.0)
+				de_lado = maxf(de_lado, absf((t.position - p0).cross(Vector2.from_angle(t.rumbo))))
+	_es("nunca va de lado: %.3f px" % de_lado, de_lado < 0.3, true)
+	n.queue_free()
+	await get_tree().process_frame
+
+
+func _choque_policia() -> void:
+	_nueva()
+	for d: Array in [["pedido", 5.0], ["semilla", 7.0], ["fase", "viaje"], ["policia_explicada", true], ["carga", [["estandar", 0, 0, 0, true, 0]]]]:
+		Guardado.escribir(d[0], d[1])
+	var n: Node = load("res://escenas/viaje.tscn").instantiate()
+	add_child(n)
+	await get_tree().process_frame
+	n.set_physics_process(false)
+	n.estado = n.Estado.CONDUCIENDO
+	for tipo: String in ["coche_rojo", "policia"]:
+		var c := Coche.crear("policia", n._ida, n.recorrido + 80, 0.0)
+		n.coches.append(c)
+		n._mundo.add_child(c)
+		c._tipo = tipo
+		n._ha_dado(c)
+		_es("darle a " + tipo + ", ¿persigue?", [n.persecucion.activa(), n.persecucion.golpe], [tipo == "policia", tipo == "policia"])
+	n.queue_free()
+	await get_tree().process_frame
+
+
 func _boton_cobrar() -> void:
 	_nueva()
 	for d: Array in [["fase", "descarga"], ["cobro_explicado", true], ["pedido", 6.0], ["explicacion", 4.0],

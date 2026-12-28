@@ -10,7 +10,7 @@ func _ready() -> void:
 	for id: String in Pedido.cajas_compradas():
 		var caja: TipoCaja = Pedido.CAJAS[id]
 		var f := Ficha.new()
-		f.poner(caja.foto, caja.nombre, "", caja.resumen, "LA ÚLTIMA" if id == Guardado.leer("caja") else "", Ui.AMARILLO)
+		f.poner(caja.foto, caja.nombre, "", caja.resumen, "NO SE ACABA" if id == "carton" else ("QUEDA 1 USO" if Producto.uno(id).usos() == 1 else "QUEDAN %d USOS" % Producto.uno(id).usos()), Ui.AMARILLO)
 		f.pressed.connect(_elegir.bind(id))
 		interfaz.add_child(f)
 		fichas.append(f)

@@ -139,6 +139,8 @@ static func _preparar() -> void:
 	var compras := []
 	if todo_comprado:
 		for p in Producto.en_venta():
+			if Ajustes.CAJAS_USOS.has(String(p.id)):
+				Guardado.leer("cajas_usos")[String(p.id)] = float(Ajustes.CAJAS_USOS[String(p.id)])
 			if p.disponible and not p.consumible and not p.de_serie and not p.pide_sin_deuda:
 				for i in maxi(1, p.precios.size()):
 					compras.append(String(p.id))

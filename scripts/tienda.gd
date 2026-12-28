@@ -90,7 +90,9 @@ func _pintar() -> void:
 			pie = "SE MONTA EN EL ALMACÉN"
 			color = Ui.VERDE
 		elif p.comprado():
-			pie = "COMPRADO"
+			pie = "YA LO TIENES PARA ESTE CAMIÓN" if p.consumible else "COMPRADO"
+			if p.usos():
+				pie = "TE DURA %d PEDIDO%s" % [p.usos(), "" if p.usos() == 1 else "S"]
 			color = Ui.VERDE
 		elif pie == "":
 			pie = "PUEDES COMPRARLO"

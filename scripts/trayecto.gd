@@ -359,6 +359,10 @@ func en_su_carril() -> bool:
 
 
 ## Acaba de recibir un golpe: los coches lo atraviesan.
+func _ha_dado(_c: Coche) -> void:
+	pass
+
+
 func _inmune() -> bool:
 	return false
 
@@ -387,6 +391,7 @@ func _chocar(antes: Vector2, rumbo_antes: float) -> void:
 						_rebotar(antes, rumbo_antes, b)
 					if fuerza > 60:
 						_golpe(fuerza)
+						_ha_dado(c)
 					return
 	for muro in _muros:
 		for a in camion.circulos():

@@ -103,7 +103,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Camiones:** hay tres, fuera, con la trasera pegada a su puerta. El de Alex es el del centro, abierto. Los de los lados son de otros, y a veces hay una persiana bajada.
 - **Rampa:** única entrada al camión. Empieza en la pared y mide lo mismo que las de los lados.
 - **Suelo:** baches y huecos. El suelo es del almacén: sigue igual entre descargar y volver a cargar.
-- **Material de cada pedido:** 5 flejes, 4 de film desde el pedido 5, 2 tablas de madera y 1 placa de metal. Se repone al volver al almacén. Lo que sobra no se acumula y de momento no se compra más. Al empezar sale un aviso corto: "6 palets, 5 flejes".
+- **Material de cada pedido:** 5 flejes, 4 de film desde el pedido 5, 2 tablas de madera y 1 placa de metal. Se repone al volver al almacén. Lo que sobra no se acumula. En cada camión se puede comprar un paquete de 3 flejes más y otro de 2 de film más, a 20 € cada uno. Al empezar sale un aviso corto: "6 palets, 5 flejes".
 - **Placas:** se ponen, se vuelven a coger y se cambian de sitio las veces que haga falta. La madera se rompe si pasa el toro, y no hay otra hasta el siguiente pedido.
 - **Film:** zona a la izquierda, con candado hasta el pedido 5.
 - **Muelle lleno:** una vez por vuelta hay más camiones abiertos: uno que vaciar y uno que llenar, dos y uno, uno y dos. En cada rampa pone cuántos palets hay que sacar o meter. Vale cualquier palet y se puede dejar en cualquier sitio del suelo. El del centro es siempre el de Alex y el único que conduce. Paga 12 € por cada palet de los otros. El tiempo es más largo, pero la rapidez sigue contando solo en el viaje.
@@ -123,7 +123,10 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Apilar:** con la traspaleta normal, nunca. Con el toro, dos de alto. En la parte 2 también podrán la elevadora, la retráctil y, en los pasillos, la trilateral.
 - **Varios palets juntos:** ver Habilidad.
 - **Cajas desordenadas:** los palets salen con las cajas sueltas y mal puestas. Se queda así: es parte del trabajo.
-- **Toro:** algo más rápido que la traspaleta, gira mejor y derrapa.
+- **Toro:** algo más rápido que la traspaleta. Gira casi en el sitio, en cualquier ángulo, pero nunca va de lado: avanza y retrocede por donde mira. Después de dejar un palet hay que dar marcha atrás para sacar la horquilla antes de girar.
+- **Lo que se cae se pierde:** un palet suelto que se cae ni sale otra vez ni se cobra. Uno precintado se levanta, con las cajas rotas que lleve. Las neveras que se caen también se pierden.
+- **Dentro del camión** solo se coge el palet más cercano a la puerta. Para llegar al del fondo hay que sacar antes el de delante. Dejarlos sigue igual.
+- **Tiempo:** justo. En un camión lleno, 375 segundos para cargar 10 palets con el toro y 220 para descargarlos.
 - **Flejes:** se deja el palet en su sitio y se precinta solo: 4 segundos, o 0,7 con la máquina. Hay 5 por pedido. Un palet suelto se puede cargar, y hasta ponerle otro encima, pero por el camino se rompen cajas.
 - **Cruzados:** desde el pedido 3, algún palet del suelo viene cruzado, siempre uno por lo menos. Se coge y se gira 90 grados con Girar o la R. Cargado así ocupa 2x2 casillas en vez de 2x1, no se apila y en el viaje se mueve un 60 % más.
 - **Film:** segundo sitio para precintar, a la vez que los flejes. A mano tarda 6 segundos; con la retractiladora, 1,5. Hay 4 por pedido. En la carretera protege más del doble que los flejes. Un palet puede llevar los dos, y gasta uno de cada.
@@ -157,6 +160,8 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - Se cruzan personas y animales: en el pueblo, niños, abuelas, perros gatos y gallinas; en el campo, vacas, ovejas, jabalíes y alces. En la carretera helada, solo alces.
 - **A personas y animales nunca se les atropella:** se apartan, y el frenazo mueve la carga.
 - Piquetes que cortan la carretera y obligan a buscar otro camino, solo en su pedido de cada vuelta: uno, dos o tres.
+- **Atajos:** desde el pedido 2, la carretera a veces da un rodeo y otra, de frente, lo ataja. Es más corta, pero está llena de hoyos. Un cartel avisa antes. En los largos hay dos; con nieve o piquete, ninguno.
+- **Chocar con la policía:** la patrulla sale detrás. Si se para, multa de 100 €; huyendo, el doble si alcanza.
 - Un golpe suma 25 € a la deuda y puede romper cajas. De frente y casi a tope, fuera de tu carril, es accidente grave.
 - Al llegar se abren las puertas y se ve cada palet.
 
@@ -177,7 +182,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | Novia | Tres corazones. Contestar bien da uno y no cogerlo o contestar mal lo quita. A cero, corta y no vuelve a llamar |
 | Amigos | Fiestas: 20 € y Alex se anima. Tras tres plantones seguidos dejan de llamar |
 | Vecina | La gotera: 40 € ahora u 80 al cobrar |
-| Vendedores | A veces la oferta es de verdad: 20 % de descuento, hasta el siguiente pedido. La de flejes a mitad de precio no sale mientras no se vendan |
+| Vendedores | A veces la oferta es de verdad: 20 % de descuento, hasta el siguiente pedido. También, flejes a mitad de precio |
 
 **Cambios de entrega**, una vez por vuelta, en su pedido. Si se coge al jefe, o al cliente, el destino nuevo se marca. Si no, se pierde tiempo y dinero:
 
@@ -276,30 +281,28 @@ Botón RETOS del menú. Cada uno sale cuando ya se ha jugado una vez. Cuentan pa
 
 | Ejemplo, desde el pedido 2 | Euros |
 |---|---|
-| 5 palets entregados | +225 |
+| 5 palets entregados | +215 |
 | Rapidez: te han sobrado 40 s | +80 |
 | 3 cajas rotas | -30 |
-| Total del viaje | 245 |
-| Pago de la deuda (la mitad) | -123 |
-| Para ti | 122 |
-| Deuda pendiente | 4.877 |
+| Total del viaje | 265 |
+| Pago de la deuda (la mitad) | -133 |
+| Para ti | 132 |
+| Deuda pendiente | 4.867 |
 
-Cada palet paga 42 € en el primer pedido y 6 € más en cada uno de la primera vuelta. En las demás, 70 € más lo de la vuelta.
+Cada palet paga 38 € en el primer pedido y 5 € más en cada uno de la primera vuelta. En las demás, 60 € más lo de la vuelta.
 
 Cada caja rota descuenta 10 €, y entre todas nunca más de la mitad de lo que pagan los palets: siempre se cobra algo.
 
-Medido con el bot el 27-12-2026:
+Medido con el bot el 28-12-2026, jugando cada pedido por separado y sumando:
 
 | Cómo se juega | Pedido en el que llega para el almacén |
 |---|---|
-| Comprando toro, máquina de flejes, reforzado, herramientas y las tres mejoras del camión | 12 |
-| Sin comprar nada | 16 |
+| Comprando toro, máquina de flejes, reforzado siempre y una pieza de suspensión, dirección, frenos y motor | 13 |
+| Sin comprar nada | Alrededor del 15, por cálculo |
 
-Yendo a por el toro, se compra al acabar el pedido 4.
+En los 12 primeros, comprando, gana 9.246 €. El toro llega al acabar el pedido 4.
 
-Esa tabla es de antes de cambiar la conducción y el dinero. Falta repetirla.
-
-**Conduciendo mal**, con un bot que reacciona medio segundo tarde y roza a menudo. Compró una pieza tras el pedido 2 y el toro tras el 5:
+**Conduciendo mal** (medido antes de bajar los pagos), con un bot que reacciona medio segundo tarde y roza a menudo. Compró una pieza tras el pedido 2 y el toro tras el 5:
 
 | Pedido | Paga el viaje | Queda en el bolsillo |
 |---|---|---|
@@ -334,16 +337,19 @@ Esa tabla es de antes de cambiar la conducción y el dinero. Falta repetirla.
 | Contestador | 350 € | Apunta los mensajes | 4 % |
 | Manos libres | 450 € | Hablar sin perder control ni policía | 6 % |
 | Máquina de flejes | 250 € | Precinta sola y más rápido | 8 % |
-| Cartón reforzado | 200 € | Se rompe la mitad | 8 % |
+| Cartón reforzado | 40 €, dura 2 pedidos | Se rompe la mitad | 8 % |
 | Herramientas | 250 € | Arregla baches y huecos para siempre | 5 %, y 30 € por arreglo |
-| Plástico | 450 € | Solo se rompe con golpes fuertes | 16 % |
+| Plástico | 60 €, dura 1 pedido | Solo se rompe con golpes fuertes | 16 % |
 | Toro | 600 € | Apila: más palets por pedido | Más palets |
-| Metálica | 800 € | No se rompe, pero pesa | 25 % |
+| Metálica | 90 €, dura 1 pedido | No se rompe, pero pesa | 25 % |
 | Dirección, 3 niveles | 90, 220 y 420 € | Deja de irse a la derecha y gira más cerrado | 2 % por nivel |
 | Frenos, 3 niveles | 90, 220 y 420 € | Frena antes | 2 % por nivel |
 | Suspensión, 3 niveles | 90, 220 y 420 € | Hoyos y campo mueven menos la carga | 3 % por nivel |
 | Estabilidad, 3 niveles | 90, 220 y 420 € | Las curvas mueven menos la carga | 2 % por nivel |
 | Refrigeración, 3 niveles | 90, 220 y 420 € | Las neveras aguantan más | 2 % por nivel |
+| Motor, 3 niveles | 120, 260 y 450 € | Corre un 4, 8 y 12 % más | 2 % por nivel |
+| Turbo, 3 niveles | 120, 260 y 450 € | Coge velocidad un 30, 60 y 100 % antes | 2 % por nivel |
+| Minimapa | 250 € | Enseña la carretera que viene, los atajos, los cortes y la policía | - |
 | Almacén pequeño | 3.000 € | Fin de la parte 1. Pide el pedido 12 hecho y la deuda pagada |  |
 
 **Con y sin la mejora**, medido en el juego:
