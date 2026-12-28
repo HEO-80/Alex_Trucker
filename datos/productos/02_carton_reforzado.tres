@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"carton_reforzado"
 nombre = "Cartón reforzado"
-descripcion = "Dura 2 pedidos. En los viajes se rompe la mitad."
+descripcion = "Dura 2 pedidos. Se rompe un 8 % menos que el cartón."
 precio = 40
 foto = ExtResource("2")
 disponible = true

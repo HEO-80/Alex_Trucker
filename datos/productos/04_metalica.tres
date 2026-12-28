@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"metalica"
 nombre = "Metálica"
-descripcion = "Dura 1 pedido. En los viajes no se rompe. Pesa: el camión frena y gira peor."
+descripcion = "Dura 1 pedido. Se rompe la mitad, pero pesa: el camión frena y gira un 40 % peor."
 precio = 90
 foto = ExtResource("2")
 disponible = true

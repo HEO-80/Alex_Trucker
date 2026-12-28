@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"plastico"
 nombre = "Plástico"
-descripcion = "Dura 1 pedido. En los viajes solo la rompen los golpes fuertes."
+descripcion = "Dura 1 pedido. Se rompe un 15 % menos, pero el camión va un 10 % más lento."
 precio = 60
 foto = ExtResource("2")
 disponible = true
