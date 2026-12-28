@@ -45,6 +45,9 @@ static func tienda_abierta() -> bool:
 static func _montar_compras() -> void:
 	for id: String in Guardado.leer("por_montar"):
 		Guardado.leer("compras").append(id)
+		if id in ["toro", "toro_agil"]:  # el primero viene casi sin batería: así se aprende a cambiarla
+			Guardado.escribir("bateria", 1.0 if Guardado.leer("bateria_explicada") else Ajustes.BATERIA_AVISO, false)
+			Guardado.escribir("bateria_dura", 1.0, false)
 		if Ajustes.ESTRENOS.has(id):
 			Guardado.leer("estrena").append(id)
 	if Guardado.leer("por_montar"):

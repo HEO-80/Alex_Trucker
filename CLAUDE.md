@@ -20,7 +20,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - La parte 1 (empleado) se juega entera. De la parte 2 solo están el camión nuevo y la sala pequeña vacía.
 - No construyas nada más de la parte 2, ni online, hasta que Héctor lo pida.
 - Llamadas, policía, excusas, muelles nuevos, muelle lleno, film, varios palets juntos, La Torre y las versiones web y Android están hechos y esperan a que Héctor los pruebe.
-- También esperan su prueba: el camión hacia donde se pulsa, el cliente que llama, las vueltas de 12 pedidos, neveras, carretera helada, curling, camiones de la competencia y palets cruzados.
+- También esperan su prueba: el cambio de batería, el almacén de las estanterías (niveles 1 y 2, solo en PRUEBAS y RETOS), los matorrales y los caminos de tierra. Y además: el camión hacia donde se pulsa, el cliente que llama, las vueltas de 12 pedidos, neveras, carretera helada, curling, camiones de la competencia y palets cruzados.
 
 ## Decisiones vigentes
 
@@ -49,7 +49,10 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Hay dos toros. El barato gira casi en el sitio, pero nunca avanza de lado. El ágil, más caro, va hacia donde se pulsa, también de lado. `Partida.tiene("toro")` vale para los dos.
 - Las cajas compradas se gastan: reforzado, 2 pedidos; plástico y metálica, 1 (`Ajustes.CAJAS_USOS`).
 - Si se choca con la policía, persigue y multa.
-- Los atajos son opcionales, más cortos y con hoyos.
+- Los atajos son opcionales: caminos de tierra, más cortos, más lentos y con hoyos.
+- Personas y animales salen de detrás de un matorral.
+- La batería del toro se saca y se mete con otro toro, nunca con rodillos. Primero se desenchufa y al final se enchufa. La gastada se deja enchufada a su cargador: si no, la próxima vez no hay ninguna cargada.
+- En las estanterías, coger un palet equivocado no avisa: se ve al entregarlo.
 - Todo el almacén lo pide en `Partida.material()`.
 - Las placas y las tablas se recogen y se cambian de sitio. El toro rompe las de madera.
 - Cualquier pedido se puede acabar sin coger el teléfono.
@@ -121,6 +124,8 @@ Scripts que hay que conocer:
 - `camiones.gd`: los camiones que llegan al muelle, sus tiempos, la cola y los palets de los lados.
 - `cinta.gd`: las neveras que llegan. `curling.gd`: la descarga del 12. `cobro.gd`: bronca, recibo y paso a la tienda, para los dos.
 - `tuberias.gd`: el puzle de la avería, sin gráficos. `averia.gd`: se abre encima y para la escena. `Averia.toca()` dice si hay una en el pedido. `retos.gd`: los retos sueltos del menú.
+- `cambio_bateria.gd` (las reglas, sin gráficos) y `bateria.gd`: el cambio de batería. `Bateria.gastar()` y `Bateria.avisa()`, para el muelle.
+- `estanterias.gd`, que hereda de `almacen.gd`, `estante_frontal.gd` (la vista de frente) y `pedido_estanterias.gd` (la hoja, los fallos y la paga). El bot está en `pruebas/bot_estanterias.gd`.
 - `camion_reparto.gd`: `apuntar()` es el control normal y `conducir()`, el de volante, que además hace la física de los dos. `palanca.gd` es la del móvil.
 - `medidor_camion.gd`: cuánto se puede girar y frenar sin que la carga sufra. Usa los mismos valores que el daño.
 - `pista_moto.gd` (el recorrido), `motorista.gd` (la física, sin gráficos), `suelo_moto.gd` y `moto.gd`: el paquete urgente. Si cambia el recorrido, la prueba dice si los dos caminos siguen llegando.

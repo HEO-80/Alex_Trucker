@@ -276,7 +276,7 @@ TOP ROW: each vehicle driving diagonally toward the bottom right corner, front v
 No text, no logos, no shadows on the background, solid flat pure magenta background (#FF00FF).
 ```
 
-## 53_campo_obstaculos.png
+## 53_campo_obstaculos.png. Hecha
 
 Árboles y matorrales, para que los animales salgan de detrás de algo.
 
@@ -287,14 +287,14 @@ BOTTOM ROW, four different bushes: 5) big dense dark green bush, wide enough to 
 Natural Spanish countryside greens. No ground under them, no animals, no people. No text, no logos, no shadows on the background, solid flat pure magenta background (#FF00FF).
 ```
 
-## 56_motor_turbo.png
+## 56_motor_turbo.png. Hecha
 
 ```
 Game shop icons sheet, detailed 16-bit pixel art, bold dark outlines, soft cel shading. Horizontal 16:9 image. Exactly 2 separate truck spare parts side by side, one centered in each half, three-quarter view, wide empty space between them: 1) big grey diesel truck engine with belts and pipes; 2) shiny metal turbocharger, a snail-shaped housing with a visible turbine wheel.
 No text, no logos, no shadows on the background, solid flat pure magenta background (#FF00FF).
 ```
 
-## 57_camino_tierra.png
+## 57_camino_tierra.png. Hecha
 
 Caminos de tierra que atajan.
 
@@ -303,4 +303,15 @@ Game tile sheet, detailed 16-bit pixel art, seen from directly above (flat top-d
 LEFT TILE: a straight horizontal dirt country road crossing the square from the left edge to the right edge, perfectly horizontal and centered. The road is one third of the height of the square. Light brown packed earth, two darker parallel wheel tracks, a few small stones, irregular grassy edges. Above and below the road, flat olive green grass (#879F48) with a few small tufts.
 RIGHT TILE: the same square, but the road starts on the left edge as dark grey asphalt with a yellow center line and thin white side lines, and in the middle of the square the asphalt breaks up and becomes the same light brown dirt road, which continues to the right edge. Same road width and same grass as the left tile.
 The road touches the edges at exactly the same height in both tiles, so they join seamlessly. No vehicles, no people, no signs, no text, solid flat pure magenta background (#FF00FF) around the two tiles.
+```
+
+## 57_bateria_toro.png
+
+El toro desde atrás, cerrado y con el hueco de la batería abierto por el lateral.
+
+```
+Game sprite sheet, detailed 16-bit pixel art, bold dark outlines, soft cel shading. Horizontal 16:9 image. Exactly 2 separate drawings of the same small red and dark grey electric warehouse forklift, side by side, one centered in each half, same size, same proportions, wide empty space between them. Both are seen exactly from behind, straight rear view, camera at chest height, no perspective tilt: rounded red counterweight at the bottom, two small black rear wheels, black driver seat seen from the back, steering wheel, dark grey overhead guard, lifting mast behind it. No driver.
+LEFT DRAWING: the forklift completely closed.
+RIGHT DRAWING: the identical forklift, but the side panel on the RIGHT side of its body is open and swung upward, showing a big empty rectangular battery compartment that opens toward the right edge of the image. The compartment is dark inside and empty, with a flat steel floor. The red rear counterweight stays closed and intact. A short black cable with a red plug hangs from the upper edge of the opening.
+No battery, no people, no text, no logos, no ground, no shadows on the background, solid flat pure magenta background (#FF00FF).
 ```

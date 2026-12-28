@@ -124,7 +124,14 @@ func _fuerza_tiron() -> float:
 
 
 func velocidad_maxima() -> float:
-	return Ajustes.CAMION_VELOCIDAD * _motor / (1.0 + _peso * Ajustes.PESO_CORRE) * (1.0 if en_calzada() else Ajustes.CAMION_CAMPO)
+	return Ajustes.CAMION_VELOCIDAD * _motor / (1.0 + _peso * Ajustes.PESO_CORRE) * _suelo()
+
+
+## Lo que deja correr el suelo.
+func _suelo() -> float:
+	if not en_calzada():
+		return Ajustes.CAMION_CAMPO
+	return Ajustes.CAMION_TIERRA if carretera.en_tierra(position) else 1.0
 
 
 func en_calzada() -> bool:

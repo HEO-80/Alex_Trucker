@@ -103,6 +103,17 @@ const POR_DEFECTO := {
 	"averia_explicada": false,
 	"averia_jugada": false,  # ya se puede repetir desde el menú
 	"record_averia": {"facil": 0.0, "media": 0.0, "dificil": 0.0},  # segundos. 0: ninguno
+	## La batería del toro
+	"bateria": 1.0,  # lo que queda, de 0 a 1
+	"bateria_dura": 1.0,
+	"bateria_cargando": true,  # la gastada del último cambio se quedó enchufada  # por cuánto dura la que lleva puesta
+	"bateria_explicada": false,
+	"bateria_jugada": false,
+	"record_bateria": 0.0,  # segundos. 0: ninguno
+	## El almacén de las estanterías
+	"record_estanterias": {},  # por nivel y trabajo: [estrellas, segundos]
+	"estanterias_jugada": false,
+	"racha_estanterias": 0.0,  # pedidos seguidos sin un fallo
 	## El paquete urgente
 	"moto_presentada": false,  # ya se ha visto el diálogo
 	"moto_jugada": false,

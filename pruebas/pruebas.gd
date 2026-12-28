@@ -28,6 +28,12 @@ func _ready() -> void:
 	Guardado.escribir("conducir", "apuntar")
 	_grupo = "EL TORO"
 	await _toro()
+	_grupo = "CAMINOS DE TIERRA Y PLANTAS"
+	await _campo()
+	_grupo = "BATERÍA DEL TORO"
+	await _bateria()
+	_grupo = "ESTANTERÍAS"
+	await _estanterias()
 	_grupo = "MUELLE LLENO"
 	await _camiones()
 	_grupo = "CHOCAR CON LA POLICÍA"
@@ -40,6 +46,267 @@ func _ready() -> void:
 	Guardado.ruta = de_verdad
 	print("\n%d bien, %d mal" % [_bien, _mal])
 	get_tree().quit(1 if _mal else 0)
+
+
+## Lleva el otro toro soltando a tiempo para que pare en la marca. Con `mal`, se pasa.
+func _empujar_bateria(c: CambioBateria, mal := false) -> void:
+	for i in 3000:
+		if not c.empujando() and c.x == 1.0:
+			return
+		var frena := c.v * c.v / (2.0 * Ajustes.BATERIA_FRENA)
+		c.mover((c.meta() - c.x) * signf(c.v if c.v else c.meta() - c.x) > (-0.2 if mal and c.fallos == 0 else frena), 1 / 60.0)
+
+
+func _campo() -> void:
+	_nueva()
+	Ayuda.automatica = false
+	for caso: Array in [[2, 7], [7, 3], [10, 5]]:
+		Guardado.escribir("fase", "viaje")
+		Guardado.escribir("pedido", float(caso[0]))
+		Guardado.escribir("semilla", float(caso[1]))
+		Guardado.escribir("carga", [["estandar", 0, 0, 0, true, 0]])
+		var v: Node = load("res://escenas/viaje.tscn").instantiate()
+		add_child(v)
+		await get_tree().process_frame
+		v.set_physics_process(false)
+		var que := "pedido %d" % caso[0]
+		for a: Dictionary in v._desvios.filter(func(x: Dictionary) -> bool: return x.has("atajo")):
+			var medio := Carretera.centro(a.caminos[0][1])
+			_es(que + ": el atajo es de tierra y se rueda", [v.carretera.en_tierra(medio), v.carretera.suelo_en(medio)], [true, Carretera.Suelo.CALZADA])
+			_es(que + ": y la salida, no", v.carretera.en_tierra(Carretera.centro(a.desde)), false)
+			v.camion.position = Carretera.centro(a.desde)
+			var normal: float = v.camion.velocidad_maxima()
+			v.camion.position = medio
+			var lento: float = v.camion.velocidad_maxima()
+			_es(que + ": más lento", is_equal_approx(lento, normal * Ajustes.CAMION_TIERRA), true)
+			# 3 casillas de tierra más una, contra las 8 de la carretera
+			_es(que + ": aun así compensa", 1 + 3 / Ajustes.CAMION_TIERRA < 8, true)
+		_es(que + ": cada uno que cruza, con su matorral", v._mundo.get_children().filter(func(n: Node) -> bool: return n.has_meta("mata")).size(), v._cruces.size())
+		var pisan: int = v._solidos.filter(func(r: Rect2) -> bool: return v.carretera.suelo_en(r.get_center()) != Carretera.Suelo.FUERA).size()
+		_es(que + ": ningún árbol en la carretera", pisan, 0)
+		_es(que + ": hay árboles", v._solidos.size() > 5, true)
+		v.free()
+	Ayuda.automatica = true
+
+
+func _bateria() -> void:
+	_nueva()
+	_es("partida nueva, llena", Bateria.queda(), 1.0)
+	for falla: String in ["", "chispazo", "golpe", "roja", "sin_enchufar", "sin_cargar"]:
+		var c := CambioBateria.new(4)
+		var dados := []
+		c.fallo.connect(func(cual: String) -> void: dados.append(cual))
+		if falla == "chispazo":
+			c.mover_puerta(true)
+			c.mover_enchufe(false)
+			_es("con la llave puesta no se suelta", c.enchufada, true)
+		c.tocar_llave()
+		c.mover_puerta(true)
+		c.mover_enchufe(false)
+		_empujar_bateria(c, falla == "golpe")
+		_es("el otro toro la saca", c.donde, CambioBateria.Donde.ELEGIR)
+		if falla != "sin_cargar":
+			c.enchufar_gastada()
+		c.elegir(c.baterias.find(falla != "roja"))
+		_empujar_bateria(c)
+		if falla == "sin_enchufar":
+			c.mover_puerta(false)
+			c.tocar_llave()
+			_es("sin enchufar no arranca", c.hecho, false)
+			c.mover_puerta(true)
+		c.mover_enchufe(true)
+		c.mover_puerta(false)
+		c.tocar_llave()
+		if falla == "roja":
+			_es("con la roja se apaga", [c.hecho, c.nueva, c.llave], [false, false, false])
+			c.mover_puerta(true)
+			c.mover_enchufe(false)
+			_empujar_bateria(c)
+			c.elegir(c.baterias.find(true))
+			_empujar_bateria(c)
+			c.mover_enchufe(true)
+			c.mover_puerta(false)
+			c.tocar_llave()
+		_es("acaba: " + (falla if falla else "perfecto"), [c.hecho, dados], [true, [falla] if falla else []])
+		_es("estrellas: " + (falla if falla else "perfecto"), c.estrellas(), 2 if falla else 3)
+		print("    batería, %s: %.1f s" % [falla if falla else "perfecto", c.tiempo])
+	# Si la última se quedó sin enchufar: ninguna cargada, pero al rato hay una
+	var vacias := CambioBateria.new(4, false)
+	_es("sin enchufar la última, no hay cargadas", vacias.baterias.count(true), 0)
+	vacias.mover(false, Ajustes.BATERIA_CARGA)
+	_es("esperando se carga una", vacias.baterias.count(true), 1)
+	# El primer toro viene con poca; se gasta al moverse y a cero va lento, pero va
+	Guardado.escribir("por_montar", ["toro"])
+	Partida._montar_compras()
+	_es("al estrenar el toro, avisa", Bateria.avisa(), true)
+	var e: Node = await _almacen(["toro"])
+	await get_tree().process_frame
+	e.set_physics_process(false)
+	Guardado.escribir("bateria", 0.5)
+	e.traspaleta.position = Vector2(640, 540)
+	var corre := func() -> float:
+		e.traspaleta.position = Vector2(500, 540)
+		e.traspaleta.vel = Vector2.ZERO
+		for i in 60:
+			e._arrastre = Vector2.RIGHT
+			e._physics_process(1 / 60.0)
+		return e.traspaleta.vel.length()
+	var llena: float = corre.call()
+	_es("moverse gasta", Bateria.queda() < 0.5, true)
+	Guardado.escribir("bateria", 0.0)
+	var vacia: float = corre.call()
+	_es("a cero va lento", [vacia > 30, vacia < llena * 0.4], [true, true])
+	# Con ella a cero, un palet del suelo se coge y se lleva
+	e._arrastre = Vector2.ZERO
+	e.traspaleta.position = Vector2(806, 390)
+	_es("delante del cargador", e._para_bateria(), true)
+	var antes: float = e.tiempo
+	e._pulsar_accion()
+	_es("el almacén se para", e.process_mode, Node.PROCESS_MODE_DISABLED)
+	var b: Bateria = e.get_children().filter(func(n: Node) -> bool: return n is Bateria)[0]
+	var palanca := func(valores: Array) -> void:
+		for a: float in valores:
+			var m := InputEventJoypadMotion.new()
+			m.axis = JOY_AXIS_LEFT_X
+			m.axis_value = a
+			b._input(m)
+	b._jugando = true
+	b.cambio.mover_puerta(true)
+	palanca.call([0.25, 0.38, 0.28])
+	_es("una palanca descentrada no hace nada", b.cambio.fallos, 0)
+	palanca.call([0.4, 0.7, 0.9, 1.0, 0.8])
+	_es("y empujarla cuenta una vez", b.cambio.chispazos, 1)
+	b.empezar(4)
+	b.cambio.tiempo = 20.0
+	b.cambio.llave = false
+	b.cambio.nueva = true
+	b.cambio.verde = true
+	b.cambio.x = 1.0
+	b.cambio.puerta = false
+	b.cambio.cargando = false
+	b._tocar_llave()
+	_es("cambiada: llena y dura más", [Bateria.queda(), Guardado.leer("bateria_dura"), Guardado.leer("bateria_explicada")], [1.0, 1.5, true])
+	_es("se acuerda de que no se quedó cargando", Guardado.leer("bateria_cargando"), false)
+	_es("y paga", Guardado.leer("apuntes"), [["Batería cambiada", 30.0]])
+	b.acabada.emit()
+	await get_tree().process_frame
+	_es("el tiempo no ha corrido", [e.tiempo, e.process_mode], [antes, Node.PROCESS_MODE_INHERIT])
+	e.queue_free()
+	await get_tree().process_frame
+
+
+func _abrir_estanterias(nivel: int, guardar: bool, semilla: int) -> BotEstanterias:
+	_nueva()
+	Ayuda.automatica = false
+	Estanterias.nivel = nivel
+	Estanterias.guardar = guardar
+	Estanterias.semilla = semilla
+	Estanterias.con_premio = true
+	var e: Estanterias = load("res://escenas/estanterias.tscn").instantiate()
+	add_child(e)
+	await get_tree().process_frame
+	return BotEstanterias.new(e)
+
+
+func _cerrar_estanterias(bot: BotEstanterias) -> void:
+	Estanterias.semilla = -1
+	bot.e.free()
+	await get_tree().process_frame
+
+
+func _oir_al_jefe(e: Estanterias) -> String:
+	var dice := ""
+	for i in 20:
+		for d in e._interfaz.get_children():
+			if d is Dialogo:
+				dice = d.lineas[0].texto
+				d.siguiente()
+		await get_tree().process_frame
+	return dice
+
+
+func _coger_y_llevar(bot: BotEstanterias, u: String) -> bool:
+	if bot.e.maquina == "traspaleta" and PedidoEstanterias.altura(u) > 0 and not bot.cambiar_maquina():
+		return false
+	return bot.a_estante(PedidoEstanterias.letra(u)) and bot.trabajar(PedidoEstanterias.altura(u))
+
+
+func _estanterias() -> void:
+	for nivel in [1, 2]:
+		var p := PedidoEstanterias.crear(nivel, false, 5)
+		_es("nivel %d: palets y sitios" % nivel, [p.lista.size(), p.ocupadas.size()], [[3, 4], [5, 8]][nivel - 1])
+		_es("nivel %d: hasta qué altura" % nivel, p.lista.map(PedidoEstanterias.altura).max(), nivel - 1)
+		_es("nivel %d, guardar: libres los de la hoja" % nivel, PedidoEstanterias.crear(nivel, true, 5).ocupadas.size(), nivel * 4 - p.lista.size())
+	for agil in [false, true]:
+		for nivel in [1, 2] if not agil else [2]:
+			for guardar in [false, true]:
+				var bot := await _abrir_estanterias(nivel, guardar, 11)
+				if agil:
+					Guardado.escribir("compras", ["toro_agil"])
+				var bien := true
+				var lista: Array = bot.e.hoja.lista.duplicate()
+				if not guardar:
+					lista.sort_custom(func(a: String, b: String) -> bool: return PedidoEstanterias.altura(a) < PedidoEstanterias.altura(b))
+				for u: String in lista:
+					if guardar:
+						if bot.e.maquina == "traspaleta" and PedidoEstanterias.altura(u) > 0:
+							bien = bien and bot.cambiar_maquina()
+						bien = bien and bot.a_la_zona(Estanterias.ENTRADA)
+						bot.e._pulsar_accion()
+						bien = bien and _coger_y_llevar(bot, u)
+					else:
+						bien = bien and _coger_y_llevar(bot, u) and bot.a_la_zona(Estanterias.SALIDA)
+						bot.e._pulsar_accion()
+				var h := bot.e.hoja
+				var que := "%s, nivel %d%s" % ["guardar" if guardar else "preparar", nivel, " con el ágil" if agil else ""]
+				_es(que, [bien, h.pendientes(), h.errores, h.golpes, bot.e.estado], [true, [] as Array[String], 0, 0, Almacen.Estado.FIN])
+				_es(que + ": tres estrellas", h.estrellas(), 3)
+				_es(que + ": paga", Guardado.leer("dinero"), h.lista.size() * Ajustes.ESTANTERIA_EUROS)
+				print("    %s: %.0f s" % [que, h.tiempo])
+				await get_tree().create_timer(0.9).timeout
+				_es(que + ": el jefe", await _oir_al_jefe(bot.e), Estanterias.FRASE_BIEN)
+				await _cerrar_estanterias(bot)
+	# Uno equivocado: se paga, se devuelve y se sigue
+	var bot := await _abrir_estanterias(1, false, 11)
+	var h := bot.e.hoja
+	var malo: String = h.ocupadas.filter(func(u: String) -> bool: return u not in h.lista)[0]
+	_es("coge el que no es y no avisa", [_coger_y_llevar(bot, malo), h.errores], [true, 0])
+	bot.a_la_zona(Estanterias.SALIDA)
+	bot.e._pulsar_accion()
+	_es("se ve al entregarlo", h.errores, 1)
+	_es("lo que dice el jefe", await _oir_al_jefe(bot.e), Estanterias.FRASE_MAL % [h.lista[0], malo])
+	_es("hay que devolverlo", bot.e.fuera_de_sitio(), [malo] as Array[String])
+	bot.e._pulsar_accion()
+	_es("lo devuelve", [bot.a_estante(PedidoEstanterias.letra(malo)), bot.trabajar(0), bot.e.fuera_de_sitio()], [true, true, [] as Array[String]])
+	for u in h.lista.duplicate():
+		_coger_y_llevar(bot, u)
+		bot.a_la_zona(Estanterias.SALIDA)
+		bot.e._pulsar_accion()
+	_es("y lo acaba", [bot.e.estado, h.estrellas(), h.paga(0)], [Almacen.Estado.FIN, 2, 3 * Ajustes.ESTANTERIA_EUROS - Ajustes.ESTANTERIA_ERROR])
+	await _cerrar_estanterias(bot)
+	# Golpes: torcido, y deprisa
+	bot = await _abrir_estanterias(1, false, 11)
+	h = bot.e.hoja
+	bot.a_estante("A")
+	_es("torcido, choca", [bot.trabajar(0, 90.0), h.golpes, h.limpio()], [false, 1, false])
+	for i in 60:
+		bot._tic(Vector2.ZERO)
+	bot.e.vista.x = 0.0
+	bot.e._entra = true
+	for i in 200:
+		if h.golpes == 2:
+			break
+		bot._tic(Vector2.ZERO)
+	_es("deprisa, choca y rompe una caja", [h.golpes, bot.e.sitio["A-0"].rotas >= 1], [2, true])
+	bot.e.vista.no_llega.connect(func() -> void: bot.e.set_meta("no_llega", true))
+	bot.e._entra = false
+	for i in 90:
+		bot._tic(Vector2.UP)
+	_es("la traspaleta no llega a la 1", [bot.e.has_meta("no_llega"), bot.e.vista.alto], [true, 0.0])
+	_es("y se coge bien después", bot.trabajar(0) or bot.e.vista != null, true)
+	await _cerrar_estanterias(bot)
+	_es("la racha paga más", [0, 1, 9].map(func(r: int) -> float: return PedidoEstanterias.crear(1, false, 1).paga(r)), [75.0, 83.0, 113.0])
+	Ayuda.automatica = true
 
 
 ## Los cuatro patios se pueden hacer en tres maniobras y el obrero no miente nunca.

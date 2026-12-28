@@ -80,6 +80,12 @@ func _preparar() -> void:
 		_aviso_dado[k] = true  # ya sabe conducir
 
 
+func _poner_tierra() -> void:
+	for v: Dictionary in _desvios:
+		if v.has("atajo"):
+			carretera.poner_tierra(v.caminos[0])
+
+
 func _trafico(largo: float, vuelta: bool) -> Array:
 	return Pedido.trafico(pedido, _semilla, largo, vuelta)
 
@@ -129,6 +135,8 @@ func _llenar_carretera() -> void:
 			var x := Cruce.crear(c[0], curva.sample_baked(c[1]), via.normalized(), c[2])
 			_cruces.append(x)
 			_mundo.add_child(x)
+			if not nevada:
+				_esconder(x)
 	if nevada:
 		_helar(fin)
 	for v in _desvios:
@@ -138,6 +146,57 @@ func _llenar_carretera() -> void:
 		else:
 			_poner_piquete(Carretera.centro(v.piquete), Vector2(v.hasta - v.desde).normalized())
 		_s_desde.append(_ida.get_closest_offset(Carretera.centro(v.desde)))
+
+
+## El matorral del que sale quien cruza: así no aparece de la nada.
+func _esconder(x: Cruce) -> void:
+	var d := Pedido._dado(_semilla, 16 + int(x.position.x) % 1000)
+	var bajo := x.tipo in ["gallina", "gato", "perro"]
+	var cual: String = ["mata_flores", "mata_seca"][d.randi() % 2] if bajo else "mata_grande"
+	var sitio := x.position - x._hacia * (22 if absf(x._hacia.x) > 0.5 else 0)
+	if absf(x._hacia.x) > 0.5 or x._hacia.y > 0:
+		sitio.y += 16
+	else:
+		sitio.y += 46  # sale hacia arriba: el matorral, por delante y sin pisar la calzada
+	var s := _imagen(cual, sitio, 0.96)
+	s.scale *= 0.85
+	s.flip_h = d.randf() < 0.5
+	s.set_meta("mata", true)
+	_mundo.add_child(s)
+
+
+## Árboles y matorrales por la hierba, a los dos lados. Los troncos paran al camión.
+func _plantar() -> void:
+	var d := Pedido._dado(_semilla, 15)
+	var puestos: Array[Vector2] = []
+	var s := recorrido - 600.0
+	while s < _ida.get_baked_length():
+		s += Ajustes.HUECO_ARBOLES * d.randf_range(0.5, 1.5)
+		var lado := 1.0 if d.randf() < 0.5 else -1.0
+		var p := _ida.sample_baked(maxf(s, 0.0)) + _izquierda(maxf(s, 0.0)) * (44 + lado * d.randf_range(290, 620))
+		var arbol := d.randf() < 0.5
+		var cual: String = ["arbol_encina", "arbol_pino", "arbol_olivo", "arbol_cipres"][d.randi() % 4] if arbol else ["mata_grande", "mata_flores", "mata_seto", "mata_seca"][d.randi() % 4]
+		var espejo := d.randf() < 0.5
+		if not _vale_para_planta(p, 200.0 if arbol else 130.0) or puestos.any(func(o: Vector2) -> bool: return o.distance_to(p) < 190):
+			continue
+		puestos.append(p)
+		var i := _imagen(cual, p, 0.96)
+		i.flip_h = espejo
+		_mundo.add_child(i)
+		if arbol:
+			solido(p, Vector2(14, 8))
+
+
+## En la hierba, sin tapar la carretera ni los edificios, y lejos de los piquetes, que se rodean
+## por el campo. `alto`: lo que sube el dibujo.
+func _vale_para_planta(p: Vector2, alto: float) -> bool:
+	for q in [Vector2(-110, 30), Vector2(110, 30), Vector2(-110, -alto), Vector2(110, -alto), Vector2(0, -alto / 2), Vector2(0, 30)]:
+		if carretera.suelo_en(p + q) != Carretera.Suelo.FUERA:
+			return false
+	var casas := [sitio_edificio(llegada)] + _otra.map(sitio_edificio)
+	return casas.all(func(o: Vector2) -> bool: return o.distance_to(p) > 420) \
+		and _muros.all(func(o: Vector2) -> bool: return o.distance_to(p) > 620) \
+		and _cruces.all(func(c: Cruce) -> bool: return c.position.distance_to(p) > 260)
 
 
 ## Placas de hielo y montículos en su carril, y camiones aparcados al borde.
@@ -257,6 +316,7 @@ func _ready() -> void:
 		_pintar_suelo(_que_bache(p)[0], p)
 	if not nevada:
 		_agrietar()
+		_plantar()
 	_medidor.visible = false
 	add_child(_medidor)
 	# El almacén de destino, al lado de la carretera
@@ -689,7 +749,7 @@ func _avisar(gas: bool, delta: float) -> void:
 			_txt_aviso.text = "¡CARRETERA CORTADA! OTRO CAMINO: " + _salidas(c)
 	elif _atajo_delante() >= 0 and not _aviso.visible:
 		_aviso.visible = true
-		_txt_aviso.text = "ATAJO: %s. ES MÁS CORTO, PERO TIENE HOYOS" % _lado_salida(_desvios[_atajo_delante()], 0)
+		_txt_aviso.text = "ATAJO: %s. CAMINO DE TIERRA, CORTO PERO LENTO" % _lado_salida(_desvios[_atajo_delante()], 0)
 	# Un cartel cada vez: con alguien hablando, solo lo urgente
 	if telefono.fondo() > 90 and _dolor <= 0 and persecucion.aviso == "":
 		_aviso.visible = false

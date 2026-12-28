@@ -29,6 +29,8 @@ const FLEJES_PUESTO := Vector2(480, 283)
 const FLEJES_ESCALA := 0.86  ## Para que quepa entre las dos rampas
 const FILM := Vector2(176, 372)  ## Donde se deja para envolverlo en film
 const RETRACTILADORA := Vector2(-52, -46)  ## Del centro del plato al de la imagen
+const BATERIAS := Vector2(806, 283)  ## El cargador: delante se cambia la del toro
+const BATERIAS_ZONA := Rect2(746, 310, 120, 125)
 const ESTANTE := Vector2(1142, 285)
 const ESTANTE_MADERA := Vector2(1114, 330)  ## Donde se cogen y se devuelven las placas
 const ESTANTE_METAL := Vector2(1168, 330)
@@ -71,6 +73,7 @@ var _pulsado := 0.0  # segundos con el botón apretado
 var flejes := 0  ## Palets que se pueden precintar en este pedido
 var _herramientas := false
 var _arreglando := Vector2.INF  ## El bache o el hueco que se está arreglando
+var _c_bateria: Contador
 var _obra := {}  # sitio -> de 0 a 1, lo que lleva arreglado
 var _txt_flejes: Label
 var film := 0  ## Palets que se pueden envolver
@@ -274,6 +277,11 @@ func _actualizar_marcadores() -> void:
 	if _btn_girar:
 		_btn_girar.visible = estado != Estado.FIN and lleva != null and not lleva.tipo.placa and traspaleta.juntos.is_empty()
 	_rotular_puertas()
+	if con_toro and _c_bateria == null and _c_tiempo:
+		_c_bateria = _contador("bateria_verde", 134, 0.0, Vector2(4, 94))
+	if _c_bateria:
+		_c_bateria.poner("%d %%" % ceili(Bateria.queda() * 100))
+		_c_bateria.color(Ui.ROJO if Bateria.avisa() else Color.WHITE)
 
 
 ## Alex, o parte de su máquina, está en ese camión o en su rampa.
@@ -405,6 +413,21 @@ func _montar_girar() -> void:
 	_btn_girar.visible = false
 
 
+func factor_maquina() -> float:
+	return Ajustes.BATERIA_LENTO if con_toro and Bateria.queda() <= 0.0 else 1.0
+
+
+## El toro, vacío y con poca batería, delante del cargador.
+func _para_bateria() -> bool:
+	return con_toro and Bateria.avisa() and traspaleta.palet == null and not en_sala and BATERIAS_ZONA.has_point(traspaleta.position)
+
+
+func _cambiar_bateria() -> void:
+	_soltar_dedos()
+	await Bateria.abrir(self)
+	_actualizar_marcadores()
+
+
 func _input(evento: InputEvent) -> void:
 	super(evento)
 	if evento.is_action_pressed("girar"):
@@ -522,6 +545,8 @@ func _pintar_suelo() -> void:
 	_marcar_puesto(FILM)
 	_texto_suelo("FILM", FILM + Vector2(0, 42))
 	_texto_suelo("FLEJES", FLEJES + Vector2(0, 56))
+	if con_toro:
+		_texto_suelo("BATERÍAS", BATERIAS + Vector2(0, 30))
 	_texto_suelo("PLACAS", ESTANTE + Vector2(0, 66))
 
 
@@ -546,6 +571,8 @@ func _persianas() -> Array[int]:
 
 
 func _poner_puestos() -> void:
+	if con_toro:
+		_poner_objeto.call_deferred("bateria_cargador", BATERIAS, Vector2(54, 24), 0.8)
 	_poner_puesto.call_deferred()
 	_poner_film()
 	if not descarga:
@@ -845,6 +872,9 @@ func _pulsar_accion() -> void:
 	if _fallando and -_falla > Ajustes.AVERIA_AVISO and traspaleta.palet == null and palet_en(traspaleta.punto_horquilla()):
 		_averiar()
 		return
+	if _para_bateria():
+		_cambiar_bateria()
+		return
 	_arreglando = _para_arreglar()
 	_pulsado = 0.0
 	if _arreglando == Vector2.INF:
@@ -868,6 +898,8 @@ func _trabajar(delta: float) -> void:
 	if en_sala:
 		return
 	_ver_perdido -= delta
+	if con_toro and traspaleta.vel.length() > 5.0:
+		Bateria.gastar(delta)
 	if _cartel_film == null:
 		_explica.tic(delta, _interfaz)
 	if _explica.cartel == null:
@@ -1365,6 +1397,10 @@ func _que_toca() -> Array:
 		return [camiones.aviso, Vector2.ZERO]
 	if _ver_perdido > 0.0:
 		return ["¡%s! NO SALE OTRA VEZ NI SE COBRA" % ("NEVERA PERDIDA" if cinta else "PALET PERDIDO"), Vector2.ZERO]
+	if _para_bateria():
+		return [_con_horquilla("PARA CAMBIAR LA BATERÍA"), Vector2.ZERO]
+	if con_toro and traspaleta.palet == null and Bateria.avisa() and (Bateria.queda() <= 0.0 or fmod(tiempo, 12.0) < 4.0):
+		return ["TORO SIN BATERÍA: LLÉVALO A CAMBIARLA" if Bateria.queda() <= 0.0 else "QUEDA POCA BATERÍA: LLEVA EL TORO A CAMBIARLA", BATERIAS - Vector2(0, 110)]
 	var llevado := traspaleta.palet
 	var delante: Palet = null if llevado else palet_en(traspaleta.punto_horquilla())
 	if traspaleta is ToroBarato and traspaleta.sin_sitio > 0.5:

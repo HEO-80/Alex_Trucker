@@ -37,6 +37,11 @@ const LISTA: Array[Dictionary] = [
 	{"id": "averia", "nombre": "LA AVERÍA", "estado": HECHO, "escena": "viaje", "fase": "viaje",
 		"elige": ["¿QUÉ FALLA?", [["HIDRÁULICO DEL TORO", "hidraulico"], ["MOTOR DEL CAMIÓN", "motor"], ["FRÍO DEL CAMIÓN", "frio"]]],
 		"elige2": ["¿CÓMO DE DIFÍCIL?", [["FÁCIL", 0], ["MEDIA", 1], ["DIFÍCIL", 2]]]},
+	{"id": "bateria", "nombre": "CAMBIO DE BATERÍA", "estado": HECHO, "escena": "bateria", "fase": "carga",
+		"elige": ["¿CÓMO?", [["SOLO EL CAMBIO", "reto"], ["QUEDA POCA", "poca"], ["SIN BATERÍA", "cero"]]]},
+	{"id": "estanterias", "nombre": "EL ALMACÉN: ESTANTERÍAS", "estado": HECHO, "escena": "estanterias", "fase": "carga",
+		"elige": ["¿QUÉ TRABAJO?", [["PREPARAR", "preparar"], ["GUARDAR", "guardar"]]],
+		"elige2": ["¿QUÉ NIVEL?", [["NIVEL 1", 1], ["NIVEL 2", 2]]]},
 	{"id": "pista", "nombre": "PISTA: TOCAR EL CAMIÓN", "estado": HECHO, "escena": "pista", "fase": "viaje"},
 	{"id": "despedida", "nombre": "DESPEDIDA Y CONTINUARÁ", "estado": HECHO, "escena": "oficina", "fase": "carga"},
 ]
@@ -100,6 +105,8 @@ static func lanzar(prueba: Dictionary, p_elegido := "", p_elegido2 := 0) -> void
 		actual.merge({"escena": "pantalla_1", "fase": "carga"}, true)
 	elif averia() == "frio":
 		actual.especial = "helada"
+	elif actual.id == "bateria" and elegido != "reto":
+		actual.escena = "pantalla_1"
 	_semilla = float(randi() % 1000000)
 	repetir()
 
@@ -112,6 +119,11 @@ static func repetir() -> void:
 	_preparar()
 	Torre.desde_menu = true
 	Torre.maquina = {"torre_traspaleta": "traspaleta", "torre_toro": "toro"}.get(actual.id, "")
+	if actual.id == "estanterias":
+		var e: GDScript = load("res://scripts/estanterias.gd")
+		e.nivel = elegido2
+		e.guardar = elegido == "guardar"
+		e.con_premio = true
 	var arbol := _arbol()
 	if actual.id == "cobro":
 		Ayuda.vistas["descarga%d" % dificultad] = true
@@ -152,8 +164,10 @@ static func _preparar() -> void:
 		compras.erase("toro")
 	elif actual.id == "toro_agil" and "toro_agil" not in compras:
 		compras.append("toro_agil")
-	elif (actual.id in ["toro", "torre_toro"] or averia() == "hidraulico") and "toro" not in compras:
+	elif (actual.id in ["toro", "torre_toro", "bateria"] or averia() == "hidraulico") and "toro" not in compras:
 		compras.append("toro")
+	if actual.id == "bateria":
+		pon.call("bateria", 0.0 if elegido == "cero" else Ajustes.BATERIA_AVISO)
 	pon.call("compras", compras)
 	if actual.id in ["toro", "toro_agil"]:
 		pon.call("equilibrio", Ajustes.EQUILIBRIO_NIVELES[-1])  # lleva hasta tres palets

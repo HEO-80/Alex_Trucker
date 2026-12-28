@@ -74,6 +74,7 @@ func _ready() -> void:
 	carretera = Carretera.new()
 	carretera.nevada = nevada
 	add_child(carretera)
+	_poner_tierra()
 	carretera.montar(mapa)
 	_ida = carretera.trazar(mapa.ruta_completa())
 	var casillas := _ruta_trafico()
@@ -177,6 +178,11 @@ func _poner_coche(c: Coche) -> void:
 	c.numero = coches.size()
 	coches.append(c)
 	_mundo.add_child(c)
+
+
+## Los tramos de tierra, antes de montar la carretera. El primer trayecto no tiene.
+func _poner_tierra() -> void:
+	pass
 
 
 ## Imagen apoyada en el suelo: `pie` es la altura del dibujo que toca el punto.

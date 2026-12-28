@@ -378,6 +378,11 @@ func factor_suelo(p: Vector2) -> float:
 	return 1.0
 
 
+## Lo que corre la máquina de lo suyo: menos, si se ha quedado sin batería.
+func factor_maquina() -> float:
+	return 1.0
+
+
 func bache_en(p: Vector2) -> int:
 	for i in baches.size():
 		if _pisa(p, baches[i]) and not _tapado(baches[i]):

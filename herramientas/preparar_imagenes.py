@@ -789,6 +789,59 @@ def iconos():
             guardar(im.transpose(Image.FLIP_LEFT_RIGHT), "icono_derecha")
 
 
+def bateria():
+    """El cambio de batería: el toro desde atrás y lo de alrededor. El hueco de esta hoja se
+    abre por detrás y no vale; si llega el que se abre por la derecha, se prepara solo."""
+    print("Cambio de batería (57)")
+    h = quitar_magenta(abrir("57_bateria_toro_2.jpeg"))
+    pieza(h, (600, 100, 1120, 1020), 270, "bateria_toro")
+    pieza(h, (90, 1100, 420, 1380), 156, "bateria_verde")
+    pieza(h, (450, 1100, 780, 1380), 156, "bateria_roja")
+    pieza(h, (1370, 1090, 1570, 1410), 66, "bateria_cargador")
+    pieza(h, (1600, 1180, 1830, 1300), 130, "enchufes_unidos")
+    pieza(h, (1850, 1150, 2135, 1330), 160, "enchufes_chispas")
+    # Cada enchufe por separado, sin las chispas
+    for x0, x1, nombre in ((1850, 1988, "enchufe_izquierdo"), (1994, 2135, "enchufe_derecho")):
+        a = limpiar(h[1180:1300, x0:x1], solo_mayor=True)
+        guardar(reducir(a, 72 * DOBLE / a.shape[1]), nombre)
+    pieza(h, (2150, 1150, 2370, 1330), 84, "bateria_llave")
+    # El otro toro, el que la saca y la mete: el de Alex de lado, grande y mirando a la izquierda
+    rejilla("09_alex_toro.png", 3, 0.58, ["bateria_otro_toro", None, None])
+    otro = Image.open(SPRITES / "bateria_otro_toro.png")
+    guardar(otro.transpose(Image.FLIP_LEFT_RIGHT).crop(otro.transpose(Image.FLIP_LEFT_RIGHT).getbbox()), "bateria_otro_toro")
+    # El toro de lado sin nadie: el que está aparcado
+    lado = quitar_magenta(abrir("57_bateria_toro_1.jpeg"))
+    pieza(lado, (110, 150, 1320, 980), 190, "toro_aparcado")
+    if (ORIGEN / "57_bateria_toro.png").exists():
+        # La mitad derecha de la fila de arriba: abierto por el lateral, al mismo tamaño
+        n = quitar_magenta(abrir("57_bateria_toro.png"))
+        alto, ancho = n.shape[:2]
+        cerrado, abierto = (limpiar(n[:int(alto * 0.68), a:b], solo_mayor=True) for a, b in ((0, ancho // 2), (ancho // 2, ancho)))
+        guardar(reducir(abierto, 270 * DOBLE / cerrado.shape[1]), "bateria_toro_abierto")
+
+
+def estanteria():
+    """Una estantería de un hueco de ancho, de la hoja de pisos sueltos: los dos extremos
+    juntos, y las patas más largas para que debajo quepa un palet cargado."""
+    print("Estantería (33 .2)")
+    h = quitar_magenta(abrir("33 .2_estanterias.png,.jpeg"))
+    m = limpiar(h[440:750, 80:690])
+    ancho = m.shape[1]
+    lado = 150
+    a = np.concatenate([m[:, :lado], m[:, ancho - lado:]], axis=1)
+    corta, trozo, veces = 160, 18, 7  # por debajo de la viga: se repite un trozo de pata
+    tira = a[corta:corta + trozo]
+    a = np.concatenate([a[:corta]] + [tira] * veces + [a[corta:]], axis=0)
+    guardar(reducir(a, 1.0), "estanteria_hueco")
+
+
+def campo_y_mejoras():
+    print("Árboles y matorrales (53), motor y turbo (56)")
+    rejilla("53_campo_obstaculos.jpeg", 4, 0.3, ["arbol_encina", "arbol_pino", "arbol_olivo", "arbol_cipres",
+            "mata_grande", "mata_flores", "mata_seto", "mata_seca"], quitar_magenta)
+    rejilla("56_motor_turbo.jpeg", 2, 0.12, ["mejora_motor", "mejora_turbo"], quitar_magenta)
+
+
 if __name__ == "__main__":
     SPRITES.mkdir(parents=True, exist_ok=True)
     FONDOS.mkdir(parents=True, exist_ok=True)
@@ -808,6 +861,9 @@ if __name__ == "__main__":
     vehiculos()
     toro_diagonal()
     palanca()
+    bateria()
+    estanteria()
+    campo_y_mejoras()
     interfaz()
     alex()
     fichas()

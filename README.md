@@ -98,6 +98,7 @@ godot --headless --path . res://pruebas/pruebas.tscn
 | Habilidad: llevar 2 y 3 palets con el toro | Hecho |
 | Film y retractiladora | Hecho |
 | Reto de La Torre | Hecho |
+| Cambio de batería y almacén de las estanterías (en RETOS) | Hecho |
 | La avería, El paquete urgente en moto y Marcha atrás | Hecho |
 | Camiones de la competencia | Hecho |
 | Neveras, carretera helada y curling | Hecho |

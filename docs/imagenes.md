@@ -32,9 +32,9 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `25_cajas_herramientas.png` | Sí | Cajas reforzada, plástico y metálica; herramientas, parche y rollo |
 | `26_ayudante.png.jpeg` | Todavía no | Parte 2, pequeño |
 | `27_camion_nuevo.png.jpeg` | Sí | Camión de Alex: oficina, muelle, carretera y llegada |
-| `28_almacen_pequeno.png,.jpeg` | Sí | La sala de Alex |
+| `28_almacen_pequeno.png,.jpeg` | Sí | La sala de Alex, el almacén de las estanterías (niveles 1 y 2) y la pared del cambio de batería |
 | `28_almacen_mediano.png,.jpg` | Sí | El "Continuará" del final. En la parte 2, la sala mediana |
-| `28_almacen_grande.png,.jpeg` | Todavía no | Parte 2, grande |
+| `28_almacen_grande.png,.jpeg` | Todavía no | Parte 2, grande. Vale para el nivel 4 de las estanterías |
 | `28.1_almacen_propio.png.jpeg` | No | Tres puertas, vista de frente: descartada |
 | `28_fondo_almacen_propio.png.jpeg` | No | Descartada |
 | `28_fondo_almacen_propio.pn.jpeg` | No | Vista cenital: descartada |
@@ -42,7 +42,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `30_avion_carga.png,.jpeg` | Todavía no | Parte 2, grande: avión |
 | `31_maquinas.png,.jpeg` | Todavía no | Parte 2: elevadora, retráctil, trilateral y lateral |
 | `32_baterias_retractiladora.png.jpeg` | En parte | Rollo de film, retractiladora y cargas envueltas. Las baterías, en la parte 2 |
-| `33 .2_estanterias.png,.jpeg` | En parte | El edificio pequeño de la tienda. Las estanterías, en la parte 2 |
+| `33 .2_estanterias.png,.jpeg` | En parte | El edificio pequeño de la tienda y el hueco de las estanterías del almacén |
 | `33_.2 estanterias_almacenes.png.jpeg` | No | Otra versión de la 33 |
 | `33_estanterias_almacenes.png.jpeg` | No | Otra versión de la 33, en isométrico |
 | `33_.3estanterias.png.jpeg` | No | Copia exacta de `33 .2_estanterias.png,.jpeg` |
@@ -67,6 +67,11 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `54_palanca.jpeg` | Sí | La palanca redonda del móvil |
 | `55_toro_diagonal.jpeg` | Sí | Los dos toros, en diagonal |
 | `55_camion_rojo_sin_usar.jpeg` | No | Salió un camión en vez del toro |
+| `53_campo_obstaculos.jpeg` | Sí | Árboles y matorrales de la carretera |
+| `56_motor_turbo.jpeg` | Sí | Fichas de motor y turbo |
+| `57_bateria_toro_1.jpeg` | En parte | El toro aparcado, de lado y sin nadie. El del hueco abierto, no |
+| `57_bateria_toro_2.jpeg` | En parte | Cambio de batería: toro desde atrás, baterías, cargador, enchufes y llave. El hueco se abre por detrás y no vale. Sobran la mesa de rodillos y los guantes |
+| `57_camino_tierra.jpeg` | Sí | Los atajos |
 
 ## Faltan
 
@@ -77,10 +82,8 @@ El texto para Leonardo está en `docs/prompts_leonardo.md`.
 | `44_tuberias.png` como se pidió: pieza tapada, bloqueada, tubo rápido con rayo, lento con copo, tubo roto, placa vacía y placa con llave | La avería | No: se usan la placa de metal, la barrera de la 47, los tubos amarillo y azul y el charco de la 45 |
 | Caras de reacción de la novia y del policía | Que se note con la cara si la excusa ha colado. Sin nombre ni texto todavía | No: ahora se nota por la frase |
 | `51_piezas_camion_2.png`: barra estabilizadora y equipo de frío | Fichas de estabilidad y refrigeración | No: se ven la rueda de la moto y una nevera |
-| `56_motor_turbo.png`: motor y turbo de camión | Fichas de motor y turbo | No: se ven la flecha de acelerar y un brazo |
+| `57_bateria_toro.png`: el toro desde atrás, cerrado y con el lateral derecho abierto y vacío | Que se vea el hueco al cambiar la batería | No: el toro se ve siempre cerrado. Al ponerla y pasar `bateria()`, el juego la usa sola |
 | `52_trafico_diagonal.png`: los coches y la policía en diagonal | Que el tráfico y la patrulla giren tan bien como el camión | No: solo hay de lado, de frente y de espaldas, inclinados hasta 22 grados |
-| `53_campo_obstaculos.png`: cuatro árboles y cuatro matorrales | Que los animales salgan de detrás de algo | Sí: sin ella no se puede hacer |
-| `57_camino_tierra.png`: recta de tierra y paso de asfalto a tierra | Los caminos de tierra que atajan | Sí: sin ella no se puede hacer |
 
 ## Preparadas que no usa nadie
 

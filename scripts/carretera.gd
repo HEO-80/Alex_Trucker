@@ -46,6 +46,8 @@ var recorrido: Recorrido
 
 var nevada := false  ## Con las piezas de nieve
 
+var tierra := {}  ## Casillas con camino de tierra: casilla -> [pieza, giro]. La letra del mapa no cambia
+
 var _mascaras := {}
 var _rotondas: Array[Vector2i] = []
 
@@ -62,7 +64,8 @@ func montar(p_recorrido: Recorrido) -> void:
 			if l == "O":
 				_rotondas.append(c)
 			elif LETRAS.has(l):
-				_poner(LETRAS[l][0], c, LETRAS[l][1])
+				var p := _pieza(c)
+				_poner(p[0], c, p[1])
 			elif l != "o":
 				_poner("hierba", c, posmod(x * 7 + y * 3, 4))
 	for c in _rotondas:
@@ -90,6 +93,27 @@ func _poner(pieza: String, c: Vector2i, giro: int) -> void:
 		if im.is_compressed():
 			im.decompress()
 		_mascaras[pieza] = im
+
+
+func _pieza(c: Vector2i) -> Array:
+	return tierra.get(c, LETRAS[recorrido.letra(c)])
+
+
+## Pone de tierra un tramo recto, con el paso desde el asfalto en cada punta.
+func poner_tierra(casillas: Array) -> void:
+	var va: Vector2i = casillas[1] - casillas[0]
+	var giro := posmod(roundi(Vector2(va).angle() / (PI / 2)), 4)
+	for c: Vector2i in casillas:
+		tierra[c] = ["tierra", giro]
+	tierra[casillas[0]] = ["tierra_paso", giro]
+	tierra[casillas[-1]] = ["tierra_paso", (giro + 2) % 4]
+
+
+func en_tierra(p: Vector2) -> bool:
+	var c := casilla_en(p)
+	if not tierra.has(c):
+		return false
+	return tierra[c][0] == "tierra" or (p - centro(c)).rotated(-tierra[c][1] * PI / 2).x > 0
 
 
 static func centro(c: Vector2i) -> Vector2:
@@ -155,8 +179,8 @@ func suelo_en(p: Vector2) -> Suelo:
 			if absi(r.x - c.x) <= 1 and absi(r.y - c.y) <= 1:
 				origen = centro(r)
 	elif LETRAS.has(l):
-		pieza = LETRAS[l][0]
-		giro = LETRAS[l][1]
+		pieza = _pieza(c)[0]
+		giro = _pieza(c)[1]
 		lado = CASILLA
 	else:
 		return Suelo.FUERA

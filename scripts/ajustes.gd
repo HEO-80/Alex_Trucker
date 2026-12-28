@@ -107,6 +107,47 @@ const PEDIDO_TIENDA := 3  ## En el que se abre la tienda
 const SE_MONTA: Array[String] = ["toro", "toro_agil", "direccion", "frenos", "suspension", "estabilidad", "refrigeracion", "motor", "turbo"]  ## Lo que espera a volver al almacén
 const PEDIDO_FLEJES := 2  ## En el que se aprende a precintar
 
+# --- El almacén de las estanterías ---
+## Por nivel. Los de 12 y 24 estanterías son de la parte 2: ver docs/progresion.md
+const ESTANTERIAS := {
+	1: {"letras": 4, "alturas": 1, "palets": 3, "maquinas": ["traspaleta"], "segundos": 110.0},
+	2: {"letras": 4, "alturas": 2, "palets": 5, "maquinas": ["traspaleta", "toro"], "segundos": 210.0},
+}
+const LLEGA := {"traspaleta": 0, "toro": 2}  ## Hasta qué altura sube cada máquina
+const ESTANTERIA_EUROS := 25.0  ## Por palet
+const ESTANTERIA_ERROR := 15.0  ## Lo que descuenta cada equivocado
+const ESTANTERIA_RACHA := 0.1  ## Lo que paga de más por cada pedido seguido sin fallos
+const ESTANTERIA_RACHA_MAX := 5
+# De frente. Lo que se entra va de 0, fuera, a 1, dentro del todo
+const ESTANTE_LADO := 130.0  ## Px por segundo al centrar
+const ESTANTE_SUBE := 0.55  ## Alturas por segundo
+const ESTANTE_CORRE := 0.9  ## Lo más rápido que entra
+const ESTANTE_ARRANCA := 0.45
+const ESTANTE_FRENA := 1.2
+const ESTANTE_SALE := 1.3
+const ESTANTE_SUAVE := 0.5  ## Más deprisa que esto, al llegar da un golpe y se rompe una caja
+const ESTANTE_TOCA := 0.35  ## Donde la horquilla llega a la estantería
+const ESTANTE_CENTRO := 24.0  ## Px que se puede apartar del centro
+const ESTANTE_ALTURA := 0.08  ## Y de la altura justa
+
+# --- La batería del toro ---
+const BATERIA_DURA := 450.0  ## Segundos moviéndose: unos dos pedidos
+const BATERIA_AVISO := 0.2  ## Desde aquí avisa y se puede cambiar
+const BATERIA_LENTO := 0.3  ## A cero, lo que queda de velocidad
+const BATERIA_PREMIO := 1.5  ## Con tres estrellas, dura esto
+const BATERIA_CHISPAZO := 5.0  ## Segundos que se pierden
+const BATERIA_CORRE := 0.42  ## Lo más rápido que va el otro toro, en recorridos por segundo
+const BATERIA_ARRANCA := 0.3  ## Pesa: tarda en coger velocidad
+const BATERIA_FRENA := 0.36  ## Y en parar
+const BATERIA_MARCA := 0.07  ## Lo que se puede apartar de la marca
+const BATERIA_CARGA := 30.0  ## Si la última se quedó sin enchufar, lo que tarda en haber una llena
+const BATERIA_SE_VA := 0.9  ## Al retirarse, ya sin batería
+const BATERIA_TOPE := 0.1  ## Pasada la marca, aquí da el golpe y se para
+const BATERIA_SEGUNDOS := {3: 40.0, 2: 60.0}  ## Para cada estrella, como mucho
+const BATERIA_FALLOS := {3: 0, 2: 1}
+const BATERIA_EUROS := {1: 10.0, 2: 20.0, 3: 30.0}  ## Al cobrar, por estrellas
+const BATERIA_MERITOS := 1
+
 # --- Herramientas ---
 const SEGUNDOS_CEMENTO := 3.0  ## Arreglar un bache o un hueco, con el botón pulsado
 
@@ -260,6 +301,8 @@ const PAGA_VUELTA: Array[float] = [0.0, 0.3, 0.45, 0.6]  ## Lo que paga de más 
 ## Lo difícil de cada uno en la primera vuelta, la segunda, la tercera y las demás
 const PATIOS: Array[int] = [2, 5, 8, 11]  ## De APARCAR
 const NIVEL_AVERIA: Array[int] = [0, 1, 2, 2]  ## De AVERIAS
+const CAMION_TIERRA := 0.78  ## Lo que corre por el camino de tierra de los atajos
+const HUECO_ARBOLES := 330.0  ## Px entre árboles y matorrales, a los lados de la carretera
 const PEDIDO_ATAJOS := 2  ## Desde este hay atajos
 const ATAJOS_LARGO := 26  ## Casillas de camino desde las que hay dos
 const HOYOS_ATAJO: Array[float] = [0.2, 0.42, 0.6, 0.8]  ## Dónde, de 0 a 1: ahorra camino, pero está lleno

@@ -21,6 +21,10 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | El paquete urgente, en moto | Hecho |
 | Marcha atrás, aparcar en el muelle | Hecho |
 | Mejoras del camión en la tienda | Hecho |
+| Cambio de batería del toro | Hecho. Falta que Héctor lo pruebe |
+| El almacén de las estanterías, niveles 1 y 2 | Hecho, solo en PRUEBAS y RETOS. Falta que Héctor lo pruebe |
+| El almacén de las estanterías, niveles 3 y 4 | Pendiente, parte 2 |
+| Árboles, matorrales y caminos de tierra | Hecho. Falta que Héctor lo pruebe |
 | Versión web | Hecho. Falta probarla en un móvil de verdad |
 | Versión Android | A medias: APK de pruebas sin instalar. Falta la clave de firma |
 | Méritos y barra de meta | Hecho |
@@ -173,13 +177,13 @@ Los palets grises pesan 1,4 veces más. Los valores son `PESO_...` en `ajustes.g
 - **Si le falta mucho por girar, afloja solo** hasta 160 de los 280 px/s, para que la curva no sea enorme.
 - **En Opciones** se puede poner "Volante": izquierda y derecha del camión, con pedales de acelerar y frenar.
 - **Es viejo:** tarda en girar y en coger velocidad, da un tirón al arrancar y frena largo. Si no se pulsa nada, se va muy poco a poco a la derecha. Las piezas de la tienda lo quitan.
-- **Campo a través:** se sale y se entra por donde se quiera. Por la hierba va al 60 % y la carga se mueve más. Solo paran los edificios, las vallas, el piquete y los camiones aparcados. No hay dibujos de árboles, casas ni rocas para el campo.
-- **Pendiente, falta la imagen:** árboles y matorrales junto a la carretera, de donde salen los animales (`53_campo_obstaculos.png`), y caminos de tierra que atajan y en los que se va más despacio (`57_camino_tierra.png`).
+- **Campo a través:** se sale y se entra por donde se quiera. Por la hierba va al 60 % y la carga se mueve más. Paran los edificios, las vallas, el piquete, los camiones aparcados y los troncos de los árboles. Los matorrales, no.
+- **Árboles y matorrales** a los lados. Personas y animales salen siempre de detrás de un matorral. En la carretera nevada no hay.
 - Frenazos, baches, golpes y curvas rápidas rompen cajas, sobre todo en los palets sueltos.
 - Se cruzan personas y animales: en el pueblo, niños, abuelas, perros gatos y gallinas; en el campo, vacas, ovejas, jabalíes y alces. En la carretera helada, solo alces.
 - **A personas y animales nunca se les atropella:** se apartan, y el frenazo mueve la carga.
 - Piquetes que cortan la carretera y obligan a buscar otro camino, solo en su pedido de cada vuelta: uno, dos o tres.
-- **Atajos:** desde el pedido 2, la carretera a veces da un rodeo y otra, de frente, lo ataja. Es más corta, pero está llena de hoyos. Un cartel avisa antes. En los largos hay dos; con nieve o piquete, ninguno.
+- **Atajos:** desde el pedido 2, la carretera a veces da un rodeo y otra, de frente, lo ataja. Es un camino de tierra: más corto, pero se va al 78 % y está lleno de hoyos. Un cartel avisa antes. En los largos hay dos; con nieve o piquete, ninguno.
 - **Chocar con la policía:** la patrulla sale detrás. Si se para, multa de 100 €; huyendo, el doble si alcanza.
 - Un golpe suma 25 € a la deuda y puede romper cajas. De frente y casi a tope, fuera de tu carril, es accidente grave.
 - Al llegar se abren las puertas y se ve cada palet.
@@ -286,9 +290,54 @@ Una vez por vuelta, al llegar al destino, hay que meter el camión de culo en el
 - Desde la quinta maniobra los obreros se ríen.
 - Si se sale a medias, se vuelve a la entrada, pero siguen los golpes y las maniobras.
 
+## El cambio de batería
+
+La batería del toro dura unos dos pedidos moviéndose y avisa al 20 %. Se cambia en la zona de baterías del muelle, y el tiempo del pedido se para. A cero, el toro va al 30 %, pero nunca se bloquea nada. La primera vez toca en el pedido siguiente a comprar el toro, con carteles.
+
+Se cambia por el lateral con **otro toro**, que lleva Alex:
+
+1. Quitar la llave, abrir la puerta lateral y desenchufar.
+2. Entrar con el otro toro hasta la marca, sacar la gastada y dejarla en su cargador. Pesa: tarda en arrancar y en frenar.
+3. **Enchufar la gastada al cargador.**
+4. Elegir la de luz verde, meterla y parar en la marca.
+5. Enchufar, cerrar y dar el contacto.
+
+| Fallo | Qué pasa |
+|---|---|
+| Desenchufar con la llave puesta | Chispazo y 5 segundos perdidos |
+| Pasarse de la marca | Golpe, y hay que recolocar el toro |
+| Meter una de luz roja | Arranca y se apaga. Se repite |
+| Cerrar sin enchufar | No arranca |
+| No enchufar la gastada al cargador | La próxima vez no hay ninguna cargada: a los 30 s de llegar hay una |
+
+Qué se ha hecho mal se explica después, no antes. Tres estrellas: sin fallos y en menos de 40 segundos; la batería dura entonces un 50 % más. Se cobran 10, 20 o 30 € y 1 mérito. No cuenta en la vuelta de 12.
+
+## El almacén de las estanterías
+
+De momento, solo en PRUEBAS y en RETOS. Falta unirlo al paso lateral del muelle y a la vuelta de pedidos, cuando Héctor lo haya jugado.
+
+- Cada estantería tiene su letra en el suelo y cada sitio es letra y altura: "C-1". La 0 es el suelo.
+- **Preparar:** llevar a la SALIDA los palets de la hoja. **Guardar:** poner cada palet de la ENTRADA en su ubicación.
+- Desde arriba se mueve la máquina. Delante de una estantería, el botón la enseña de frente: se centra la horquilla, se sube y se entra despacio.
+- Torcido, a mala altura o deprisa, golpe. Deprisa se rompe además una caja.
+- Coger un palet equivocado no avisa: se ve al entregarlo. Descuenta 15 € y hay que devolverlo.
+- Paga 25 € por palet y un 10 % más por cada pedido seguido sin fallos, hasta un 50 %. En RETOS no se cobra.
+- Tres estrellas: sin errores ni golpes, en 110 s en el nivel 1 y 210 en el 2.
+
+| Nivel | Sala | Estanterías | Alturas | Palets | Máquina | Estado |
+|---|---|---|---|---|---|---|
+| 1 | Pequeña | 4 | 0 | 3 | Traspaleta | Hecho |
+| 2 | Pequeña | 4 | 0 y 1 | 5 | Traspaleta y toro, aparcados en la esquina | Hecho |
+| 3 | Mediana | 12 | 0 a 2 | Por decidir | Retráctil | Parte 2 |
+| 4 | Grande, pasillos estrechos | 24 | 0 a 3 | Por decidir | Trilateral | Parte 2 |
+
+Hasta dónde llega cada máquina: traspaleta, 0; elevadora, 0 y 1; toro, 0 a 2, con pasillo ancho; retráctil, 0 a 3, gira en menos sitio; trilateral, 0 a 3, coge a los dos lados sin girar. Más arriba avisa: "Con esta no llegas".
+
+Más adelante: huecos ocupados, etiquetas parecidas (C-1 y G-1), dos pedidos a la vez y pedidos con prisa.
+
 ## Los retos
 
-Botón RETOS del menú. Cada uno sale cuando ya se ha jugado una vez. Cuentan para el récord, pero no dan dinero ni méritos.
+Botón RETOS del menú. Cada uno sale cuando ya se ha jugado una vez; el almacén de las estanterías, siempre. Cuentan para el récord, pero no dan dinero ni méritos.
 
 ## Cómo se juega
 

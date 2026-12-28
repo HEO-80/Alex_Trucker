@@ -52,6 +52,7 @@ func mover(entrada: Vector2, inclinar: float, delta: float) -> void:
 	_revisar_ignorados()
 	_girar(entrada, delta)
 	var vmax := tipo.velocidad * (palet.tipo.velocidad if palet else 1.0)
+	vmax *= nivel.factor_maquina()
 	vmax *= pow(Ajustes.JUNTOS_VELOCIDAD, juntos.size())
 	if palet and palet.tipo.caja and tipo.nota_el_peso:
 		vmax *= palet.tipo.caja.velocidad_traspaleta

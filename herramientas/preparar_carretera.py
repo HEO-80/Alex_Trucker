@@ -224,6 +224,25 @@ def nevada():
         print(f"  nevada {nombre}")
 
 
+def tierra():
+    """El camino de tierra de los atajos (57): la recta y el paso de asfalto a tierra, con el
+    asfalto a la izquierda. Los bordes se funden con el de la recta de 2 carriles."""
+    a = np.asarray(Image.open(ORIGEN / "57_camino_tierra.jpeg").convert("RGB")).astype(float)
+    pieza = ~((a[..., 0] > 170) & (a[..., 2] > 170) & (a[..., 1] < 120))
+    xs, ys = tramos(pieza[600:700].mean(0) > 0.5), tramos(pieza[:, 400:500].mean(1) > 0.5)
+    assert len(xs) == 2 and len(ys) == 1, "No se reconocen las 2 piezas de tierra"
+    cortes = []
+    for x0, x1 in xs:
+        im = Image.fromarray(a[ys[0][0] + 6:ys[0][1] - 6, x0 + 6:x1 - 6].astype(np.uint8))
+        cortes.append(igualar_hierba(np.asarray(im.resize((CASILLA, CASILLA), Image.LANCZOS)).astype(float)))
+    recta = np.asarray(Image.open(SALIDA / "recta_2.png").convert("RGB")).astype(float)[SANGRE:-SANGRE, SANGRE:-SANGRE]
+    asfalto = limpiar_verde(recta[:, 2:6].mean(1))
+    camino = limpiar_verde(np.median(cortes[0], axis=1))
+    camino[CASILLA // 2:] = camino[:CASILLA // 2][::-1]
+    guardar(fundir_todo(cortes[0], {0: camino, 1: camino}), "tierra")
+    guardar(fundir_todo(cortes[1], {0: asfalto, 1: camino}), "tierra_paso")
+
+
 def main():
     SALIDA.mkdir(parents=True, exist_ok=True)
     a = np.asarray(Image.open(ORIGEN / "19_carretera_piezas.png").convert("RGB")).astype(float)
@@ -289,6 +308,7 @@ def main():
     lienzo[o:o + lado, o:o + lado] = lienzo[o:o + lado, o:o + lado] * (1 - w) + r * w
     guardar(lienzo, "rotonda")
     nevada()
+    tierra()
 
 
 if __name__ == "__main__":

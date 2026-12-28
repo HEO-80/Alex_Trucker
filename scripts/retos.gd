@@ -1,12 +1,13 @@
 extends PantallaMenu
-## Los retos sueltos que ya se han jugado en la partida, con su récord. No dan ni quitan nada.
+## Los retos sueltos que ya se han jugado en la partida, con su récord, y el almacén de las
+## estanterías, que de momento solo sale aquí. No dan ni quitan nada.
 
 var _lista := GridContainer.new()
 
 
 ## Si ya hay alguno para enseñar el botón en el menú.
 static func hay() -> bool:
-	return Guardado.actual >= 0 and ["torre_jugada", "averia_jugada", "moto_jugada", "aparcar_jugada"].any(func(c: String) -> bool: return Guardado.leer(c))
+	return Guardado.actual >= 0  # el almacén de las estanterías sale siempre
 
 
 func _ready() -> void:
@@ -42,6 +43,14 @@ func _poner() -> void:
 			return "   ".join(par.map(func(n: int) -> String:
 				var m: Array = r.get(str(n), [])
 				return "%s: %s" % [Ajustes.APARCAR[n].nombre.capitalize(), "%d est. %d man." % [m[0], m[1]] if m else "-"])))), "patio_blanco", _aparcar)
+	if Guardado.leer("bateria_jugada"):
+		var s: float = Guardado.leer("record_bateria")
+		_reto("CAMBIO DE BATERÍA", "Récord: %s" % ("%.1f s" % s if s > 0 else "-"), "bateria_verde", _bateria)
+	var e: Dictionary = Guardado.leer("record_estanterias")
+	_reto("EL ALMACÉN", "\n".join([1, 2].map(func(n: int) -> String:
+		return "   ".join([["p", "Preparar"], ["g", "Guardar"]].map(func(t: Array) -> String:
+			var m: Array = e.get("%d%s" % [n, t[0]], [])
+			return "%s %d: %s" % [t[1], n, "%d est. %d s" % [m[0], m[1]] if m else "-"])))), "icono_palet", _estanterias)
 	if _lista.get_child_count():
 		_lista.get_child(0).grab_focus()
 
@@ -90,11 +99,32 @@ func _averia() -> void:
 func _jugar_averia(nivel: int) -> void:
 	cuadro.queue_free()
 	await get_tree().process_frame  # al cerrarse, el cuadro devuelve el foco a la lista
-	interfaz.visible = false
 	var a := Averia.new()
 	a.reto = true
 	a.nivel = nivel
 	a.tipo = Averia.TIPOS.keys().pick_random()
+	_encima(a)
+
+
+func _estanterias() -> void:
+	_elegir_nivel("EL ALMACÉN", ["PREPARAR 1", "GUARDAR 1", "PREPARAR 2", "GUARDAR 2"], func(i: int) -> void:
+		var e: GDScript = load("res://scripts/estanterias.gd")
+		@warning_ignore("integer_division")
+		e.nivel = 1 + i / 2
+		e.guardar = i % 2 == 1
+		e.con_premio = false
+		get_tree().change_scene_to_file("res://escenas/estanterias.tscn"))
+
+
+func _bateria() -> void:
+	var b := Bateria.new()
+	b.reto = true
+	_encima(b)
+
+
+## Se juega encima del menú, que se queda parado.
+func _encima(a: CanvasLayer) -> void:
+	interfaz.visible = false
 	a.process_mode = Node.PROCESS_MODE_ALWAYS
 	process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(a)
