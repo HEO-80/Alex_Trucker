@@ -53,12 +53,14 @@ var avisa := true  ## Dice si lo que se va a apilar se caerá
 
 var placas: Array[Palet] = []
 
-var muelle: Array[int] = []  ## En un muelle lleno, lo que toca en cada puerta. Ver Pedido.muelle()
+var muelle: Array[int] = []  ## Si hay más camiones, lo que toca en cada puerta: sacar (negativo) o meter
+var camiones: Camiones  ## Los que van llegando. Null si hoy solo está el nuestro
 
 var _cajas_camion: Array[Cuadricula] = []  # una por puerta
 var _caja: Cuadricula  # la de nuestro camión
 var _en_puerta: Array[Vector3i] = []  # de cada palet al empezar: puerta (o -1), columna y fila
-var _listos: Array[int] = []  # los camiones del muelle ya terminados
+var _c_cola: Contador
+var _txt_lados: Array[Label] = []  # los palets que esperan sitio para entrar
 var _txt_puertas := {}  # puerta -> su rótulo
 var en_sala := false  ## Alex está en su almacén y no en el muelle
 
@@ -136,7 +138,10 @@ func _ready() -> void:
 	else:
 		for t in Pedido.palets(pedido, semilla, con_toro):
 			tipos.append(Pedido.tipo(t.id))
-		muelle = Pedido.muelle(pedido, tipos.size())
+		if Pedido.con_camiones(pedido):
+			muelle.assign([0, 0, 0])
+			camiones = Camiones.new(self, tipos.size(), semilla)
+			add_child(camiones)
 		if Pedido.de_neveras(pedido):
 			cinta = Cinta.new(self, tipos.size())
 			objetos = objetos.filter(func(o: Array) -> bool: return o[0] != "caja_suelta" and o[0] != "cono")
@@ -149,7 +154,11 @@ func _ready() -> void:
 			sitios.append(_sitio_suelo(i % abajo, abajo))
 	tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), descarga)
 	if not muelle.is_empty():
-		tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), true) + Ajustes.SEGUNDOS_PLACAS + muelle.reduce(func(a: int, m: int) -> int: return a + maxi(0, m), 0) * Ajustes.MUELLE_LLENO_FLEJES
+		var ajenos := camiones.total() - camiones.nuestros
+		if camiones.lleno:
+			tiempo_total = Pedido.segundos_almacen(pedido, camiones.nuestros, true) + Ajustes.SEGUNDOS_PLACAS + camiones.nuestros * Ajustes.MUELLE_LLENO_FLEJES + camiones.segundos()
+		else:
+			tiempo_total = Pedido.segundos_almacen(pedido, camiones.nuestros, false) + ajenos * Ajustes.VACIAR_SEGUNDOS
 	if cinta:
 		tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), true) + Ajustes.SEGUNDOS_PLACAS + tipos.size() * (0.0 if con_toro else 4.0)
 	_montar()
@@ -158,7 +167,7 @@ func _ready() -> void:
 	_montar_girar()
 	_barra = _montar_barra()
 	_barra_film = _montar_barra()
-	for i in _abiertas if not muelle.is_empty() else []:
+	for i in 3 if camiones else 0:
 		var t := Ui.texto("", 26, Ui.AMARILLO, 8)
 		t.size.x = 200
 		t.position = Vector2(PUERTAS[i] - 100, RAMPA.end.y - 40)
@@ -166,6 +175,16 @@ func _ready() -> void:
 		add_child(t)
 		move_child(t, _ras.get_index())
 		_txt_puertas[i] = t
+	if camiones and camiones.lleno:
+		for x: float in [2, 1198]:
+			var l := Ui.texto("", 18, Ui.AMARILLO, 8)
+			l.position = Vector2(x, 418)
+			l.size.x = 80
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.z_index = 12
+			add_child(l)
+			_txt_lados.append(l)
+		_c_cola = _contador("trasera_verde", 112, 1.0, Vector2(-4, 238))
 
 	# Algunos del suelo vienen cruzados. Los que tienen otro encima o van debajo, no
 	var cruzados := Pedido.cruzados(pedido, semilla, palets.size())
@@ -180,7 +199,7 @@ func _ready() -> void:
 			var c := _en_puerta[i]
 			p.puerta = c.x
 			p.casilla = Vector2i(c.y, c.z)
-			if i % 2 and not p.precintado:
+			if camiones.lleno and i % 2 and not p.precintado:
 				p.precintar()  # la mitad de lo que llega viene ya con flejes
 			p.scale = Vector2.ONE * escala_en(p.origen)
 		if descarga:
@@ -204,17 +223,20 @@ func _ready() -> void:
 ## Reparte los palets entre los camiones que hay que vaciar y el suelo. Los que sobran
 ## al acabar se quedan donde se hayan dejado.
 func _llenar_muelle(semilla: int) -> void:
-	var piden := 0
-	var traen := 0
-	for m in muelle:
-		piden += maxi(0, m)
-		traen += maxi(0, -m)
-	var suelo := clampi(piden - traen + (0 if muelle[2] > 0 else 2), 2, Ajustes.SITIOS_ALMACEN)
+	var traen: int = muelle.reduce(func(a: int, m: int) -> int: return a + maxi(0, -m), 0)
+	var suelo := Ajustes.MUELLE_SUELO if camiones.lleno else tipos.size() - traen
 	var d := RandomNumberGenerator.new()
 	d.seed = semilla * 10 + 7
 	while tipos.size() < suelo + traen:
 		tipos.append(Pedido.tipo("estandar"))
 	Pedido._barajar(tipos, d)
+	if camiones.lleno:
+		# Los que no caben ahora entran luego por los lados
+		for t in tipos.slice(suelo + traen):
+			camiones.por_lado.append(t)
+		for i in Ajustes.MUELLE_SOBRAN:
+			camiones.por_lado.append(Pedido.tipo("estandar"))
+		tipos.resize(suelo + traen)
 	for i in suelo:
 		sitios.append(_sitio_suelo(i, suelo))
 		_en_puerta.append(Vector3i(-1, 0, 0))
@@ -232,7 +254,7 @@ func _llenar_muelle(semilla: int) -> void:
 
 ## Lo que le falta a un camión: palets que sacar o que meter.
 func falta_en(puerta: int) -> int:
-	if muelle.is_empty() or muelle[puerta] == 0:
+	if muelle.is_empty() or muelle[puerta] == 0 or camiones.se_va(puerta):
 		return 0
 	var hay := palets.filter(func(p: Palet) -> bool: return p.casilla.x >= 0 and p.puerta == puerta and not traspaleta.lleva(p)).size()
 	return hay if muelle[puerta] < 0 else maxi(0, muelle[puerta] - hay)
@@ -254,8 +276,44 @@ func _actualizar_marcadores() -> void:
 	_rotular_puertas()
 
 
-func falta_vaciar() -> bool:
-	return range(muelle.size()).any(func(i: int) -> bool: return muelle[i] < 0 and falta_en(i) > 0)
+## Alex, o parte de su máquina, está en ese camión o en su rampa.
+func _dentro(i: int) -> bool:
+	return absf(traspaleta.position.x - PUERTAS[i]) < 130 and minf(traspaleta.position.y, traspaleta.punto_horquilla().y) < RAMPA.end.y - 30
+
+
+## El camión se va con lo que lleve dentro.
+func _cerrar_puerta(i: int) -> void:
+	for p: Palet in palets.duplicate():
+		if p.casilla.x >= 0 and p.puerta == i and not traspaleta.lleva(p):
+			palets.erase(p)
+			p.queue_free()
+	_abiertas.erase(i)
+	muelle[i] = 0
+
+
+func _abrir_puerta(i: int) -> void:
+	vestir_puerta(i, "trasera_abierta")
+	if i not in _abiertas:
+		_abiertas.append(i)
+	for k in maxi(0, -muelle[i]):
+		@warning_ignore("integer_division")
+		var c := Vector2i(2 * (k % 2), k / 2)
+		var sitio := _cajas_camion[i].centro(c, Vector2i(2, 1))
+		_poner_palet(Pedido.tipo("estandar"), sitio, k % 2 == 1)
+		palets[-1].puerta = i
+		palets[-1].casilla = c
+		palets[-1].scale = Vector2.ONE * escala_en(sitio)
+	_actualizar_marcadores()
+
+
+## Un hueco del suelo junto al paso de ese lado, o INF si está lleno.
+func sitio_lado(izquierda: bool) -> Vector2:
+	for x: float in [240, 320, 400]:
+		var s := Vector2(x if izquierda else 1280 - x, 606)
+		var zona := Rect2(s - Palet.HUELLA / 2, Palet.HUELLA).grow(6)
+		if cabe(zona, []) and not traspaleta.pisa(zona):
+			return s
+	return Vector2.INF
 
 
 ## Vuelve a haber para cinco palets. Si quedaban más, no se quitan.
@@ -269,12 +327,22 @@ func _rotular_puertas() -> void:
 	for i: int in _txt_puertas:
 		var t: Label = _txt_puertas[i]
 		var n := falta_en(i)
-		if n == 0 and not _listos.has(i):
-			_listos.append(i)
-			if puerta_que_conviene() >= 0 or falta_vaciar():
-				_reponer_flejes()  # empieza el camión siguiente
-		t.text = "LISTO" if n == 0 else ("SACA %d" % n if muelle[i] < 0 else "METE %d" % n)
-		t.add_theme_color_override("font_color", Ui.VERDE if n == 0 else Ui.AMARILLO)
+		var queda := camiones.queda(i)
+		t.text = "" if camiones.se_va(i) else ("LISTO" if n == 0 else ("SACA %d" % n if muelle[i] < 0 else "METE %d" % n))
+		if n and queda < INF:
+			@warning_ignore("integer_division")
+			t.text += "  %d:%02d" % [int(queda) / 60, int(queda) % 60]
+		var corre := n > 0 and (camiones.prisa(i) or queda < Ajustes.AVISO_TIEMPO)
+		if corre:
+			t.text = "¡PRISA!\n" + t.text
+		t.position.y = RAMPA.end.y - (76 if corre else 40)
+		t.add_theme_color_override("font_color", Ui.VERDE if n == 0 else (Ui.ROJO if corre else Ui.AMARILLO))
+	if _c_cola:
+		_c_cola.visible = not camiones.cola.is_empty()
+		_c_cola.poner("x%d" % camiones.cola.size())
+	for t in _txt_lados:
+		t.visible = not camiones.por_lado.is_empty()
+		t.text = "FUERA\n%d PALETS" % camiones.por_lado.size() if camiones.por_lado.size() != 1 else "FUERA\n1 PALET"
 
 
 func _sitio_suelo(i: int, de: int) -> Vector2:
@@ -810,6 +878,8 @@ func _trabajar(delta: float) -> void:
 	_precintar(delta)
 	if cinta and _explica.cartel == null:
 		cinta.tic(delta)
+	if camiones and _explica.cartel == null:
+		camiones.tic(delta)
 	if _arreglando != Vector2.INF:
 		_pulsado += delta
 		if _para_arreglar() != _arreglando:
@@ -957,7 +1027,7 @@ func _destino(punto: Vector2, llevado: Palet) -> Dictionary:
 		if c == NINGUNA:
 			return {}
 		var puerta := _puerta_cerca(punto)
-		if not muelle.is_empty() and (muelle[puerta] < 0 or falta_en(puerta) == 0):
+		if camiones and (muelle[puerta] < 0 or falta_en(puerta) == 0):
 			return {}  # los que se vacían no se llenan, y al que ya está completo no le cabe más
 		var centro := _cajas_camion[puerta].centro(c, llevado.casillas())
 		return {"puerta": puerta, "sitio": centro, "casilla": c, "zona": -1, "pila": _pila_sin(centro, llevado)}
@@ -1118,19 +1188,16 @@ func _tras_perder() -> void:
 	if estado != Estado.JUGANDO:
 		return
 	if not muelle.is_empty():
-		var hay := _por_salir + palets.filter(func(p: Palet) -> bool: return not _colocado(p)).size()
-		for i: int in [0, 2, 1]:
-			while muelle[i] > 0 and falta_en(i) > 0 and hay < range(3).reduce(func(a: int, k: int) -> int: return a + (falta_en(k) if muelle[k] > 0 else 0), 0):
-				muelle[i] -= 1
+		camiones.uno_menos()
 	_actualizar_marcadores()
-	if muelle[1] == 0 if muelle else por_cargar() == 0:
+	if camiones.nuestros <= 0 if camiones else por_cargar() == 0:
 		_despedir("Se te han caído todos los palets.\nHay que repetir el pedido.")
 	elif _todo_hecho():
 		_ganar()
 
 
 func _todo_hecho() -> bool:
-	return palets_cargados() == por_cargar() if muelle.is_empty() else _muelle_listo()
+	return camiones.listo() if camiones else palets_cargados() == por_cargar()
 
 
 func sitios_para_reponer(origen: Vector2) -> Array[Vector2]:
@@ -1251,12 +1318,12 @@ func _pintar_casilla(r: Rect2) -> void:
 # --- Qué toca hacer ----------------------------------------------------------
 
 func _objetivo() -> Array[String]:
-	var titulo := "NIVEL 1 - EL TETRIS DEL CAMIONERO" if pedido == 1 and not descarga else "PEDIDO %d: %s" % [pedido, "DESCARGA" if descarga else ("NEVERAS" if cinta else ("MUELLE LLENO" if muelle else "CARGA"))]
+	var titulo := "NIVEL 1 - EL TETRIS DEL CAMIONERO" if pedido == 1 and not descarga else "PEDIDO %d: %s" % [pedido, "DESCARGA" if descarga else ("NEVERAS" if cinta else ("MUELLE LLENO" if camiones and camiones.lleno else "CARGA"))]
 	var maquina := "el toro" if con_toro else "la traspaleta"
 	var texto := "OBJETIVO: con %s, mete los %d palets en el camión." % [maquina, tipos.size()]
 	if descarga:
 		texto = "OBJETIVO: con %s, saca los %d palets\ny déjalos en los sitios marcados." % [maquina, tipos.size()]
-	if not muelle.is_empty():
+	if camiones:
 		texto = _objetivo_muelle()
 	elif con_toro and descarga:
 		texto += " Hay %d: apila." % _zonas.size()
@@ -1281,7 +1348,7 @@ func _objetivo() -> Array[String]:
 
 ## "6 palets, 5 flejes": para saber al empezar si hay para todos.
 func _aviso_material() -> String:
-	var n: int = tipos.size() if muelle.is_empty() else muelle[1]
+	var n: int = camiones.nuestros if camiones else tipos.size()
 	if cinta:
 		return "%d NEVERAS" % n
 	return "%d PALETS, %d FLEJES" % [n, flejes] + (", %d FILM" % film if Partida.film_abierto() else "")
@@ -1294,6 +1361,8 @@ func _que_toca() -> Array:
 		return ["LA HORQUILLA HACE UN RUIDO RARO...", Vector2.ZERO]
 	if not descarga and tiempo_total - tiempo < Ajustes.AVISO_MATERIAL and _ver_perdido <= 0.0:
 		return [_aviso_material(), Vector2.ZERO]
+	if camiones and camiones.aviso != "" and _ver_perdido <= 0.0:
+		return [camiones.aviso, Vector2.ZERO]
 	if _ver_perdido > 0.0:
 		return ["¡%s! NO SALE OTRA VEZ NI SE COBRA" % ("NEVERA PERDIDA" if cinta else "PALET PERDIDO"), Vector2.ZERO]
 	var llevado := traspaleta.palet
@@ -1327,7 +1396,7 @@ func _que_toca() -> Array:
 		return ["VA CRUZADO: TOCA GIRAR" if Ui.tactil else "VA CRUZADO: PULSA %s PARA GIRARLO" % Mando.tecla("girar"), Vector2.ZERO]
 	if llevado and para_juntar():
 		return [_con_horquilla("PARA COGER OTRO MÁS"), Vector2.ZERO]
-	if llevado and not llevado.precintado and llevado.tipo.se_rompe() and _avisa_flejes() and (muelle.is_empty() or puerta_que_conviene() == 1):
+	if llevado and not llevado.precintado and llevado.tipo.se_rompe() and _avisa_flejes() and (muelle.is_empty() or (puerta_que_conviene() == 1 and camiones.es_nuestro(1))):
 		var va := _destino(traspaleta.punto_horquilla(), llevado)
 		if va.has("flejes"):
 			return [_con_horquilla("PARA DEJARLO"), Vector2.ZERO]
@@ -1358,6 +1427,8 @@ func _que_toca() -> Array:
 	if delante and delante.tipo.placa and (delante.zona == EN_ESTANTE or (huecos + baches).any(func(h: Vector2) -> bool: return not _tapado(h))):
 		return [_con_horquilla("PARA COGER LA PLACA"), Vector2.ZERO]
 	var p := siguiente_palet()
+	if p == null and camiones and not descarga:
+		return ["ESPERA AL SIGUIENTE CAMIÓN", Vector2.ZERO]
 	if p == null and cinta:
 		return ["ESPERA A LA SIGUIENTE NEVERA", Vector2.ZERO]
 	if p == null:
@@ -1434,15 +1505,15 @@ func siguiente_palet() -> Palet:
 	for p in palets:
 		if traspaleta.lleva(p) or _colocado(p) or _pila(p.position)[-1] != p or (p.casilla.x >= 0 and _tapada(p.casilla, p, p.puerta)):
 			continue
-		if not muelle.is_empty() and p.casilla.x < 0 and not _falta_meter():
-			continue  # los del suelo ya no hacen falta
+		if camiones and ((p.casilla.x < 0 and not _falta_meter()) or (p.casilla.x >= 0 and camiones.se_va(p.puerta))):
+			continue  # los del suelo ya no hacen falta y los de un camión que se va, tampoco
 		var c := p.position.distance_to(traspaleta.position)
 		if p.position.distance_to(FLEJES) < 6 or (p.film and p.position.distance_to(FILM) < 6):
 			c -= 20000.0  # el que se ha dejado en los flejes
 		elif p.precintado and _explica.paso() == Explicaciones.FLEJES:
 			c += 3000.0  # para aprender a precintar hace falta uno suelto
 		if not muelle.is_empty() and p.casilla.x >= 0:
-			c -= 1500.0  # vaciar un camión y llenar otro, de una vez
+			c -= 1500.0 if not camiones.prisa(p.puerta) else 4000.0  # vaciar un camión y llenar otro, de una vez
 		if con_toro and not descarga:
 			if p.tipo.nada_encima:
 				c -= 9000.0 if base else 0.0
@@ -1494,18 +1565,15 @@ func _falta_meter() -> bool:
 	return puerta_que_conviene() >= 0
 
 
-func _muelle_listo() -> bool:
-	return _abiertas.all(func(i: int) -> bool: return falta_en(i) == 0)
-
-
-## El camión que hay que llenar: primero el nuestro. -1 si están todos completos.
+## El camión que hay que llenar. -1 si están todos completos.
 func puerta_que_conviene() -> int:
 	if muelle.is_empty():
 		return 1
+	var mejor := -1
 	for i in [1, 2, 0]:
-		if muelle[i] > 0 and falta_en(i) > 0:
-			return i
-	return -1
+		if muelle[i] > 0 and falta_en(i) > 0 and (mejor < 0 or camiones.queda(i) < camiones.queda(mejor)):
+			mejor = i  # primero, el que menos puede esperar
+	return mejor
 
 
 ## Un sitio del suelo donde dejar un palet que sobra sin tapar las rampas, o INF.
@@ -1514,6 +1582,8 @@ func sitio_libre(p: Palet) -> Vector2:
 	for y in [606, 540]:
 		for x in range(215, 1100, 20):
 			var s := Vector2(x, y)
+			if y == 540 and PUERTAS.any(func(q: float) -> bool: return absf(q - x) < 105):
+				continue  # taparía el paso a un camión
 			if mejor.distance_to(traspaleta.position) > s.distance_to(traspaleta.position) and (baches + huecos).all(func(h: Vector2) -> bool: return h.distance_to(s) > 70) and cabe(Rect2(s - Palet.HUELLA / 2, Palet.HUELLA).grow(8), traspaleta.todos()):
 				mejor = s
 		if mejor != Vector2.INF:
@@ -1522,10 +1592,9 @@ func sitio_libre(p: Palet) -> Vector2:
 
 
 func _objetivo_muelle() -> String:
-	var sacar := muelle.filter(func(m: int) -> bool: return m < 0)
-	var texto := "¡MUELLE LLENO! Vacía %s y llena %s." % ["2 camiones" if sacar.size() > 1 else "un camión",
-		"2" if muelle.filter(func(m: int) -> bool: return m > 0).size() > 1 else "el del centro"]
-	return texto + "\nVale cualquier palet. Los que sobren, déjalos donde quieras."
+	if not camiones.lleno:
+		return "OBJETIVO: ha llegado un camión. Vacíalo y carga el tuyo,\nel del centro, con %d palets. Se cobra al entregarlos." % camiones.nuestros
+	return "¡MUELLE LLENO! Vacía o llena cada camión antes de que se vaya\ny carga el tuyo con %d palets. Los que tienen prisa pagan el doble.\nVale cualquier palet. Por los lados te traen más." % camiones.nuestros
 
 
 ## El sitio del suelo que conviene al descargar. Los bajos van a un sitio vacío mientras
@@ -1561,12 +1630,12 @@ func _zona_para(p: Palet) -> Vector2:
 
 ## En un muelle lleno cuentan los que hay que meter y los que hay que sacar.
 func por_cargar() -> int:
-	return super() if muelle.is_empty() else muelle.reduce(func(a: int, m: int) -> int: return a + absi(m), 0)
+	return camiones.total() if camiones else super()
 
 
 func palets_cargados() -> int:
-	if not muelle.is_empty():
-		return por_cargar() - falta_en(0) - falta_en(1) - falta_en(2)
+	if camiones:
+		return camiones.hecho()
 	return palets.filter(_colocado).size()
 
 
@@ -1592,10 +1661,9 @@ func _ganar() -> void:
 		return
 	Sonido.sonar("claxon")
 	Guardado.escribir("pedido_perdidos", float(perdidos), false)
-	var nuestros := palets.filter(func(p: Palet) -> bool: return muelle.is_empty() or (p.casilla.x >= 0 and p.puerta == 1))
-	if not muelle.is_empty():
-		var otros := maxi(0, por_cargar() - muelle[1] - perdidos)
-		Partida.apuntar("Muelle lleno: %d palets de otros camiones" % otros, otros * Ajustes.MUELLE_LLENO_EUROS)
+	var nuestros := palets.filter(func(p: Palet) -> bool: return camiones == null or (p.casilla.x >= 0 and p.puerta == 1))
+	if camiones and camiones.euros > 0:
+		Partida.apuntar("Muelle lleno: %d %s a tiempo" % [camiones.hechos, "camión" if camiones.hechos == 1 else "camiones"], camiones.euros)
 	var carga := nuestros.map(func(p: Palet) -> Array: return [String(p.tipo.id), p.casilla.x, p.casilla.y, p.piso, p.precintado, p.rotas, p.film, p.girado, p.doble])
 	var sueltos := nuestros.filter(func(p: Palet) -> bool: return not p.precintado).size()
 	var ganados := Partida.acabar_carga(carga, apilados(), cajas_rotas, tiempo, tiempo_total)
@@ -1617,12 +1685,13 @@ func _ganar() -> void:
 		["Flejes sin usar", str(flejes), "rollo_fleje"],
 		["Cajas rotas", str(cajas_rotas), "icono_caja_rota"],
 		["Puntos", "+%d" % ganados, "estrella"],
+		["Peso de la carga", Partida.kilos(), "icono_palet"],
 	], Probar.al_acabar([["A LA CARRETERA", _seguir]]))
 
 
 ## Cargando o descargando sin más, al salir de la tienda no hace falta cuenta atrás.
 func _cuadro_pausa() -> Control:
-	return Pausa.cuadro(self, _interfaz, _continuar, [], cinta != null or not muelle.is_empty())
+	return Pausa.cuadro(self, _interfaz, _continuar, [], cinta != null or (camiones != null and camiones.lleno))
 
 
 func _pausar() -> void:

@@ -14,7 +14,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var de_verdad := Guardado.ruta
 	Guardado.ruta = RUTA
-	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["CAJAS QUE SE GASTAN", _gastar], ["PEDIDOS", _pedidos], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["VUELTAS", _vueltas], ["TIENDA", _tienda], ["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion]]:
+	for g: Array in [["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["CAJAS QUE SE GASTAN", _gastar], ["PEDIDOS", _pedidos], ["PESO", _peso], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias], ["VUELTAS", _vueltas], ["TIENDA", _tienda], ["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion]]:
 		_grupo = g[0]
 		_nueva()
 		g[1].call()
@@ -28,6 +28,8 @@ func _ready() -> void:
 	Guardado.escribir("conducir", "apuntar")
 	_grupo = "EL TORO"
 	await _toro()
+	_grupo = "MUELLE LLENO"
+	await _camiones()
 	_grupo = "CHOCAR CON LA POLICÍA"
 	await _choque_policia()
 	_grupo = "BOTÓN COBRAR"
@@ -791,6 +793,80 @@ func _carga_viaje() -> void:
 
 
 # --- Apilar ------------------------------------------------------------------
+
+## Cuanto más lleno y más pesada la caja, peor frena, acelera y gira.
+func _peso() -> void:
+	var fila := func(n: int) -> Array: return range(n).map(func(_i: int) -> Array: return ["estandar", 0, 0, 0, true, 0, false, false])
+	Guardado.escribir("pedido", 1.0)
+	Guardado.escribir("carga", [])
+	_es("vacío no pesa", Partida.peso(), 0.0)
+	var pesa: Array[float] = []
+	for caja: String in ["carton", "carton_reforzado", "plastico", "metalica"]:
+		Guardado.escribir("caja", caja)
+		Guardado.escribir("carga", fila.call(10))
+		pesa.append(Partida.peso())
+	_es("cartón < reforzado < plástico < metálica", pesa[0] < pesa[1] and pesa[1] < pesa[2] and pesa[2] < pesa[3], true)
+	_es("el reforzado casi no se nota y el plástico pesa menos de la mitad que la metálica de más", [pesa[1] - pesa[0] < 0.1, pesa[2] - pesa[0] < (pesa[3] - pesa[0]) / 2], [true, true])
+	_es("a medio llenar pesa la mitad", [Partida.kilos(), (func() -> String: Guardado.escribir("carga", fila.call(5)); return Partida.kilos()).call()], ["8.400 kg", "4.200 kg"])
+	Guardado.escribir("carga", [])
+
+
+## Lo que llega al muelle, los tiempos, la cola y los palets de los lados.
+func _camiones() -> void:
+	_nueva()
+	for grado in 4:
+		for toro in 2:
+			for semilla in 6:
+				Guardado.escribir("compras", ["toro"] if toro else [])
+				var l := Camiones.lista(4 + 12 * grado, semilla)
+				if l.size() < 2 or not l.any(func(c: Dictionary) -> bool: return c.prisa):
+					_es("grado %d, semilla %d: varios y alguno con prisa" % [grado, semilla], l, "")
+	var corto := Camiones.lista(4, 0)
+	_es("el que tiene prisa espera menos", corto[1].queda < corto[0].queda, true)
+	Guardado.escribir("pedido", 1.0)
+	_es("el pedido 1 y el 2, solo el nuestro", [Pedido.con_camiones(1), Pedido.con_camiones(2), Pedido.con_camiones(3)], [false, false, true])
+
+	Guardado.escribir("juegos_semilla", 5.0)
+	var n := 1
+	while Vueltas.juego(n) != "muelle":
+		n += 1
+	Guardado.escribir("pedido", float(n))
+	Guardado.escribir("fase", "carga")
+	Guardado.escribir("compras", [])
+	var a: Node = load("res://escenas/pantalla_1.tscn").instantiate()
+	add_child(a)
+	a.estado = Almacen.Estado.PAUSA
+	await get_tree().process_frame
+	var c: Camiones = a.camiones
+	_es("tres camiones a la vez y el nuestro en el centro", [c.fase, c.es_nuestro(1)], [[Camiones.AQUI, Camiones.AQUI, Camiones.AQUI], true])
+	var total: int = c.total()
+	var i := 0 if c.prisa(0) else 2
+	c.datos[i].queda = 0.01
+	c.tic(0.1)
+	_es("si se acaba su tiempo se va, no se cobra y cuenta menos", [c.se_va(i), c.idos, c.euros, c.total()], [true, 1, 0.0, total - 4])
+	await get_tree().create_timer(Camiones.ENTRA + 0.2).timeout
+	_es("al irse deja la puerta cerrada y se lleva sus palets", [i in a._abiertas, a.palets.any(func(p: Palet) -> bool: return p.casilla.x >= 0 and p.puerta == i)], [false, false])
+	# Los que faltan para nuestro camión entran por los lados
+	var j := 2 - i
+	for p: Palet in a.palets.duplicate():
+		if p.casilla.x >= 0 and p.puerta == j:
+			a.palets.erase(p)
+			p.queue_free()
+	c.tic(0.01)
+	_es("vaciado a tiempo, se cobra", [c.hechos, c.euros > 0], [1, true])
+	await get_tree().create_timer(Camiones.ENTRA + 0.2).timeout
+	var hay: int = a.palets.size() + c.por_lado.size() + c._entrando
+	_es("nunca faltan palets para llenar el nuestro", hay >= c.nuestros, true)
+	c.por_lado.assign(range(12).map(func(_k: int) -> TipoPalet: return Pedido.tipo("estandar")))
+	for k in 12:
+		c._lado = 0.0
+		c.tic(0.01)
+		await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(1.3).timeout
+	_es("sin sitio, se acumulan fuera", c.por_lado.size() > 0 and a.palets.size() > 3, true)
+	a.free()
+	_nueva()
+
 
 func _almacen(compras: Array) -> Node:
 	_nueva()

@@ -106,7 +106,12 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Material de cada pedido:** 5 flejes, 4 de film desde el pedido 5, 2 tablas de madera y 1 placa de metal. Se repone al volver al almacén. Lo que sobra no se acumula. En cada camión se puede comprar un paquete de 3 flejes más y otro de 2 de film más, a 20 € cada uno. Al empezar sale un aviso corto: "6 palets, 5 flejes".
 - **Placas:** se ponen, se vuelven a coger y se cambian de sitio las veces que haga falta. La madera se rompe si pasa el toro, y no hay otra hasta el siguiente pedido.
 - **Film:** zona a la izquierda, con candado hasta el pedido 5.
-- **Muelle lleno:** una vez por vuelta hay más camiones abiertos: uno que vaciar y uno que llenar, dos y uno, uno y dos. En cada rampa pone cuántos palets hay que sacar o meter. Vale cualquier palet y se puede dejar en cualquier sitio del suelo. El del centro es siempre el de Alex y el único que conduce. Paga 12 € por cada palet de los otros. El tiempo es más largo, pero la rapidez sigue contando solo en el viaje.
+- **Un pedido, un cobro:** desde el pedido 3 se vacía un camión que llega (4 palets con traspaleta, 6 con toro), se carga el de Alex con esos y los del suelo, se lleva y se descarga. Son dos descargas y una carga por cobro. No pasa con neveras, curling ni moto. Es `camiones.gd`.
+- **Muelle lleno:** una vez por vuelta. Van llegando camiones, unos para vaciar y otros para llenar, y puede haber tres a la vez: todos de descarga, todos de carga o mezclados (`MUELLE_CAMIONES`). Los que no tienen puerta hacen cola.
+  - Cada uno tiene su tiempo, escrito en la rampa. Los que ponen "¡PRISA!" esperan menos de la mitad y pagan el doble: 24 € por palet en vez de 12.
+  - Si se acaba su tiempo, se va y no se cobra. No es perder: el pedido solo pide terminar el camión de Alex, que está en el centro y no se va. A veces antes hay que vaciar otro en esa puerta.
+  - Por los pasos de los lados entran palets, uno cada 5 segundos si hay sitio. Si no, se acumulan fuera y lo pone: "FUERA, 4 PALETS".
+  - Vale cualquier palet y se deja donde se quiera. Los flejes vuelven a 5 con cada camión terminado.
 - **Explicaciones:** cuatro carteles la primera vez. Se pueden saltar y volver a ver.
 
 ## Los palets
@@ -142,6 +147,18 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | Reforzado | La mitad de daño | La mitad | Normal |
 | Plástico | Solo con golpes fuertes | Una de cada cuatro | Normal |
 | Metálica | No se rompe | Ninguna | Al 75 % |
+
+**Peso.** El camión cargado acelera, frena y gira peor, según la caja y lo lleno que vaya. Sale al acabar de cargar y, si es mucho, al arrancar. Con 10 palets y sin mejoras, por cálculo:
+
+| Carga | Peso | Frenar del todo | Acelera | Curva a tope |
+|---|---|---|---|---|
+| Vacío | 0 kg | 151 px | 100 % | 100 % |
+| Cartón | 3.000 kg | 165 px | 82 % | 13 % más abierta |
+| Reforzado | 3.300 kg | 167 px | 80 % | 14 % más abierta |
+| Plástico | 4.800 kg | 173 px | 74 % | 20 % más abierta |
+| Metálica | 8.400 kg | 187 px | 61 % | 35 % más abierta |
+
+Los palets grises pesan 1,4 veces más. Los valores son `PESO_...` en `ajustes.gd`.
 
 ## El viaje
 
@@ -341,7 +358,7 @@ En los 12 primeros, comprando, gana 9.246 €. El toro llega al acabar el pedido
 | Herramientas | 250 € | Arregla baches y huecos para siempre | 5 %, y 30 € por arreglo |
 | Plástico | 60 €, dura 1 pedido | Solo se rompe con golpes fuertes | 16 % |
 | Toro | 600 € | Apila: más palets por pedido | Más palets |
-| Metálica | 90 €, dura 1 pedido | No se rompe, pero pesa | 25 % |
+| Metálica | 90 €, dura 1 pedido | No se rompe, pero pesa: frena y gira peor | 25 % |
 | Dirección, 3 niveles | 90, 220 y 420 € | Deja de irse a la derecha y gira más cerrado | 2 % por nivel |
 | Frenos, 3 niveles | 90, 220 y 420 € | Frena antes | 2 % por nivel |
 | Suspensión, 3 niveles | 90, 220 y 420 € | Hoyos y campo mueven menos la carga | 3 % por nivel |
@@ -366,7 +383,7 @@ En los 12 primeros, comprando, gana 9.246 €. El toro llega al acabar el pedido
 | Flejes | Cajas rotas, viaje largo, yendo rápido | 18 | 0 |
 | Flejes | Cajas rotas, viaje largo, con cuidado | 8 | 0 |
 | Herramientas | Antes de que salga el líquido, fácil | 28 s | 40 s |
-| Toro | Muelle lleno, tiempo que sobra | 71 s | 156 s |
+| Toro | Muelle lleno de antes, tiempo que sobra. Sin medir con el nuevo | 71 s | 156 s |
 
 Camión y muelle no se venden: el camión lo regala el jefe y cada almacén trae sus puertas.
 

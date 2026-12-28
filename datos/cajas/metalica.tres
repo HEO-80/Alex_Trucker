@@ -11,7 +11,7 @@
 script = ExtResource("1")
 id = &"metalica"
 nombre = "Metálica"
-resumen = "No se rompe, pero pesa: la traspaleta va más lenta."
+resumen = "No se rompe, pero pesa mucho: el camión frena y gira peor."
 peso = 40.0
 aguante = 300.0
 fragilidad = 0.0

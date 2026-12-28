@@ -115,19 +115,9 @@ static func palets(n: int, semilla: int, toro: bool) -> Array[TipoPalet]:
 	return lista
 
 
-## Lo que hay que hacer en cada puerta de un muelle lleno: negativo, los palets que trae
-## y hay que sacar; positivo, los que pide. Vacío si es un pedido normal. En el centro está
-## siempre el camión que lleva Alex.
-static func muelle(n: int, cuantos: int) -> Array[int]:
-	var r: Array[int] = []
-	if especial(n) != "muelle":
-		return r
-	var trae := Ajustes.MUELLE_LLENO_PALETS if cuantos <= Ajustes.PALETS_TRASPALETA else Ajustes.MUELLE_LLENO_PALETS_TORO
-	match mini(Vueltas.grado(n), 2):
-		0: r.assign([-trae, cuantos, 0])
-		1: r.assign([-trae, cuantos, -trae])
-		2: r.assign([-trae, cuantos, clampi(Ajustes.SITIOS_ALMACEN + trae - cuantos, 1, Ajustes.MUELLE_LLENO_SEGUNDO)])
-	return r
+## Si al cargar hay más camiones que el nuestro. Ver camiones.gd
+static func con_camiones(n: int) -> bool:
+	return especial(n) == "muelle" or (n >= Ajustes.PEDIDO_VACIAR and not sin_flejes(n))
 
 
 static func _barajar(lista: Array, d: RandomNumberGenerator) -> void:

@@ -37,7 +37,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 
 **Reglas del juego**
 - A personas y animales nunca se les atropella.
-- Un solo cobro por pedido, al descargar. La rapidez cuenta solo en el viaje.
+- Un solo cobro por pedido, al descargar. Desde el pedido 3 son dos descargas y una carga: vaciar un camión que llega, cargar el de Alex y descargarlo. La rapidez cuenta solo en el viaje.
 - La mitad del cobro va a la deuda, en cada viaje. Alex se lleva siempre al menos el 35 % de lo que paga el pedido (`MINIMO_BOLSILLO`). Golpes, multas y mecánico van a la deuda, nunca al bolsillo.
 - Las piezas del camión tienen 3 niveles: en `compras` salen una vez por nivel y se leen con `Partida.pieza()`.
 - Se carga donde se descargó. Con almacén propio, siempre en el suyo.
@@ -56,7 +56,8 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - El suelo es del almacén, no del pedido. Lo arreglado con cemento es para siempre.
 - Con la traspaleta normal no se apila ni se llevan varios palets. Con el toro, dos de alto y hasta 3 juntos según el equilibrio de Alex. Más adelante, también elevadora, retráctil y trilateral.
 - El film se abre en el pedido 5.
-- Muelle lleno: vale cualquier palet y el camión del centro es el de Alex.
+- Muelle lleno: vale cualquier palet y el camión del centro es el de Alex. Los demás tienen su tiempo y, si se acaba, se van sin cobrarse: nunca se pierde el pedido por eso. Los palets que no caben esperan fuera.
+- El camión cargado pesa: metálica mucho, plástico algo, reforzado casi nada.
 - Con traspaleta se tiene que poder acabar cualquier pedido.
 - Cada vuelta son 12 pedidos y ningún minijuego se repite hasta que han salido todos (`PRIMERA_VUELTA` y `JUEGOS` en `ajustes.gd`). El almacén se compra al acabar el 12.
 - La segunda vuelta paga un 30 % más por pedido que la primera.
@@ -116,6 +117,7 @@ Scripts que hay que conocer:
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
 - `torre.gd`, que hereda de `almacen.gd`, `palet_torre.gd` y `foto_torre.gd`: el reto. La torre se calcula, sin física.
 - `pantalla.gd`: F9 oculta los marcadores, solo en pruebas. Para el juego con el móvil en vertical.
+- `camiones.gd`: los camiones que llegan al muelle, sus tiempos, la cola y los palets de los lados.
 - `cinta.gd`: las neveras que llegan. `curling.gd`: la descarga del 12. `cobro.gd`: bronca, recibo y paso a la tienda, para los dos.
 - `tuberias.gd`: el puzle de la avería, sin gráficos. `averia.gd`: se abre encima y para la escena. `Averia.toca()` dice si hay una en el pedido. `retos.gd`: los retos sueltos del menú.
 - `camion_reparto.gd`: `apuntar()` es el control normal y `conducir()`, el de volante, que además hace la física de los dos. `palanca.gd` es la del móvil.

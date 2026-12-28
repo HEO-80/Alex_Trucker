@@ -37,6 +37,8 @@ var objetos: Array = []  ## [imagen, centro del suelo, huella que bloquea el pas
 
 var _por_salir := 0  # precintados caídos que aún no han vuelto a salir
 var _solidos: Array[Rect2] = []
+var _puertas: Array[Node2D] = []
+var _techos: Array[Node2D] = []
 var _abiertas: Array[int] = [1]  ## Las puertas con un camión en el que se puede entrar
 var _toques := {}  # dedo -> "mover" | "inclinar" | "horquilla"
 var _inicio_mover := Vector2.ZERO
@@ -245,13 +247,13 @@ func _poner_puertas(tex_fondo: Texture2D) -> void:
 	var cerradas := _persianas()
 	for i in PUERTAS.size():
 		var x := PUERTAS[i]
-		if i in _abiertas:
-			_esquina("trasera_abierta", Vector2(x, 0) + TRASERA)
-		elif i in cerradas:
-			var persiana := _esquina("persiana", Vector2(x, 0) + PERSIANA.position)
-			persiana.scale = PERSIANA.size / persiana.texture.get_size()
-		else:
-			_esquina(["trasera_verde", "", "trasera_naranja"][i], Vector2(x, 0) + TRASERA)
+		for lista: Array[Node2D] in [_puertas, _techos]:
+			var n := Node2D.new()
+			n.position.x = x
+			add_child(n)
+			lista.append(n)
+		_techos[i].z_index = 10
+		vestir_puerta(i, "trasera_abierta" if i in _abiertas else ("persiana" if i in cerradas else ["trasera_verde", "", "trasera_naranja"][i]))
 		var rampa := _esquina("rampa_corta", Vector2(x - RAMPA_TAM.x / 2, PARED))
 		rampa.scale = RAMPA_TAM / rampa.texture.get_size()
 	for r in BOLARDOS:
@@ -262,15 +264,31 @@ func _poner_puertas(tex_fondo: Texture2D) -> void:
 		s.scale = Vector2.ONE * 1280.0 / tex_fondo.get_width()
 		s.centered = false
 		add_child(s)
-	# El marco de arriba de cada camión abierto tapa lo que hay dentro
-	var marco := AtlasTexture.new()
-	marco.atlas = load("res://assets/sprites/trasera_abierta.png")
-	marco.region = Rect2(0, 0, marco.atlas.get_width(), 78)
-	for i in _abiertas:
-		var techo := _sprite(marco, Vector2(PUERTAS[i], 0) + TRASERA)
+
+
+## Lo que se ve en una puerta: "persiana", "trasera_abierta" o la trasera cerrada de un color.
+## `mueve`: segundos que tarda en arrimarse. Negativo: en irse.
+func vestir_puerta(i: int, que: String, mueve := 0.0) -> void:
+	for n: Node2D in [_puertas[i], _techos[i]]:
+		for h in n.get_children():
+			h.queue_free()
+	var s := _sprite(load("res://assets/sprites/%s.png" % que), PERSIANA.position if que == "persiana" else TRASERA)
+	s.centered = false
+	if que == "persiana":
+		s.scale = PERSIANA.size / s.texture.get_size()
+	_puertas[i].add_child(s)
+	if que == "trasera_abierta":
+		# El marco de arriba tapa lo que hay dentro
+		var marco := AtlasTexture.new()
+		marco.atlas = s.texture
+		marco.region = Rect2(0, 0, marco.atlas.get_width(), 78)
+		var techo := _sprite(marco, TRASERA)
 		techo.centered = false
-		techo.z_index = 10
-		add_child(techo)
+		_techos[i].add_child(techo)
+	if mueve != 0.0:
+		var lejos := TRASERA.y - 260.0
+		s.position.y = lejos if mueve > 0 else TRASERA.y
+		create_tween().tween_property(s, "position:y", TRASERA.y if mueve > 0 else lejos, absf(mueve)).set_trans(Tween.TRANS_SINE)
 
 
 func _esquina(imagen: String, sitio: Vector2) -> Sprite2D:

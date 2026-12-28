@@ -220,6 +220,16 @@ static func paga_nivel() -> float:
 	return Ajustes.MERITOS_PAGA[nivel()]
 
 
+## Lo que pesa lo que lleva el camión: según la caja y lo lleno que vaya. 1: seis toneladas.
+static func peso() -> float:
+	var caja: float = 1.0 if Pedido.sin_flejes(int(Guardado.leer("pedido"))) else Ajustes.PESO_CAJA.get(Guardado.leer("caja"), 0.5)
+	return Guardado.leer("carga").reduce(func(s: float, c: Array) -> float: return s + caja * (Ajustes.PESO_PESADO if c[0] == "pesado" else 1.0), 0.0) / Ajustes.PALETS_TORO_MAX
+
+
+static func kilos() -> String:
+	return Ui.euros(roundf(peso() * Ajustes.PESO_KILOS / 100.0) * 100.0).replace("€", "kg")
+
+
 ## Lo que tira la carga en una curva sin moverse. El medidor y el daño usan lo mismo.
 static func giro_suave() -> float:
 	return Ajustes.GIRO_SUAVE / Ajustes.DIRECCION_RADIO[pieza("direccion")] * Ajustes.ESTABILIDAD_CURVA[pieza("estabilidad")]

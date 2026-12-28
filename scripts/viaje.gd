@@ -274,6 +274,8 @@ func _ready() -> void:
 	entrega = Entrega.new(self, Pedido.cambio(pedido, _semilla), _otra)
 	add_child(entrega)
 	_inicio = recorrido
+	if Partida.peso() >= Ajustes.PESO_AVISO:
+		avisar("LLEVAS %s: FRENA Y GIRA PEOR" % Partida.kilos().to_upper(), 4.0)
 	_planear_llamadas()
 	_planear_averia()
 	if ViajeGuardado.hay(pedido, _semilla):

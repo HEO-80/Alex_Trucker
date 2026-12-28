@@ -134,6 +134,15 @@ const DANO_GOLPE := 0.5  ## Por cada 100 px/s del choque, además de la caja seg
 # Mejoras del camión, de la tienda. Multiplican lo de siempre
 ## Cada pieza tiene tres niveles: el primer número es sin ella
 const PIEZAS: Array[String] = ["direccion", "frenos", "suspension", "estabilidad", "refrigeracion", "motor", "turbo"]
+## Peso de la carga: 1 es un camión lleno, de 10 palets, a 6 toneladas
+const PESO_CAJA := {"carton": 0.5, "carton_reforzado": 0.55, "plastico": 0.8, "metalica": 1.4}
+const PESO_PESADO := 1.4  ## Los palets grises, por esto
+const PESO_KILOS := 6000.0
+const PESO_ACELERA := 0.45  ## Cuánto menos acelera, frena y gira por cada unidad de peso
+const PESO_FRENA := 0.3
+const PESO_GIRA := 0.25
+const PESO_CORRE := 0.05
+const PESO_AVISO := 0.6  ## Desde aquí lo dice al salir
 const PIEZAS_FINO := 5  ## Con estas primeras al máximo, el camión viejo deja de dar tirones
 const MOTOR_VELOCIDAD: Array[float] = [1.0, 1.04, 1.08, 1.12]  ## Corre más. Con el 3 va casi como la policía
 const TURBO_ACELERA: Array[float] = [1.0, 1.3, 1.6, 2.0]  ## Coge velocidad antes
@@ -309,10 +318,28 @@ const JUNTOS_MENEO := 0.2  ## Lo que se mueve más la carga por cada palet de m�
 const JUNTOS_SUELTO := 0.3  ## Y lo que añade cada uno de ellos que vaya sin flejes ni film
 const JUNTOS_VELOCIDAD := 0.9  ## Lo que queda de velocidad por cada palet de más
 ## Muelle lleno: pedidos con camiones que vaciar y camiones que llenar a la vez
-const MUELLE_LLENO_PALETS := 4  ## Los que trae cada camión que hay que vaciar
-const MUELLE_LLENO_PALETS_TORO := 6
-const MUELLE_LLENO_SEGUNDO := 3  ## Los que pide, como mucho, el segundo camión que hay que llenar
-const MUELLE_LLENO_FLEJES := 9.0  ## Segundos por palet nuestro: la mitad llega ya con flejes
+## Por vuelta, qué camiones llegan además del nuestro. Ver Camiones.lista()
+const MUELLE_CAMIONES := [
+	[["D", "D!"]],
+	[["D", "C!", "D"], ["C", "D!", "C"]],
+	[["D^", "D", "D!", "C"], ["C", "C!", "D", "D"]],
+	[["D^", "D!", "D", "C", "C!"], ["C", "C!", "D^", "D", "D!"]],
+]
+const MUELLE_SACAR: Array[int] = [4, 5]  ## Palets que trae cada uno: con traspaleta y con toro
+const MUELLE_METER: Array[int] = [3, 4]  ## Y los que pide
+const MUELLE_SUELO := 3  ## Los que ya hay en el suelo al empezar
+const MUELLE_SOBRAN := 2  ## De más, por si se cae alguno
+const MUELLE_SEGUNDOS: Array[float] = [12.0, 26.0]  ## Por cada palet de los demás: al sacar y al meter
+const MUELLE_LLENO_FLEJES := 9.0  ## Más por palet nuestro: la mitad llega ya con flejes
+const CAMION_BASE := 40.0  ## Lo que espera un camión con prisa: esto, más lo de cada palet
+const CAMION_PALET := 26.0
+const CAMION_SIN_PRISA := 2.2  ## Los demás esperan por esto
+const CAMION_CADA := 40.0  ## Segundos entre camión y camión
+const LADO_CADA := 5.0  ## Y entre palet y palet, por los lados
+## En los demás pedidos: el camión que hay que vaciar para cargar el nuestro
+const PEDIDO_VACIAR := 3  ## Desde este
+const VACIAR_ANTES: Array[int] = [4, 6]  ## Con traspaleta y con toro
+const VACIAR_SEGUNDOS := 5.0  ## Más por cada uno: hay que entrar a por él
 const MUELLE_LLENO_EUROS := 12  ## Por cada palet sacado o metido para otro camión
 const PALETS_TRASPALETA := 6  ## Desde el segundo pedido. Más no caben sin apilar
 const PALETS_TORO_MIN := 7

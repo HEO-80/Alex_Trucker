@@ -4,6 +4,10 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 28-12-2026, falta que Héctor lo pruebe
 
+- El camión pesa: con cajas metálicas, y cuanto más lleno, acelera, frena y gira peor
+- Desde el pedido 3 llega un camión que hay que vaciar para cargar el de Alex: dos descargas y una carga por cobro
+- Muelle lleno nuevo: van llegando camiones para vaciar o llenar, hasta tres a la vez, con su tiempo, su prisa y cola fuera. El que se va sin terminar no se cobra
+- Por los lados entran palets y, si no hay sitio, se acumulan fuera
 - El toro ya no va de lado: gira casi en el sitio y avanza por donde mira
 - Dentro del camión se coge antes el palet más cercano a la puerta
 - Un palet suelto que se cae se pierde: ni sale otra vez ni se cobra
