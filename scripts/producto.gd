@@ -101,6 +101,8 @@ func cuando() -> String:
 func motivo() -> String:
 	if not disponible:
 		return "Próximamente"
+	if id == &"toro" and Producto.uno("toro_agil").comprado():
+		return "Ya tienes el ágil"
 	if consumible and (Guardado.leer("fase") != "carga" or Pedido.sin_flejes(int(Guardado.leer("pedido")))):
 		return "Solo al cargar palets"
 	if id in [&"retractiladora", &"film"] and not Partida.film_abierto():

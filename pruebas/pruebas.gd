@@ -1048,7 +1048,58 @@ func _toro() -> void:
 				var p0: Vector2 = t.position
 				t.mover(Vector2.from_angle(b * TAU / 16), 0.0, 1 / 60.0)
 				de_lado = maxf(de_lado, absf((t.position - p0).cross(Vector2.from_angle(t.rumbo))))
-	_es("nunca va de lado: %.3f px" % de_lado, de_lado < 0.3, true)
+	_es("el barato nunca va de lado: %.3f px" % de_lado, [t is ToroBarato, de_lado < 0.3], [true, true])
+	n.queue_free()
+	await get_tree().process_frame
+	await _toro_agil()
+
+
+## El caro va de lado, coge un palet del suelo y lo deja, y manda sobre el barato.
+func _toro_agil() -> void:
+	for compras: Array in [["toro_agil"], ["toro", "toro_agil"]]:
+		Guardado.escribir("compras", compras)
+		var suyo := Almacen._toro_de_alex()
+		_es("con %s vale como toro" % [compras], [Partida.tiene("toro"), suyo is ToroBarato], [true, false])
+		suyo._horquilla.free()
+		suyo._maquina.free()
+		suyo._alex.free()
+		suyo.free()
+	Guardado.escribir("compras", [])
+	Guardado.escribir("dinero", 5000.0)
+	_es("el ágil es más caro", Producto.uno("toro_agil").precio > Producto.uno("toro").precio, true)
+	_es("se compra sin tener el barato", Producto.uno("toro_agil").comprar(), true)
+	_es("y el barato ya no se vende", [Producto.uno("toro").comprar(), Producto.uno("toro").motivo()], [false, "Ya tienes el ágil"])
+	Partida._montar_compras()
+	_es("montado, hay toro", Partida.tiene("toro"), true)
+	var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
+	add_child(n)
+	await get_tree().process_frame
+	n.set_physics_process(false)
+	n.set_process(false)
+	var t: Traspaleta = n.traspaleta
+	_es("sale el ágil", [t is Toro, t is ToroBarato], [true, false])
+	var p: Palet = n.palets.filter(func(q: Palet) -> bool: return not q.girado and not q.tipo.nada_encima)[0]
+	for q: Palet in n.palets:
+		q.position = Vector2(2000, 2000)
+	t.position = Vector2(640, 460)
+	for d: Vector2 in [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]:
+		for k in 30:
+			t.mover(d, 0.0, 1 / 60.0)
+		_es("mira hacia %s" % d, Vector2(t.dir), d)
+	t.position = Vector2(640, 460)
+	t.vel = Vector2.ZERO
+	t.dir = Vector2i.RIGHT
+	for k in 30:
+		t.mover(Vector2(1, 0.6), 0.0, 1 / 60.0)
+	_es("mirando a la derecha también baja", [t.dir, t.position.y > 465], [Vector2i.RIGHT, true])
+	t.position = Vector2(640, 460)
+	t.vel = Vector2.ZERO
+	p.position = t.punto_horquilla()
+	t.usar_horquilla()
+	_es("coge el palet", t.palet == p, true)
+	for k in 40:
+		t.mover(Vector2.LEFT, 0.0, 1 / 60.0)
+	_es("se lo lleva y gira con él", [t.palet == p, t.dir, p.position.x < t.position.x], [true, Vector2i.LEFT, true])
 	n.queue_free()
 	await get_tree().process_frame
 

@@ -10,35 +10,19 @@ const HOLGURA := 0.22  ## Parte del centro en la que no hace nada
 var valor := Vector2.ZERO  ## Hacia dónde está el botón. Largo 1 con el dedo en el borde
 
 var _dedo := -1
-var _boton := Panel.new()
+var _boton: TextureRect
 
 
 func _init() -> void:
 	size = Vector2(LADO, LADO)
 	custom_minimum_size = size
 	mouse_filter = MOUSE_FILTER_IGNORE
-	var base := _circulo(LADO, 0.62)
+	var base := Ui.imagen("palanca_base", size)
+	base.self_modulate.a = 0.8  # que se vea algo la carretera
+	_boton = Ui.imagen("palanca_boton", Vector2(BOTON, BOTON))
 	add_child(base)
-	for lado: String in Ayuda.GIROS:
-		var f := Ayuda.flecha(lado, 40)
-		base.add_child(f)
-		f.position = Vector2(LADO - 40, LADO - 40) / 2 + Vector2.from_angle(Ayuda.GIROS[lado]) * (LADO / 2 - 30)
-	_boton = _circulo(BOTON, 1.0)
-	_boton.get_theme_stylebox("panel").bg_color = Ui.AMARILLO
 	add_child(_boton)
 	_colocar()
-
-
-## Redondo, con el borde y los colores de los demás botones.
-static func _circulo(lado: float, alfa: float) -> Panel:
-	var p := Panel.new()
-	var e: StyleBoxFlat = Ui.estilo_panel(alfa)
-	e.set_corner_radius_all(int(lado / 2))
-	e.corner_detail = 12
-	p.add_theme_stylebox_override("panel", e)
-	p.size = Vector2(lado, lado)
-	p.mouse_filter = MOUSE_FILTER_IGNORE
-	return p
 
 
 ## Abajo a la izquierda.

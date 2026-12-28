@@ -201,6 +201,43 @@ def vehiculos():
             [f"trafico_{c}_abajo" for c in coches] + [f"trafico_{c}_arriba" for c in coches])
 
 
+def toro_diagonal():
+    """El toro hacia abajo y hacia arriba en diagonal, con la horquilla en otra imagen del
+    mismo tamaño para que suba y baje. Detrás de ella se alarga el mástil hacia abajo."""
+    print("Toro en diagonal (55)")
+    h = quitar_magenta(abrir("55_toro_diagonal.jpeg"))
+    trozos = {
+        "abajo": ((0, 1344), [(757, 890), (985, 745), (1030, 762), (1030, 1062), (1300, 1205), (1300, 1252), (1250, 1252),
+                              (945, 1106), (861, 1148), (861, 1160), (1150, 1300), (1150, 1346), (1090, 1346), (757, 1202)]),
+        "arriba": ((1344, 2688), [(2249, 612), (2320, 640), (2320, 690), (2440, 665), (2440, 705), (2320, 785), (2320, 860),
+                                  (2650, 735), (2650, 805), (2310, 965), (2282, 965), (2282, 905), (2249, 878)]),
+    }
+    for nombre, ((x0, x1), puntos) in trozos.items():
+        dibujo = Image.new("L", (h.shape[1], h.shape[0]))
+        ImageDraw.Draw(dibujo).polygon(puntos, fill=1)
+        dentro = np.asarray(dibujo).astype(bool)
+        cuerpo, horquilla = h.copy(), h.copy()
+        horquilla[..., 3] *= dentro
+        cuerpo[..., 3] *= ~dentro
+        if nombre == "abajo":
+            for x in range(757, 954):
+                ys = np.flatnonzero(dentro[:, x])
+                fin = int(1192 - (x - 757) * 0.54)
+                cuerpo[ys[0]:fin, x] = h[ys[0] - 8, x]
+        ys, xs = np.where(h[:, x0:x1, 3] > 40)
+        caja = np.s_[ys.min():ys.max() + 1, x0 + xs.min():x0 + xs.max() + 1]
+        print("  esquina", x0 + xs.min(), ys.min())
+        guardar(reducir(cuerpo[caja], 0.17 * DOBLE), f"toro_diagonal_{nombre}")
+        guardar(reducir(horquilla[caja], 0.17 * DOBLE), f"toro_diagonal_{nombre}_horquilla")
+
+
+def palanca():
+    print("Palanca del móvil (54)")
+    h = quitar_magenta(abrir("54_palanca.jpeg"))
+    pieza(h, (0, 0, 1500, h.shape[0]), 232, "palanca_base")
+    pieza(h, (1500, 0, h.shape[1], h.shape[0]), 96, "palanca_boton")
+
+
 def flejes():
     print("Flejes, rampa y placas (24)")
     archivo = "24_flejes_rampa_placas.png"
@@ -769,6 +806,8 @@ if __name__ == "__main__":
     patio()
     almacen_pequeno()
     vehiculos()
+    toro_diagonal()
+    palanca()
     interfaz()
     alex()
     fichas()

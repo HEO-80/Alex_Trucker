@@ -13,9 +13,9 @@ config_version=5
 config/name="Alex Trucker"
 run/main_scene="res://escenas/menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://assets/icono.png"
 boot_splash/bg_color=Color(0.094, 0.149, 0.227, 1)
 boot_splash/show_image=false
+config/icon="res://assets/icono.png"
 
 [autoload]
 

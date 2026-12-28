@@ -19,6 +19,13 @@ extends Resource
 @export var ancla_lado := Vector2.ZERO
 @export var ancla_arriba := Vector2.ZERO
 @export var ancla_abajo := Vector2.ZERO
+## Solo los que giran poco a poco. Mirando a la derecha, con la horquilla aparte
+@export var textura_diagonal_arriba: Texture2D
+@export var textura_diagonal_abajo: Texture2D
+@export var horquilla_diagonal_arriba: Texture2D
+@export var horquilla_diagonal_abajo: Texture2D
+@export var ancla_diagonal_arriba := Vector2.ZERO
+@export var ancla_diagonal_abajo := Vector2.ZERO
 @export_group("Posiciones")
 @export var palet_lado := Vector2.ZERO
 @export var palet_arriba := Vector2.ZERO

@@ -94,6 +94,10 @@ func recta() -> bool:
 
 ## La velocidad que toca, con la inercia de la máquina.
 func _acercar(objetivo: Vector2, delta: float) -> Vector2:
+	return _inercia(objetivo, delta)
+
+
+func _inercia(objetivo: Vector2, delta: float) -> Vector2:
 	var frena := objetivo.length() < vel.length() or objetivo.dot(vel) < 0
 	return vel.move_toward(objetivo, (tipo.frenada if frena else tipo.aceleracion) * delta)
 

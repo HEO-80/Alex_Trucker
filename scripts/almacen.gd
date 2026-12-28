@@ -116,6 +116,11 @@ func escala_en(_p: Vector2) -> float:
 	return 1.0
 
 
+## El que ha comprado Alex. Si tiene los dos, el ágil.
+static func _toro_de_alex() -> Toro:
+	return Toro.new() if Partida.toro_agil() else ToroBarato.new()
+
+
 ## Empujón lateral suave para encarar un sitio, en px/s.
 func ayuda(_t: Traspaleta, _entrada: Vector2) -> float:
 	return 0.0

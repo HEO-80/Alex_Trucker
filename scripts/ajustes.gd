@@ -104,7 +104,7 @@ const DOBLE_AGUANTA := 0.02  ## Con flejes y film
 
 const ROTAS_CAIDA_PRECINTADO := 1  ## Cajas que se rompen si cae un palet precintado
 const PEDIDO_TIENDA := 3  ## En el que se abre la tienda
-const SE_MONTA: Array[String] = ["toro", "direccion", "frenos", "suspension", "estabilidad", "refrigeracion", "motor", "turbo"]  ## Lo que espera a volver al almacén
+const SE_MONTA: Array[String] = ["toro", "toro_agil", "direccion", "frenos", "suspension", "estabilidad", "refrigeracion", "motor", "turbo"]  ## Lo que espera a volver al almacén
 const PEDIDO_FLEJES := 2  ## En el que se aprende a precintar
 
 # --- Herramientas ---
@@ -369,6 +369,11 @@ const VELOCIDAD_HUECO := 0.18  ## Fracción de velocidad con el palet atascado
 const EMPUJE := 0.17  ## Por cada px/s que cambia la velocidad
 const EMPUJE_VERTICAL := 0.6  ## Fracción del empuje al acelerar arriba o abajo
 const EMPUJE_GIRO := 14.0  ## Al girar a velocidad máxima
+## El toro ágil derrapa si al girar va hacia un lado más rápido que esto, en px/s
+const TORO_DERRAPE := 60.0
+const TORO_AGARRE := 330.0  ## Px/s que pierde por segundo hacia ese lado. Menos: derrapa más
+const TORO_GIRO := 1.8  ## Cuánto más acelera hacia el lado nuevo
+## El toro barato gira en el sitio y no va de lado
 const TORO_VUELTA := 3.8  ## Radianes por segundo que gira: 90 grados en 0,4 s
 const TORO_ATRAS := 0.8  ## Lo que corre marcha atrás, de lo que corre hacia delante
 const TORO_ENCARA := 0.22  ## Radianes de error de la palanca o el dedo que se corrigen para ir recto

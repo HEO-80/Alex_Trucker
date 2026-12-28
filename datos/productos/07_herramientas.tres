@@ -11,4 +11,5 @@ descripcion = "En las averías, 12 s más. Y arreglas el suelo por 30 €."
 precio = 250
 foto = ExtResource("2")
 disponible = true
+pagina = 1
 de_serie = false

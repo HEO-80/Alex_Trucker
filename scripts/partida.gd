@@ -179,8 +179,13 @@ static func cara_animo() -> String:
 	return "cara_contento" if animo > 0 else ("cara_triste" if animo < 0 else "")
 
 
+## "toro" vale para cualquiera de los dos.
 static func tiene(producto: String) -> bool:
-	return producto in Guardado.leer("compras")
+	return producto in Guardado.leer("compras") or (producto == "toro" and toro_agil())
+
+
+static func toro_agil() -> bool:
+	return "toro_agil" in Guardado.leer("compras")
 
 
 ## El nivel de una pieza del camión, de 0 a 3. Está en "compras" una vez por nivel.

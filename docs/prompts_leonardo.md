@@ -262,24 +262,45 @@ Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo que los productos 
 
 ## 51_piezas_camion_2.png
 
-Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo que `50_mejoras_camion.png`. Fondo magenta liso (#FF00FF). Una fila de 2 objetos separados, vistos en tres cuartos, sin texto: barra estabilizadora de camión con sus dos bieletas; equipo de frío de camión, una caja blanca con ventilador y rejilla.
+```
+Game shop icons sheet, detailed 16-bit pixel art, bold dark outlines, soft cel shading. Horizontal 16:9 image. Exactly 2 separate truck spare parts side by side, one centered in each half, three-quarter view, wide empty space between them: 1) truck anti-roll bar, a thick bent steel bar with a short metal link at each end; 2) truck refrigeration unit, a white metal box with a round fan and a black grille.
+No text, no logos, no shadows on the background, solid flat pure magenta background (#FF00FF).
+```
 
 ## 52_trafico_diagonal.png
 
-Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo y tamaño que `16_trafico.png` y `18_trafico_frente_espaldas.png`. Fondo magenta liso (#FF00FF). Los mismos vehículos del tráfico, incluido el coche de policía, en dos filas: arriba, en diagonal hacia abajo a la derecha; abajo, en diagonal hacia arriba a la derecha.
+```
+Game sprite sheet, detailed 16-bit pixel art, bold dark outlines, soft cel shading, high top-down three-quarter camera angle like a 16-bit RPG. Horizontal 16:9 image. Exactly 10 separate vehicles in a grid of 5 columns and 2 rows, one centered in each cell, complete, same scale, wide empty space between them.
+Columns, from left to right: 1) small blue car; 2) red car; 3) old dull green van; 4) generic police car, white and dark blue with blue lights on the roof; 5) yellow farm tractor.
+TOP ROW: each vehicle driving diagonally toward the bottom right corner, front visible. BOTTOM ROW: the same five vehicles driving diagonally toward the top right corner, seen from behind.
+No text, no logos, no shadows on the background, solid flat pure magenta background (#FF00FF).
+```
 
 ## 53_campo_obstaculos.png
 
-Pixel art de 16 bits, contorno oscuro grueso, vista cenital de tres cuartos. Fondo magenta liso (#FF00FF). 4 columnas x 1 fila, separados: árbol frondoso, casa de campo pequeña, valla de madera, roca grande.
+Árboles y matorrales, para que los animales salgan de detrás de algo.
 
-## 54_palanca.png
-
-Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo azul marino y metal que los botones del juego. Fondo magenta liso (#FF00FF). 2 columnas x 1 fila, vistos de frente y separados: base redonda de palanca, azul oscuro con borde metálico y una flecha amarilla en cada uno de los cuatro lados; botón redondo amarillo de la palanca, más pequeño, con brillo.
-
-## 55_toro_diagonal.png
-
-Pixel art de 16 bits, contorno oscuro grueso, el mismo toro rojo con Alex y el mismo tamaño que en el juego, vista cenital de tres cuartos. Fondo magenta liso (#FF00FF). 2 columnas x 1 fila, separados: en diagonal hacia abajo a la derecha; en diagonal hacia arriba a la derecha.
+```
+Game sprite sheet, detailed 16-bit pixel art, bold dark outlines, soft cel shading, high top-down three-quarter camera angle like a 16-bit RPG. Horizontal 16:9 image. Exactly 8 separate countryside plants in a grid of 4 columns and 2 rows, one centered in each cell, complete, not cropped, wide empty space between them.
+TOP ROW, four different trees: 1) leafy round oak tree with a thick brown trunk; 2) umbrella pine with a flat wide crown; 3) olive tree with a twisted trunk and silvery green leaves; 4) tall narrow dark green cypress.
+BOTTOM ROW, four different bushes: 5) big dense dark green bush, wide enough to hide a cow behind it; 6) medium round bush with small yellow flowers; 7) long low hedge of wild shrubs; 8) clump of tall dry golden grass.
+Natural Spanish countryside greens. No ground under them, no animals, no people. No text, no logos, no shadows on the background, solid flat pure magenta background (#FF00FF).
+```
 
 ## 56_motor_turbo.png
 
-Pixel art de 16 bits, contorno oscuro grueso, el mismo estilo que `50_mejoras_camion.png`. Fondo magenta liso (#FF00FF). 2 columnas x 1 fila, vistos en tres cuartos, separados y sin texto: motor diésel de camión; turbocompresor metálico.
+```
+Game shop icons sheet, detailed 16-bit pixel art, bold dark outlines, soft cel shading. Horizontal 16:9 image. Exactly 2 separate truck spare parts side by side, one centered in each half, three-quarter view, wide empty space between them: 1) big grey diesel truck engine with belts and pipes; 2) shiny metal turbocharger, a snail-shaped housing with a visible turbine wheel.
+No text, no logos, no shadows on the background, solid flat pure magenta background (#FF00FF).
+```
+
+## 57_camino_tierra.png
+
+Caminos de tierra que atajan.
+
+```
+Game tile sheet, detailed 16-bit pixel art, seen from directly above (flat top-down view, no perspective). Horizontal 16:9 image. Exactly 2 separate square tiles of the same size, side by side, with a wide gap between them.
+LEFT TILE: a straight horizontal dirt country road crossing the square from the left edge to the right edge, perfectly horizontal and centered. The road is one third of the height of the square. Light brown packed earth, two darker parallel wheel tracks, a few small stones, irregular grassy edges. Above and below the road, flat olive green grass (#879F48) with a few small tufts.
+RIGHT TILE: the same square, but the road starts on the left edge as dark grey asphalt with a yellow center line and thin white side lines, and in the middle of the square the asphalt breaks up and becomes the same light brown dirt road, which continues to the right edge. Same road width and same grass as the left tile.
+The road touches the edges at exactly the same height in both tiles, so they join seamlessly. No vehicles, no people, no signs, no text, solid flat pure magenta background (#FF00FF) around the two tiles.
+```

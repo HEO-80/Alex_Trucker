@@ -64,6 +64,9 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `48_patio.png,.jpeg` | Sí | Fondo de marcha atrás |
 | `49_grietas_carretera.png.jpeg` | Sí | Grietas, hoyos y piedras de la carretera |
 | `50_mejoras_camion.png.jpeg` | Sí | Dirección, frenos y suspensión en la tienda, y el mecánico con su furgoneta |
+| `54_palanca.jpeg` | Sí | La palanca redonda del móvil |
+| `55_toro_diagonal.jpeg` | Sí | Los dos toros, en diagonal |
+| `55_camion_rojo_sin_usar.jpeg` | No | Salió un camión en vez del toro |
 
 ## Faltan
 
@@ -74,11 +77,10 @@ El texto para Leonardo está en `docs/prompts_leonardo.md`.
 | `44_tuberias.png` como se pidió: pieza tapada, bloqueada, tubo rápido con rayo, lento con copo, tubo roto, placa vacía y placa con llave | La avería | No: se usan la placa de metal, la barrera de la 47, los tubos amarillo y azul y el charco de la 45 |
 | Caras de reacción de la novia y del policía | Que se note con la cara si la excusa ha colado. Sin nombre ni texto todavía | No: ahora se nota por la frase |
 | `51_piezas_camion_2.png`: barra estabilizadora y equipo de frío | Fichas de estabilidad y refrigeración | No: se ven la rueda de la moto y una nevera |
-| `55_toro_diagonal.png`: el toro en diagonal | Que el toro gire sin saltos entre dibujos | No: se inclinan los de lado, de frente y de espaldas |
 | `56_motor_turbo.png`: motor y turbo de camión | Fichas de motor y turbo | No: se ven la flecha de acelerar y un brazo |
 | `52_trafico_diagonal.png`: los coches y la policía en diagonal | Que el tráfico y la patrulla giren tan bien como el camión | No: solo hay de lado, de frente y de espaldas, inclinados hasta 22 grados |
-| `54_palanca.png`: la palanca redonda para conducir en el móvil | La palanca de la carretera | En parte: usa el estilo de los botones y sus flechas |
-| `53_campo_obstaculos.png`: árbol, casa, valla y roca | Obstáculos campo a través | No: el campo está vacío |
+| `53_campo_obstaculos.png`: cuatro árboles y cuatro matorrales | Que los animales salgan de detrás de algo | Sí: sin ella no se puede hacer |
+| `57_camino_tierra.png`: recta de tierra y paso de asfalto a tierra | Los caminos de tierra que atajan | Sí: sin ella no se puede hacer |
 
 ## Preparadas que no usa nadie
 

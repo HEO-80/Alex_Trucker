@@ -128,7 +128,8 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Apilar:** con la traspaleta normal, nunca. Con el toro, dos de alto. En la parte 2 también podrán la elevadora, la retráctil y, en los pasillos, la trilateral.
 - **Varios palets juntos:** ver Habilidad.
 - **Cajas desordenadas:** los palets salen con las cajas sueltas y mal puestas. Se queda así: es parte del trabajo.
-- **Toro:** algo más rápido que la traspaleta. Gira casi en el sitio, en cualquier ángulo, pero nunca va de lado: avanza y retrocede por donde mira. Después de dejar un palet hay que dar marcha atrás para sacar la horquilla antes de girar.
+- **Toro ágil:** cuesta más, carga lo mismo y es más fácil. Va hacia donde se pulsa, también de lado, y derrapa si se gira lanzado, como el primero que tuvo el juego. Se puede comprar sin tener el barato. Con los dos, se usa el ágil.
+- **Toro barato:** algo más rápido que la traspaleta. Gira casi en el sitio, en cualquier ángulo, pero nunca va de lado: avanza y retrocede por donde mira. Después de dejar un palet hay que dar marcha atrás para sacar la horquilla antes de girar.
 - **Lo que se cae se pierde:** un palet suelto que se cae ni sale otra vez ni se cobra. Uno precintado se levanta, con las cajas rotas que lleve. Las neveras que se caen también se pierden.
 - **Dentro del camión** solo se coge el palet más cercano a la puerta. Para llegar al del fondo hay que sacar antes el de delante. Dejarlos sigue igual.
 - **Tiempo:** justo. En un camión lleno, 375 segundos para cargar 10 palets con el toro y 220 para descargarlos.
@@ -173,6 +174,7 @@ Los palets grises pesan 1,4 veces más. Los valores son `PESO_...` en `ajustes.g
 - **En Opciones** se puede poner "Volante": izquierda y derecha del camión, con pedales de acelerar y frenar.
 - **Es viejo:** tarda en girar y en coger velocidad, da un tirón al arrancar y frena largo. Si no se pulsa nada, se va muy poco a poco a la derecha. Las piezas de la tienda lo quitan.
 - **Campo a través:** se sale y se entra por donde se quiera. Por la hierba va al 60 % y la carga se mueve más. Solo paran los edificios, las vallas, el piquete y los camiones aparcados. No hay dibujos de árboles, casas ni rocas para el campo.
+- **Pendiente, falta la imagen:** árboles y matorrales junto a la carretera, de donde salen los animales (`53_campo_obstaculos.png`), y caminos de tierra que atajan y en los que se va más despacio (`57_camino_tierra.png`).
 - Frenazos, baches, golpes y curvas rápidas rompen cajas, sobre todo en los palets sueltos.
 - Se cruzan personas y animales: en el pueblo, niños, abuelas, perros gatos y gallinas; en el campo, vacas, ovejas, jabalíes y alces. En la carretera helada, solo alces.
 - **A personas y animales nunca se les atropella:** se apartan, y el frenazo mueve la carga.
@@ -357,7 +359,8 @@ En los 12 primeros, comprando, gana 9.246 €. El toro llega al acabar el pedido
 | Cartón reforzado | 40 €, dura 2 pedidos | Se rompe la mitad | 8 % |
 | Herramientas | 250 € | Arregla baches y huecos para siempre | 5 %, y 30 € por arreglo |
 | Plástico | 60 €, dura 1 pedido | Solo se rompe con golpes fuertes | 16 % |
-| Toro | 600 € | Apila: más palets por pedido | Más palets |
+| Toro | 600 € | Apila: más palets por pedido. No va de lado: cuesta manejarlo | Más palets |
+| Toro ágil | 1.000 € | Apila igual y va hacia donde se pulsa, también de lado | Más palets |
 | Metálica | 90 €, dura 1 pedido | No se rompe, pero pesa: frena y gira peor | 25 % |
 | Dirección, 3 niveles | 90, 220 y 420 € | Deja de irse a la derecha y gira más cerrado | 2 % por nivel |
 | Frenos, 3 niveles | 90, 220 y 420 € | Frena antes | 2 % por nivel |

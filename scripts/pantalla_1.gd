@@ -412,7 +412,7 @@ func _input(evento: InputEvent) -> void:
 
 
 func _maquina() -> Traspaleta:
-	var t := Toro.new() if con_toro else Traspaleta.new()
+	var t := _toro_de_alex() if con_toro else Traspaleta.new()
 	t.tipo = Ajustes.TORO if con_toro else Ajustes.TRASPALETA
 	t.position = Vector2(640, 500) if con_toro else Vector2(650, 412)
 	return t
@@ -1367,7 +1367,7 @@ func _que_toca() -> Array:
 		return ["¡%s! NO SALE OTRA VEZ NI SE COBRA" % ("NEVERA PERDIDA" if cinta else "PALET PERDIDO"), Vector2.ZERO]
 	var llevado := traspaleta.palet
 	var delante: Palet = null if llevado else palet_en(traspaleta.punto_horquilla())
-	if traspaleta is Toro and traspaleta.sin_sitio > 0.5:
+	if traspaleta is ToroBarato and traspaleta.sin_sitio > 0.5:
 		return ["AQUÍ NO PUEDE GIRAR: DA MARCHA ATRÁS", Vector2.ZERO]
 	if llevado == null and delante == null:
 		var tapado := super.palet_en(traspaleta.punto_horquilla())

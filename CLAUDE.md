@@ -46,7 +46,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - El material se repone en cada pedido (`Ajustes.MATERIAL`) y no se acumula. Se compra un paquete de flejes y otro de film por camión (`Ajustes.PAQUETE`).
 - Un palet suelto que se cae se pierde: ni sale otra vez ni se cobra.
 - Dentro del camión se coge primero el palet más cercano a la puerta.
-- El toro gira casi en el sitio, pero nunca avanza de lado.
+- Hay dos toros. El barato gira casi en el sitio, pero nunca avanza de lado. El ágil, más caro, va hacia donde se pulsa, también de lado. `Partida.tiene("toro")` vale para los dos.
 - Las cajas compradas se gastan: reforzado, 2 pedidos; plástico y metálica, 1 (`Ajustes.CAJAS_USOS`).
 - Si se choca con la policía, persigue y multa.
 - Los atajos son opcionales, más cortos y con hoyos.
@@ -114,6 +114,7 @@ Scripts que hay que conocer:
 - `minimapa.gd`: el mapa del viaje, si se ha comprado.
 - `patrulla.gd` y `persecucion.gd`: la policía. Corre más en recta, gira peor y va lenta por la hierba.
 - `pista.gd`: campo abierto para tocar el camión, solo en PRUEBAS.
+- `toro.gd` (el ágil y el dibujo en 8 direcciones) y `toro_barato.gd`, que hereda de él.
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
 - `torre.gd`, que hereda de `almacen.gd`, `palet_torre.gd` y `foto_torre.gd`: el reto. La torre se calcula, sin física.
 - `pantalla.gd`: F9 oculta los marcadores, solo en pruebas. Para el juego con el móvil en vertical.
@@ -159,6 +160,8 @@ Un producto se puede comprar con `disponible = true`, que se pone cuando ya hace
 ## Imágenes
 
 Cuáles hay, dónde se usan y cuáles faltan: `docs/imagenes.md`.
+
+Al pedir una imagen, el texto para generarla va entero en la respuesta y no menciona otras imágenes ni nada del proyecto: el generador no las conoce.
 
 1. El original va a `arte_original/`, nunca a `assets/`: engordaría la versión web.
 2. Un script de `herramientas/` lo recorta, le quita el fondo y lo reduce.

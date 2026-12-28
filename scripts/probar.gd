@@ -14,6 +14,7 @@ const LISTA: Array[Dictionary] = [
 	{"id": "trayecto", "nombre": "PRIMER TRAYECTO", "estado": HECHO, "escena": "trayecto", "fase": "intro"},
 	{"id": "traspaleta", "nombre": "ALMACÉN CON LA TRASPALETA", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
 	{"id": "toro", "nombre": "ALMACÉN CON EL TORO", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
+	{"id": "toro_agil", "nombre": "ALMACÉN CON EL TORO ÁGIL", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
 	{"id": "viaje", "nombre": "VIAJE DE ENTREGA NORMAL", "estado": HECHO, "escena": "viaje", "fase": "viaje"},
 	{"id": "piquete", "nombre": "VIAJE CON PIQUETE", "estado": HECHO, "escena": "viaje", "fase": "viaje"},
 	{"id": "llamadas", "nombre": "VIAJE CON LLAMADAS", "estado": HECHO, "escena": "viaje", "fase": "viaje", "camino": 24,
@@ -145,12 +146,16 @@ static func _preparar() -> void:
 				for i in maxi(1, p.precios.size()):
 					compras.append(String(p.id))
 		pon.call("caja", "plastico")
+	if actual.id in ["traspaleta", "toro"]:
+		compras.erase("toro_agil")
 	if actual.id == "traspaleta":
 		compras.erase("toro")
+	elif actual.id == "toro_agil" and "toro_agil" not in compras:
+		compras.append("toro_agil")
 	elif (actual.id in ["toro", "torre_toro"] or averia() == "hidraulico") and "toro" not in compras:
 		compras.append("toro")
 	pon.call("compras", compras)
-	if actual.id == "toro":
+	if actual.id in ["toro", "toro_agil"]:
 		pon.call("equilibrio", Ajustes.EQUILIBRIO_NIVELES[-1])  # lleva hasta tres palets
 	# El almacén en el que está: donde descargó el pedido de antes o donde va a descargar
 	var aqui: int = dificultad if actual.fase == "descarga" else dificultad - 1

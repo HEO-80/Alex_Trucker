@@ -67,7 +67,7 @@ static func controles_trayecto() -> Array:
 static func controles_almacen() -> Array:
 	if Partida.tiene("toro"):
 		var filas := _controles_almacen()
-		filas.insert(1, [["TORO"], "Gira y avanza, no va de lado. Hacia atrás, marcha atrás"])
+		filas.insert(1, [["TORO"], "Va hacia donde pulsas, también de lado" if Partida.toro_agil() else "Gira y avanza, no va de lado. Hacia atrás, marcha atrás"])
 		return filas
 	return _controles_almacen()
 

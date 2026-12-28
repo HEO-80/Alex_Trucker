@@ -68,7 +68,7 @@ func _ready() -> void:
 
 
 func _maquina() -> Traspaleta:
-	var t := Toro.new() if con_toro else Traspaleta.new()
+	var t := _toro_de_alex() if con_toro else Traspaleta.new()
 	t.tipo = Ajustes.TORO if con_toro else Ajustes.TRASPALETA
 	t.position = A - t.tipo.punto_palet(Vector2i.RIGHT)
 	return t

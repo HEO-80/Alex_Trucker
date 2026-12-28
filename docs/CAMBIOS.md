@@ -4,6 +4,10 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 28-12-2026, falta que Héctor lo pruebe
 
+- Dos toros en la tienda: el de siempre, barato (600 €) y más difícil, y el ágil (1.000 €), que va hacia donde se pulsa, también de lado
+- Los dos toros tienen dibujos en diagonal: giran sin saltos
+- La palanca del móvil, con su dibujo
+- Las herramientas pasan a la página MÁS COSAS de la tienda
 - El camión pesa: con cajas metálicas, y cuanto más lleno, acelera, frena y gira peor
 - Desde el pedido 3 llega un camión que hay que vaciar para cargar el de Alex: dos descargas y una carga por cobro
 - Muelle lleno nuevo: van llegando camiones para vaciar o llenar, hasta tres a la vez, con su tiempo, su prisa y cola fuera. El que se va sin terminar no se cobra
