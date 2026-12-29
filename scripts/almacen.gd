@@ -57,6 +57,7 @@ var _medidor: Medidor
 var _interfaz: Control
 var _panel: Control
 var _titulo: Control
+var _ritmo := 1.0  # baja a Ajustes.DESPACIO con la C
 var _pista: Label  ## Lo que toca hacer ahora
 var _flecha := Sprite2D.new()  ## Señala dónde
 var _c_tiempo: Contador
@@ -436,7 +437,8 @@ func _physics_process(delta: float) -> void:
 	if _quieto():
 		entrada = Vector2.ZERO
 	var inclinar := Input.get_axis("inclinar_izquierda", "inclinar_derecha") + _inclinar_tactil
-	traspaleta.mover(entrada.limit_length(), clampf(inclinar, -1, 1), delta)
+	_ritmo = move_toward(_ritmo, Ajustes.DESPACIO if Input.is_action_pressed("despacio") else 1.0, (1.0 - Ajustes.DESPACIO) / Ajustes.DESPACIO_CAMBIO * delta)
+	traspaleta.mover(entrada.limit_length() * _ritmo, clampf(inclinar, -1, 1), delta)
 	_marcar_casilla()
 	if traspaleta.palet and not traspaleta.palet.tipo.placa:
 		_medidor.mostrar(traspaleta.equilibrio, Vector2(traspaleta.palet.position.x, maxf(traspaleta.parte_mas_alta() - 22, -20)))
@@ -519,6 +521,13 @@ func _perder() -> void:
 	Partida.anotar(0, cajas_rotas)
 	_fin_de_partida()
 	_panel = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], Probar.al_acabar([["REINTENTAR", _repetir], ["MENÚ", _ir_al_menu]]))
+	if _por_que() != "":
+		Ui.poner_mensaje(_panel, _por_que())
+
+
+## Por qué se ha perdido y qué hacer, si no es solo por ir lento.
+func _por_que() -> String:
+	return ""
 
 
 func _fin_de_partida() -> void:

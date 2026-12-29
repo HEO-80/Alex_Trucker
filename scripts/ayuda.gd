@@ -40,7 +40,21 @@ static func mostrar(padre: Node, titulo: String, objetivo: String, filas: Array,
 	for i in lista.size():
 		columna.add_child(lista[i])
 		columna.move_child(lista[i], 1 + i)
+	_encoger(c)
 	return c
+
+
+## Con mucho texto y muchas filas no cabría en la pantalla: se ve entero, más pequeño.
+static func _encoger(c: Control) -> void:
+	await c.get_tree().process_frame
+	await c.get_tree().process_frame
+	if not is_instance_valid(c):
+		return
+	var alto: float = c.get_meta("columna").get_parent().size.y
+	if alto > c.size.y - 12.0:  # al no caber, empieza en el borde de arriba
+		c.pivot_offset = Vector2(c.size.x / 2, 0)
+		c.scale = Vector2.ONE * (c.size.y - 12.0) / alto
+		c.position.y = 6
 
 
 ## Si el camión va hacia donde se pulsa en la pantalla. Si no, con volante. Se cambia en Opciones.
@@ -78,6 +92,7 @@ static func _controles_almacen() -> Array:
 			[["INCLINAR"], "Mantén y desliza: endereza la carga"]]
 	return [[FLECHAS + [Mando.tecla("moverse")], "Moverse"], [[Mando.tecla("horquilla")], "Coger y soltar el palet"],
 		[[Mando.tecla("inclinar_izquierda"), Mando.tecla("inclinar_derecha")], "Enderezar la carga"],
+		[[Mando.tecla("despacio")], "A medias: ir despacio" if Mando.activo else "Mantenida: ir despacio"],
 		[[Mando.tecla("girar")], "Girar un palet cruzado"], [[Mando.tecla("pausa")], "Pausa"]]
 
 

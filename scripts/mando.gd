@@ -16,7 +16,7 @@ const RESPUESTAS := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B]
 const PLANTARSE := JOY_BUTTON_Y
 const NOMBRES := {  ## Con teclado y con mando
 	"acelerar": ["FLECHA ARRIBA", "RT"], "atras": ["FLECHA ABAJO", "LT"], "volante": ["FLECHAS", "PALANCA"], "freno": ["ESPACIO", "LT"],
-	"horquilla": ["ESPACIO", "A"], "girar": ["R", "X"], "pausa": ["ESC", "START"], "info": ["I", "SELECT"],
+	"despacio": ["C", "PALANCA"], "horquilla": ["ESPACIO", "A"], "girar": ["R", "X"], "pausa": ["ESC", "START"], "info": ["I", "SELECT"],
 	"inclinar_izquierda": ["Q", "LB"], "inclinar_derecha": ["E", "RB"], "inclinar": ["Q / E", "LB / RB"],
 	"moverse": ["WASD", "PALANCA"], "plantarse": ["INTRO", "Y"], "0": ["1", "X"], "1": ["2", "Y"], "2": ["3", "B"],
 }
@@ -26,11 +26,12 @@ static var activo := false  ## Lo último que se ha tocado es el mando
 
 
 static func preparar() -> void:
-	if not InputMap.has_action("info"):
-		var i := InputEventKey.new()
-		i.physical_keycode = KEY_I
-		InputMap.add_action("info")
-		InputMap.action_add_event("info", i)
+	for a: Array in [["info", KEY_I], ["despacio", KEY_C]]:
+		if not InputMap.has_action(a[0]):
+			var i := InputEventKey.new()
+			i.physical_keycode = a[1]
+			InputMap.add_action(a[0])
+			InputMap.action_add_event(a[0], i)
 	for accion: String in BOTONES:
 		var b := InputEventJoypadButton.new()
 		b.device = -1

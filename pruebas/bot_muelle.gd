@@ -15,6 +15,7 @@ var tics := 0
 var atascos := 0
 var viajes := 0  ## A la antesala
 var esperas := 0  ## Tics sin nada que hacer o sin sitio
+var teclas := 0  ## 1: solo teclado, con la C si lleva carga alta. 2: sin la C, parando antes de girar
 var _azar := RandomNumberGenerator.new()
 var _memoria: Array[float] = []
 
@@ -34,14 +35,41 @@ func sigue() -> bool:
 
 
 func _tic(mando: Vector2) -> void:
-	e._arrastre = mando
+	if teclas:
+		_teclear(mando)
+	else:
+		e._arrastre = mando
 	_memoria.append(_t().equilibrio if _t().palet else 0.0)
 	var visto: float = _memoria.pop_front() if _memoria.size() > int(REACCION * 60) else 0.0
-	e._inclinar_tactil = clampf(-visto / 70.0, -1, 1) if absf(visto) > 12.0 else 0.0
+	if teclas:
+		_tecla("inclinar_derecha", visto < -30)
+		_tecla("inclinar_izquierda", visto > 30)
+	else:
+		e._inclinar_tactil = clampf(-visto / 70.0, -1, 1) if absf(visto) > 12.0 else 0.0
 	tics += 1
 	await e.get_tree().physics_frame
 	if is_instance_valid(e):
 		e._arrastre = Vector2.ZERO
+
+
+func _alta() -> bool:
+	return _t().palet != null and not _t().palet.tipo.placa and e._altura(_t().todos()) >= 2
+
+
+func _tecla(accion: String, si: bool) -> void:
+	if si:
+		Input.action_press(accion)
+	else:
+		Input.action_release(accion)
+
+
+## Las teclas de verdad: o se pulsan o no. Cerca del sitio se suelta y, ya despacio, a toques.
+func _teclear(mando: Vector2) -> void:
+	_tecla("despacio", teclas == 1 and _alta())
+	for d: Array in [["derecha", mando.x], ["izquierda", -mando.x], ["abajo", mando.y], ["arriba", -mando.y]]:
+		var cuanto: float = d[1]
+		var va := _t().vel.dot({"derecha": Vector2.RIGHT, "izquierda": Vector2.LEFT, "abajo": Vector2.DOWN, "arriba": Vector2.UP}[d[0]])
+		_tecla(d[0], cuanto >= 0.5 or (cuanto > 0.05 and va < 60.0 and tics % 12 < maxf(5, 12 * cuanto)))
 
 
 func esperar(segundos := REACCION) -> void:
@@ -57,6 +85,8 @@ func _ir(eje: int, hasta: float) -> bool:
 		return true
 	var sala: int = e.sala
 	var torcido := 14 if _azar.randf() < TORCERSE else 0
+	if teclas == 2 and _alta():
+		torcido = 0  # sin la C, con carga alta no se gira en marcha
 	var lado := 1.0 if _azar.randf() < 0.5 else -1.0
 	var parado := 0
 	var prisa := 0.75 if _t().palet and not _t().palet.precintado else 1.0  # suelto, con cuidado
@@ -69,7 +99,7 @@ func _ir(eje: int, hasta: float) -> bool:
 		if absf(falta) < 5.0:
 			return true
 		var m := Vector2.ZERO
-		m[eje] = clampf(falta / 60.0, -prisa, prisa)
+		m[eje] = clampf(falta / (130.0 if teclas and e.con_toro else 60.0), -prisa, prisa)  # con teclas se suelta antes
 		if absf(m[eje]) < 0.25:
 			m[eje] = 0.25 * signf(falta)
 		if torcido > 0 and i > 8:
@@ -182,7 +212,7 @@ func _a_metas(metas: Array) -> bool:
 			await _ir(0, meta[0].x)
 			await _ir(1, meta[0].y)
 			for k in 3:
-				await _tic(Vector2(meta[1]) * 0.3)
+				await _tic(Vector2(meta[1]) * (1.0 if teclas else 0.3))
 			await _frenar()
 			if e.sala != sala:
 				return false
@@ -275,7 +305,7 @@ func coger(p: Palet) -> bool:
 			var d := p.position - _t().punto_horquilla()
 			if d.y > -6:
 				break
-			await _tic(Vector2(clampf(d.x / 20.0, -0.25, 0.25), clampf(d.y / 50.0, -1, -0.3)))
+			await _tic(Vector2(clampf(d.x / 20.0, -0.25, 0.25), clampf(d.y / (130.0 if teclas and e.con_toro else 50.0), -1, -0.3)))
 		await _frenar()
 		await _pulsar()
 		var bien := _t().palet != null
@@ -319,7 +349,7 @@ func meter(puerta: int) -> bool:
 		var d := centro - _t().punto_horquilla()
 		if d.y > -5:
 			break
-		await _tic(Vector2(0, clampf(d.y / 50.0, -1, -0.3)))
+		await _tic(Vector2(0, clampf(d.y / (130.0 if teclas and e.con_toro else 50.0), -1, -0.3)))
 	await _frenar()
 	await _pulsar()
 	var bien := _t().palet == null

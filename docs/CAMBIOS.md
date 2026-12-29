@@ -2,6 +2,12 @@
 
 Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. Lo que pone "falta que Héctor lo pruebe" está hecho, pero solo lo ha probado un bot.
 
+## 29-12-2026, falta que Héctor lo pruebe
+
+- Tecla C: mantenida, las máquinas van a media velocidad, como con la palanca a medias. Solo en el muelle y los almacenes. Un cartel lo dice la primera vez que se coge carga alta
+- Desde la segunda vuelta, antes del muelle lleno, un cartel avisa de que hay que apartar palets. Cuando se está llenando, "Muelle casi lleno" y una flecha hacia el almacén pequeño. Si se pierde por eso, la pantalla final lo dice
+- La ayuda de antes de cada pedido se encoge si no cabe en la pantalla
+
 ## 28-12-2026, falta que Héctor lo pruebe
 
 - El jefe explica una vez los palets numerados, el almacén pequeño y la sala de máquinas

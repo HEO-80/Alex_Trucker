@@ -50,7 +50,7 @@ static func guardar(n: Nivel) -> void:
 		"pedido": n.pedido, "descarga": n.descarga, "semilla": Guardado.leer("semilla"), "tiene_toro": n.tiene_toro,
 		"maquina": n.maquina, "pos": [t.position.x, t.position.y], "dir": [t.dir.x, t.dir.y], "lleva": t.todos().map(_palet),
 		"palets": n.palets.filter(func(p: Palet) -> bool: return not t.lleva(p)).map(_palet), "reponer": n._por_reponer.duplicate(true),
-		"tiempo": n.tiempo, "tiempo_total": n.tiempo_total, "rotas": n.cajas_rotas, "perdidos": n.perdidos, "flejes": n.flejes, "film": n.film,
+		"tiempo": n.tiempo, "tiempo_total": n.tiempo_total, "rotas": n.cajas_rotas, "perdidos": n.perdidos, "segundos_lleno": n._segundos_lleno, "flejes": n.flejes, "film": n.film,
 		"placas": n.placas.map(func(p: Palet) -> Array: return [String(p.tipo.id), p.zona, p.position.x, p.position.y]),
 	}
 	var c := n.camiones
@@ -99,6 +99,7 @@ static func seguir(n: Nivel, d: Dictionary) -> void:
 	n.tiempo_total = d.tiempo_total
 	n.cajas_rotas = int(d.rotas)
 	n.perdidos = int(d.perdidos)
+	n._segundos_lleno = d.get("segundos_lleno", 0.0)
 	n.flejes = int(d.flejes)
 	n.film = int(d.film)
 	if n._txt_flejes:

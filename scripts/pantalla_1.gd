@@ -99,6 +99,13 @@ const TEXTO_NUMEROS := "Cada palet lleva el número de su camión. Los que lleva
 const TEXTO_ALTURA := "En el camión caben tres palets bajos, o uno bajo y uno de cajas altas. En el almacén, hasta cuatro bajos. Cuanto más alta la carga, más despacio hay que girar."
 const TEXTO_FILM := "Film: sujeta mejor que los flejes"
 const TEXTO_ANTESALA := "¿No te cabe? Aparta palets en el almacén pequeño"
+const TEXTO_DESPACIO := {"carga_alta_teclado": "Carga alta: mantén C para ir despacio", "carga_alta_palanca": "Carga alta: mueve la palanca solo a medias"}
+const TEXTO_NO_CABE := "Hoy no cabe todo en el muelle.\nAparta palets en el almacén pequeño."
+const POR_LLENO := "El muelle se llenó y no quedaba sitio para dejar palets.\nAparta los de la M en el almacén pequeño: el paso de la izquierda."
+var casi_lleno := false  ## En el muelle lleno, apenas queda dónde dejar palets
+var _segundos_lleno := 0.0
+var _mirar_lleno := 0.0
+var _flecha_lleno: Sprite2D
 var _puesto: Sprite2D  # el de los flejes
 enum Ensena { NADA, HABLA, FLECHA }  ## La tienda, la primera vez
 var _ensena := Ensena.NADA
@@ -417,10 +424,68 @@ func _process(delta: float) -> void:
 	elif estado == Estado.JUGANDO and camiones and camiones.lleno and _explica.texto == "" and tiempo_total - tiempo > Ajustes.AVISO_MATERIAL + 4.0 and not Guardado.leer("antesala_explicada"):
 		Guardado.escribir("antesala_explicada", true)
 		_ensenar_cartel(TEXTO_ANTESALA)
+	if estado == Estado.JUGANDO and camiones and camiones.lleno and Vueltas.grado(pedido) > 0 and "no_cabe" not in Guardado.leer("explicado"):
+		_avisar_no_cabe()
+	if estado == Estado.JUGANDO and traspaleta.palet and not traspaleta.palet.tipo.placa and _altura(traspaleta.todos()) >= 2 and _explica.texto == "" and _aviso_nuevo == "":
+		var cual := "carga_alta_palanca" if Ui.tactil or Mando.activo else "carga_alta_teclado"
+		if cual not in Guardado.leer("explicado"):
+			Guardado.escribir("explicado", Guardado.leer("explicado") + [cual])
+			_ensenar_cartel(TEXTO_DESPACIO[cual])
 	if estado == Estado.JUGANDO and _explica.texto == "":
 		_primera_vez("camiones" if camiones and sala == Nave.MUELLE else {Nave.ANTESALA: "antesala", Nave.MAQUINAS: "maquinas"}.get(sala, ""))
 	if estado == Estado.JUGANDO and pedido == Ajustes.PEDIDO_TIENDA and not descarga and not Guardado.leer("tienda_presentada") and not Probar.activa and not Partida.propio():
 		_presentar_tienda()
+
+
+## Desde la segunda vuelta, el muelle lleno necesita el almacén pequeño. Una vez, antes de empezar.
+func _avisar_no_cabe() -> void:
+	Guardado.escribir("explicado", Guardado.leer("explicado") + ["no_cabe"])
+	estado = Estado.PAUSA
+	_soltar_dedos()
+	_panel = Ui.cuadro(_interfaz, "MUELLE LLENO", [], [["ENTENDIDO", _continuar]], -1, false)
+	Ui.poner_mensaje(_panel, TEXTO_NO_CABE)
+
+
+## Los sitios del muelle donde aún cabe un palet, sin contar dos veces el mismo hueco.
+func sitios_libres() -> int:
+	var n := 0
+	for y: float in [606, 540]:
+		var x := 215.0
+		while x < 1100:
+			if _vale_para_dejar(Vector2(x, y)):
+				n += 1
+				x += Palet.HUELLA.x + 16
+			else:
+				x += 20
+	return n
+
+
+## Avisa cuando el muelle se está llenando y señala el almacén pequeño.
+func _mirar_si_se_llena(delta: float) -> void:
+	_mirar_lleno -= delta
+	if _mirar_lleno <= 0.0:
+		_mirar_lleno = 0.5
+		var antes := casi_lleno
+		casi_lleno = sitios_libres() <= Ajustes.MUELLE_CASI_LLENO + int(antes)
+		if casi_lleno and not antes:
+			camiones._decir("MUELLE CASI LLENO")
+	if casi_lleno:
+		_segundos_lleno += delta
+	if _flecha_lleno == null:
+		_flecha_lleno = _sprite(load("res://assets/sprites/flecha_ruta.png"), Vector2.ZERO)
+		_flecha_lleno.scale = _flecha.scale
+		_flecha_lleno.rotation = PI
+		_flecha_lleno.z_index = 20
+		add_child(_flecha_lleno)
+	var sitio := Nave.centro_paso(0) + Vector2(56, 0)
+	# Una sola flecha en el paso: la de lo que toca hacer va primero
+	_flecha_lleno.visible = casi_lleno and sala == Nave.MUELLE and not (_flecha.visible and _flecha.position.distance_to(sitio) < 60)
+	_flecha_lleno.position = sitio + Vector2(8 * sin(Time.get_ticks_msec() / 160.0), 0)
+
+
+func _por_que() -> String:
+	var sin_apartar := palets.filter(func(p: Palet) -> bool: return p.destino == Palet.AL_MUELLE and p.casilla.x < 0 and Nave.sala_de(p.position) == Nave.MUELLE).size()
+	return POR_LLENO if sin_apartar >= Ajustes.MUELLE_LLENO_SIN_APARTAR and (casi_lleno or _segundos_lleno > Ajustes.MUELLE_LLENO_CULPA) else ""
 
 
 ## Lo explica una sola vez, con el juego parado.
@@ -468,6 +533,9 @@ func _informacion() -> Array[String]:
 		r.append(TEXTO_FILM)
 	if camiones and camiones.lleno and Guardado.leer("antesala_explicada"):
 		r.append(TEXTO_ANTESALA)
+	var de_ahora: String = "carga_alta_palanca" if Ui.tactil or Mando.activo else "carga_alta_teclado"
+	if TEXTO_DESPACIO.keys().any(func(k: String) -> bool: return k in Guardado.leer("explicado")):
+		r.append(TEXTO_DESPACIO[de_ahora])
 	return r
 
 
@@ -1204,6 +1272,8 @@ func _trabajar(delta: float) -> void:
 		cinta.tic(delta)
 	if camiones and _explica.texto == "":
 		camiones.tic(delta)
+		if camiones.lleno and estado == Estado.JUGANDO:
+			_mirar_si_se_llena(delta)
 	if _arreglando != Vector2.INF:
 		_pulsado += delta
 		if _para_arreglar() != _arreglando:
@@ -1981,13 +2051,17 @@ func sitio_libre(_p: Palet) -> Vector2:
 	for y in [606, 540]:
 		for x in range(215, 1100, 20):
 			var s := Vector2(x, y)
-			if y == 540 and PUERTAS.any(func(q: float) -> bool: return absf(q - x) < 105):
-				continue  # taparía el paso a un camión
-			if mejor.distance_to(traspaleta.position) > s.distance_to(traspaleta.position) and (baches + huecos).all(func(h: Vector2) -> bool: return h.distance_to(s) > 70) and cabe(Rect2(s - Palet.HUELLA / 2, Palet.HUELLA).grow(8), traspaleta.todos()):
+			if mejor.distance_to(traspaleta.position) > s.distance_to(traspaleta.position) and _vale_para_dejar(s):
 				mejor = s
 		if mejor != Vector2.INF:
 			break
 	return mejor
+
+
+func _vale_para_dejar(s: Vector2) -> bool:
+	if s.y == 540 and PUERTAS.any(func(q: float) -> bool: return absf(q - s.x) < 105):
+		return false  # taparía el paso a un camión
+	return (baches + huecos).all(func(h: Vector2) -> bool: return h.distance_to(s) > 70) and cabe(Rect2(s - Palet.HUELLA / 2, Palet.HUELLA).grow(8), traspaleta.todos())
 
 
 func _objetivo_muelle() -> String:
@@ -2183,6 +2257,8 @@ func _fin_de_partida() -> void:
 	super()
 	_barra.visible = false
 	_btn_info.visible = false
+	if _flecha_lleno:
+		_flecha_lleno.visible = false
 
 
 func _poner_dedo(dedo: int, pos: Vector2) -> void:

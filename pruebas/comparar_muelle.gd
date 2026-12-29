@@ -23,7 +23,7 @@ func _ready() -> void:
 		Guardado.ruta = "user://comparar_p%d_%d_%d.json" % [n, a.semilla, a.toro]
 		Guardado.escribir("corto", {"pedido": float(n), "cual": "camion" if a.get("vaciar", 0) else "", "hecho": true, "previo": ""})
 	for d: Array in [["pedido", float(n)], ["fase", "carga"], ["semilla", float(a.semilla)], ["suelo_pedido", float(n - 1)], ["suelo_semilla", float(a.semilla)],
-			["explicacion", 4.0], ["film_explicado", true], ["explicado", ["camiones", "antesala", "maquinas"]], ["antesala_explicada", true], ["tienda_presentada", true]]:
+			["explicacion", 4.0], ["film_explicado", true], ["explicado", ["camiones", "antesala", "maquinas", "no_cabe"]], ["antesala_explicada", true], ["tienda_presentada", true]]:
 		Guardado.escribir(d[0], d[1])
 	var e: Node2D = load("res://escenas/pantalla_1.tscn").instantiate()
 	add_child(e)
@@ -31,6 +31,7 @@ func _ready() -> void:
 	var limite: float = e.tiempo_total
 	var bot := BotMuelle.new(e, a.aparta == 1, a.semilla)
 	add_child(bot)
+	bot.teclas = a.get("teclas", 0)
 	bot.diario = a.get("diario", 0) == 1
 	await bot.jugar()
 	var c: Camiones = e.camiones
@@ -39,11 +40,12 @@ func _ready() -> void:
 		if lleva:  # se ha quedado con uno en la horquilla
 			print("LLEVA %s, girado %s, puerta %d, casilla %s, maq %s %s, dentro %s" % [lleva.tipo.id, lleva.girado, e.puerta_que_conviene(), e.casilla_que_conviene(lleva, 1), e.traspaleta.position, e.traspaleta.dir,
 				e.palets.filter(func(p: Palet) -> bool: return p != lleva).map(func(p: Palet) -> Array: return [p.casilla, p.casillas(), p.position.round()])])
-		print("RESULTADO pedido %d (%s, fase %s, perdidos %d), semilla %d%s: %d s de %d, cargados %d de %d, %d atascos, %d caídas" % [n, Vueltas.juego(n), Guardado.leer("fase"), e.perdidos, a.semilla, " con toro" if a.toro else "",
+		print("RESULTADO pedido %d (%s, fase %s, perdidos %d), semilla %d%s: %d s de %d, cargados %d de %d, %d atascos, %d caídas" % [n, Vueltas.juego(n), Guardado.leer("fase"), e.perdidos, a.semilla, (" con toro" if a.toro else "") + ["", " con teclado y C", " con teclado sin C"][a.get("teclas", 0)],
 			roundi(limite - e.tiempo), roundi(limite), e.palets_cargados(), e.por_cargar(), bot.atascos, Guardado.leer("pedido_caidas")])
 		get_tree().quit()
 		return
 	print("fase %s, perdidos %d, cargados %d de %d, por venir %s, fase %s, muelle %s" % [e.estado, e.perdidos, e.palets_cargados(), e.por_cargar(), c.por_venir, c.fase, e.muelle])
+	print("  casi lleno %d s. Al perder diría: %s" % [roundi(e._segundos_lleno), e._por_que().replace("\n", " ")])
 	print("RESULTADO vuelta %d, %s, semilla %d%s: %d s de %d, listo %s, camiones %d hechos y %d idos, %d apartados, %d s parado, %d atascos, %d caídas" % [a.vuelta + 1, "APARTANDO" if a.aparta else "en el muelle", a.semilla, " con toro" if a.toro else "",
 		roundi(limite - e.tiempo), roundi(limite), c.listo(), c.hechos, c.idos, bot.viajes, bot.esperas / 60.0, bot.atascos, Guardado.leer("pedido_caidas")])
 	get_tree().quit()

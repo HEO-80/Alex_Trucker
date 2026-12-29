@@ -442,6 +442,11 @@ const VELOCIDAD_BACHE := 100.0  ## Por debajo, el bache no afecta
 ## Lo que se mueve la carga según su altura, de 1 a 4. Los palets bajos, como siempre
 const ALTURA_RECTO: Array[float] = [1.0, 1.6, 2.3, 4.2]  ## Al arrancar, frenar o chocar
 const ALTURA_GIRO: Array[float] = [1.0, 10.0, 14.0, 24.0]  ## Al girar
+const DESPACIO := 0.5  ## Con la C, como la palanca a medias
+const DESPACIO_CAMBIO := 0.35  ## Segundos que tarda en pasar de un ritmo al otro: sin tirón
+const MUELLE_CASI_LLENO := 1  ## Con estos sitios libres o menos, avisa
+const MUELLE_LLENO_CULPA := 20.0  ## Segundos así para decir, al perder, que ha sido por eso
+const MUELLE_LLENO_SIN_APARTAR := 3  ## Y con estos palets de la M, o más, sin apartar
 const ALTURA_DESPACIO := 0.5  ## Y lo que queda de eso yendo muy despacio
 const ALTURA_ATADA := 0.6  ## Y si todo va con flejes o film
 const GIRO_AGIL := 0.6  ## El ágil y la traspaleta giran de golpe: esto lo compensa

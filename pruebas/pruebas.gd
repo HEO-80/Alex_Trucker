@@ -16,7 +16,7 @@ func _grupos() -> Array:
 		[["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["CAJAS QUE SE GASTAN", _gastar],
 			["PEDIDOS", _pedidos], ["PESO", _peso], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas],
 			["VUELTAS", _vueltas], ["TIENDA", _tienda], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion], ["APILAR", _apilar], ["CARGA ALTA", _carga_alta],
-			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["ELEGIR TRABAJO SIN RATÓN", _elegir_trabajo], ["INFORMACIÓN DEL MUELLE", _info_muelle], ["LA PRIMERA VEZ", _primera_vez], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
+			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["ELEGIR TRABAJO SIN RATÓN", _elegir_trabajo], ["INFORMACIÓN DEL MUELLE", _info_muelle], ["LA PRIMERA VEZ", _primera_vez], ["TECLA C", _tecla_c], ["MUELLE CASI LLENO", _casi_lleno], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
 		[["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["CONDUCIR HACIA DONDE SE PULSA", _apuntar], ["CONDUCIR CON VOLANTE", _conducir_volante],
 			["CAMINOS DE TIERRA Y PLANTAS", _campo]],
 		[["EL TORO", _toro], ["BATERÍA DEL TORO", _bateria], ["ESTANTERÍAS", _estanterias], ["MUELLE LLENO", _camiones],
@@ -147,6 +147,73 @@ func _entre_pedidos() -> void:
 	_es("de antes: los que ya habían salido cuentan", [Guardado.leer("cortos_hechos"), Guardado.leer("cortos_ronda")], [["tuberia", "aparcar", "camion"], 1.0])
 	_en_disco('{"version": 9, "actual": 0, "partidas": [{"pedido": 9, "cortos": ["tuberia", "camion", "aparcar", "torre", "moto"]}]}')
 	_es("de antes: si eran todos, ya se elige", [Guardado.leer("cortos_hechos"), Guardado.leer("cortos_ronda")], [[], 2.0])
+	_nueva()
+
+
+## Con la C, media velocidad, sin tirón, y la carga alta aguanta el giro.
+func _tecla_c() -> void:
+	var medio := preload("res://pruebas/medir_equilibrio.gd")
+	for maquina: Array in [[], ["toro"], ["toro_agil"]]:
+		var n: Node = await _almacen(maquina)
+		n._explica.saltar()
+		n._aviso_nuevo = ""
+		n.set_process(false)
+		n.set_physics_process(false)
+		n.palets.map(func(p: Palet) -> void: p.position = Vector2(5000, 500))
+		var t: Traspaleta = n.traspaleta
+		var tope := t.tipo.velocidad
+		var corre := func(con_c: bool, tics: int) -> float:
+			if con_c:
+				Input.action_press("despacio")
+			else:
+				Input.action_release("despacio")
+			var salto := 0.0
+			for i in tics:
+				t.position = Vector2(640, 520)
+				var antes := t.vel
+				n._physics_process(1 / 60.0)
+				salto = maxf(salto, (t.vel - antes).length())
+			return salto
+		Input.action_press("derecha")
+		t.dir = Vector2i.RIGHT
+		corre.call(false, 90)
+		var nombre: String = maquina[0] if maquina else "traspaleta"
+		_es(nombre + ": sin la C, a tope", roundi(t.vel.length()), roundi(tope))
+		var frena: float = corre.call(true, 60)
+		_es(nombre + ": con la C, a la mitad", roundi(t.vel.length()), roundi(tope * Ajustes.DESPACIO))
+		_es(nombre + ": al pulsarla frena más suave que al soltar la flecha", frena < t.tipo.frenada / 60.0 * 0.8, true)
+		corre.call(false, 60)
+		_es(nombre + ": al soltarla, otra vez a tope", roundi(t.vel.length()), roundi(tope))
+		Input.action_release("derecha")
+		n.free()
+		_es(nombre + ": girando así, la carga alta aguanta", medio.medir(self, {"traspaleta": "traspaleta", "toro": "toro", "toro_agil": "toro_agil"}[nombre], ["alto"], false, true, Ajustes.DESPACIO) < 100.0, true)
+	_nueva()
+
+
+## El aviso del muelle que se llena y el motivo al perder.
+func _casi_lleno() -> void:
+	var n: Node = await _de_muelle_lleno([])
+	while Vueltas.vuelta(n.pedido) < 1:
+		n.pedido += 1
+	_es("al empezar hay sitio", n.sitios_libres() > Ajustes.MUELLE_CASI_LLENO, true)
+	n._mirar_si_se_llena(1.0)
+	_es("y no avisa", [n.casi_lleno, n._flecha_lleno.visible, n._por_que()], [false, false, ""])
+	while n.sitio_libre(null) != Vector2.INF:
+		n._poner_palet(Pedido.tipo("estandar"), n.sitio_libre(null))
+		n.palets[-1].numerar(Palet.AL_MUELLE)
+	n._flecha.visible = false
+	n._mirar_si_se_llena(1.0)
+	_es("lleno, avisa y señala a la izquierda", [n.casi_lleno, n.camiones.aviso, n._flecha_lleno.visible, n._flecha_lleno.position.x < 200], [true, "MUELLE CASI LLENO", true, true])
+	_es("al perder dice el motivo", n._por_que(), n.POR_LLENO)
+	n.estado = Almacen.Estado.JUGANDO
+	n._process(0.0)
+	_es("el cartel de que no cabe, antes de empezar", [n.estado == Almacen.Estado.PAUSA, "no_cabe" in Guardado.leer("explicado")], [true, true])
+	n._continuar()
+	for p: Palet in n.palets.filter(func(x: Palet) -> bool: return x.destino == Palet.AL_MUELLE and x.casilla.x < 0):
+		p.position = n.antesala_libre(p)
+	n._mirar_si_se_llena(1.0)
+	_es("apartados, ya no avisa ni es la culpa", [n.casi_lleno, n._por_que()], [false, ""])
+	n.free()
 	_nueva()
 
 

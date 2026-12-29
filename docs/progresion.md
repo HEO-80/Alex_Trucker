@@ -153,6 +153,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - La primera vez que hay varios camiones, y al entrar por primera vez en el almacén pequeño y en la sala de máquinas, el jefe lo explica con el juego parado. Sin jefe, sale abajo.
 - El tiempo corre en todas las salas. La cámara sigue a Alex.
 - La antesala no hace falta en un pedido normal ni en el primer muelle lleno. En los siguientes, en la práctica, sí. Un número en su paso dice cuántos palets hay.
+- Desde la segunda vuelta, un cartel lo avisa una vez, antes de empezar. Con un solo sitio libre o ninguno sale "Muelle casi lleno" y una flecha hacia la izquierda. Al perder con tres o más palets de la M sin apartar, la pantalla final dice el motivo y qué hacer.
 - Fuera del muelle, un marcador dice qué piden los camiones. La pausa enseña un plano con los palets y con Alex.
 - Al salir del juego se guarda todo, en la sala que sea (`nave_guardada.gd`). Al acabar el pedido se recogen los palets que sobren, sin perder dinero.
 - No se puede dejar un palet delante de un paso ni en el pasillo de abajo del muelle.
@@ -184,6 +185,7 @@ Desde la segunda vuelta, el bot que no usa la antesala se queda sin sitio y no a
 
 - **Equilibrio:** acelerones, giros y baches mueven la carga. Se corrige inclinando.
 - **Carga alta:** cuanto más alta, más se mueve, sobre todo al girar. Con el mando a tope, un giro tira unas cajas altas o dos o más palets sin flejes; a medias, aguantan. En recto se aguanta siempre, y con cuatro hay que frenar suave. Con flejes o film se mueve un 40 % menos. Un palet bajo va como siempre. Los valores son `ALTURA_RECTO` y `ALTURA_GIRO`, y se miden con `pruebas/medir_equilibrio.tscn`.
+- **Despacio:** con la C mantenida, todas las máquinas van a la mitad, con un cambio suave. Es lo mismo que la palanca a medias.
 - **Apilar:** con la traspaleta normal, nunca. Con el toro, en el camión caben tres bajos, o uno bajo y uno de cajas altas. En el almacén, hasta cuatro bajos, o dos y uno de cajas altas, para cuando falta sitio. Encima de unas cajas altas, nada. En la parte 2 también podrán la elevadora, la retráctil y, en los pasillos, la trilateral.
 - **Varios palets juntos:** ver Habilidad.
 - **Cajas desordenadas:** los palets salen con las cajas sueltas y mal puestas. Se queda así: es parte del trabajo.

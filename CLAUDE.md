@@ -33,6 +33,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Primero móvil, en horizontal. Todo se maneja con táctil, con teclado y con mando. La palanca solo se dibuja en pantallas táctiles.
 - El camión va hacia donde se pulsa en la pantalla, mire hacia donde mire, y nada lo lleva por el carril. Se mueve en 360 grados: 8 direcciones solo con las flechas; palanca, mando y ratón, el ángulo exacto. El modo "Volante" (izquierda y derecha del camión) está en Opciones. No vale para la moto ni para aparcar.
 - Se puede ir campo a través, al 60 %. Es viejo: tarda en girar, arranca a tirones y frena largo. Solo se va a la derecha si no se pulsa nada.
+- En el muelle y los almacenes, la C mantenida es ir a medias (`Ajustes.DESPACIO`). El camión y la moto no la usan.
 - Antes de cada parte salen el objetivo y los controles, y el tiempo no corre.
 
 **Reglas del juego**
@@ -156,7 +157,7 @@ Un producto se puede comprar con `disponible = true`, que se pone cuando ya hace
 - Renderizador Compatibility. Base de 1280x720, `canvas_items`, `expand`. Filtro de texturas Linear.
 - Interfaz anclada a los bordes, respetando la zona segura del móvil. Botones táctiles de 96x96 px como mínimo.
 - Pruebas: `godot --headless --path . res://pruebas/pruebas.tscn`. Pásalas al tocar guardado, dinero, cobro, pedidos, apilar o la nave. Con `-- parte=1` (hasta 4) corre solo un grupo, y se pueden lanzar a la vez.
-- El bot torpe es `pruebas/bot_muelle.gd`; `comparar_muelle.tscn` mide el muelle lleno o, con `pedido=N`, una carga normal. Hay que lanzarlo con `--fixed-fps 60`.
+- El bot torpe es `pruebas/bot_muelle.gd`; `comparar_muelle.tscn` mide el muelle lleno o, con `pedido=N`, una carga normal; con `teclas=1` juega con teclado y la C, y con `teclas=2`, sin ella. Hay que lanzarlo con `--fixed-fps 60`.
 - Al cambiar una pieza de carretera, compruébala en `escenas/prueba_carretera.tscn`. La leyenda de los mapas está en `scripts/recorrido.gd`.
 
 **Web**

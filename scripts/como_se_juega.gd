@@ -123,7 +123,7 @@ func _poner_teclas() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_teclas.add_child(t)
 	for f: Array in [[["arriba", "abajo", "izquierda", "derecha"], "Moverse y conducir"], [["RATÓN"], "Conducir hacia el cursor"], [[Mando.tecla("horquilla")], "Coger, soltar y frenar"],
-			[[Mando.tecla("inclinar_izquierda"), Mando.tecla("inclinar_derecha")], "Enderezar la carga"], [[Mando.tecla("inclinar_derecha"), Mando.tecla("inclinar_izquierda")], "Coger y colgar el móvil"], [[Mando.tecla("girar")], "Girar un palet cruzado"], [[Mando.tecla("pausa")], "Pausa y tienda"]]:
+			[[Mando.tecla("inclinar_izquierda"), Mando.tecla("inclinar_derecha")], "Enderezar la carga"], [[Mando.tecla("despacio")], "A medias: ir despacio" if Mando.activo else "Mantenida: ir despacio"], [[Mando.tecla("inclinar_derecha"), Mando.tecla("inclinar_izquierda")], "Coger y colgar el móvil"], [[Mando.tecla("girar")], "Girar un palet cruzado"], [[Mando.tecla("pausa")], "Pausa y tienda"]]:
 		var linea := HBoxContainer.new()
 		var teclas := HBoxContainer.new()
 		teclas.custom_minimum_size.x = 240
