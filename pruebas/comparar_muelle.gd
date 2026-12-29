@@ -14,7 +14,7 @@ func _ready() -> void:
 	Guardado._bloqueado = true
 	Guardado.escribir("juegos_semilla", 5.0)
 	if a.toro:
-		Guardado.escribir("compras", ["toro_agil"])
+		Guardado.escribir("compras", ["toro_agil"] if a.toro == 1 else ["electrica"])
 	var n := 2
 	while Vueltas.juego(n) != "muelle" or Vueltas.vuelta(n) != a.vuelta:
 		n += 1

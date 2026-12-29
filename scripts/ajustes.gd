@@ -104,7 +104,7 @@ const DOBLE_AGUANTA := 0.02  ## Con flejes y film
 
 const ROTAS_CAIDA_PRECINTADO := 1  ## Cajas que se rompen si cae un palet precintado
 const PEDIDO_TIENDA := 3  ## En el que se abre la tienda
-const SE_MONTA: Array[String] = ["toro", "toro_agil", "direccion", "frenos", "suspension", "estabilidad", "refrigeracion", "motor", "turbo"]  ## Lo que espera a volver al almacén
+const SE_MONTA: Array[String] = ["electrica", "toro", "toro_agil", "direccion", "frenos", "suspension", "estabilidad", "refrigeracion", "motor", "turbo"]  ## Lo que espera a volver al almacén
 const PEDIDO_FLEJES := 2  ## En el que se aprende a precintar
 
 # --- El almacén de las estanterías ---
@@ -131,6 +131,11 @@ const ESTANTE_CENTRO := 24.0  ## Px que se puede apartar del centro
 const ESTANTE_ALTURA := 0.08  ## Y de la altura justa
 
 # --- La batería del toro ---
+const ELECTRICA: TipoVehiculo = preload("res://datos/vehiculos/electrica.tres")
+const ELECTRICA_DURA := 360.0  ## Segundos moviéndose. Es más pequeña que la del toro
+const ELECTRICA_CARGA := 150.0  ## Aparcada en su plaza, lo que tarda en llenarse
+const ALTURA_ELECTRICA := 3  ## Hasta dónde apila en el almacén
+const GIRO_ELECTRICA := 0.5  ## Lo que se mueve la carga alta al girar
 const BATERIA_DURA := 450.0  ## Segundos moviéndose: unos dos pedidos
 const BATERIA_AVISO := 0.2  ## Desde aquí avisa y se puede cambiar
 const BATERIA_LENTO := 0.3  ## A cero, lo que queda de velocidad
@@ -296,10 +301,10 @@ static var corto_estanterias := false  ## El almacén de estanterías entra en l
 const CORTO_EUROS := 20.0  ## Al cobrar, por el minijuego corto de entre dos pedidos, si sale bien
 ## Cómo se llama cada uno en la tienda y los productos que se notan en él
 const JUEGOS := {
-	"almacen": {"nombre": "carga normal", "ayudan": ["toro", "maquina_flejes", "suspension", "estabilidad"]},
+	"almacen": {"nombre": "carga normal", "ayudan": ["electrica", "toro", "maquina_flejes", "suspension", "estabilidad"]},
 	"aparcar": {"nombre": "aparcar marcha atrás", "ayudan": ["direccion"]},
 	"averia": {"nombre": "una avería", "ayudan": ["herramientas"]},
-	"muelle": {"nombre": "muelle lleno", "ayudan": ["toro", "maquina_flejes"]},
+	"muelle": {"nombre": "muelle lleno", "ayudan": ["electrica", "toro", "maquina_flejes"]},
 	"torre": {"nombre": "el reto de la torre", "ayudan": ["toro"]},
 	"moto": {"nombre": "un paquete urgente en moto", "ayudan": []},
 	"contrarreloj": {"nombre": "contrarreloj con la policía", "ayudan": ["motor", "turbo", "direccion", "frenos"]},

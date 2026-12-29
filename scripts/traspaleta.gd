@@ -10,6 +10,8 @@ const CUERPO := Vector2(44, 26)
 const PIES := Vector2(24, 14)
 const ALTO_ALEX := 108.0
 const ALZADO := 9.0
+const VUELTA_VISTA := 8.0  ## Radianes por segundo que gira el dibujo
+const VISTA_DIAGONAL := 60.0  ## Desde esta velocidad, yendo en diagonal se ve en diagonal
 
 var tipo: TipoVehiculo
 var nivel: Node  ## Tiene cabe(), palet_en(), donde_soltar(), factor_suelo(), bache_en()...
@@ -19,10 +21,11 @@ var palet: Palet
 var juntos: Array[Palet] = []  ## Los que lleva debajo de `palet`, de abajo arriba
 var equilibrio := 0.0
 
+var _vista := 0.0  # hacia dónde mira el dibujo
+var _octavo := 0  # el dibujo que toca, en octavos de vuelta
 var _maquina := Sprite2D.new()
 var _alex := Sprite2D.new()
 var _fotogramas := {}
-var _lado_alex := 1
 var _paso := 0.0
 var _alzado := 0.0
 var _desvio_palet := Vector2.ZERO  # el palet llega a su sitio con suavidad
@@ -32,12 +35,13 @@ var _ignorados: Array[Palet] = []  # el palet que lleva y los que acaba de solta
 
 
 func _ready() -> void:
+	_vista = Vector2(dir).angle()
 	y_sort_enabled = true
 	for s: Sprite2D in [_maquina, _alex]:
 		s.centered = false
 		s.scale = Palet.MEDIA_ESCALA
 		add_child(s)
-	for vista in ["lado", "arriba", "abajo"]:
+	for vista in ["lado", "arriba", "abajo", "diagonal_arriba", "diagonal_abajo"]:
 		var lista: Array[Texture2D] = []
 		for n in range(1, 5):
 			var ruta := "res://assets/sprites/alex_%s_%d.png" % [vista, n]
@@ -105,6 +109,11 @@ func _inercia(objetivo: Vector2, delta: float) -> Vector2:
 
 func punto_horquilla(d := dir) -> Vector2:
 	return position + _punto(d)
+
+
+## Dónde se ve la horquilla mientras el dibujo gira.
+func _punto_visto() -> Vector2:
+	return position + tipo.punto_en(_vista)
 
 
 ## Del centro de la máquina a la horquilla, mirando hacia `d`.
@@ -176,12 +185,12 @@ func _girar(entrada: Vector2, _delta: float) -> void:
 	var sitio := _sitio_para_girar(nueva)
 	if sitio == Vector2.INF:
 		return
-	var antes := punto_horquilla()
+	var antes := _punto_visto()
 	_desvio += position - sitio
 	position = sitio
 	dir = nueva
 	if palet:
-		_desvio_palet = antes - punto_horquilla()
+		_desvio_palet = antes - _punto_visto()
 		_desequilibrar(Ajustes.EMPUJE_GIRO * vel.length() / tipo.velocidad * (dir.x if dir.x != 0 else -dir.y), true)
 	_dibujar()
 
@@ -282,7 +291,7 @@ func usar_horquilla() -> void:
 				return
 			position = arrimada
 		palet.casilla = Vector2i(-1, -1)
-		_desvio_palet = palet.position - punto_horquilla()
+		_desvio_palet = palet.position - _punto_visto()
 		equilibrio = 0.0
 		nivel.palet_cogido(palet)
 		return
@@ -344,7 +353,23 @@ func _velocidad_horquilla() -> float:
 	return 50.0
 
 
+## El dibujo pasa por la diagonal en vez de saltar de un lado a otro, y si se va en diagonal se queda
+## en ella. Es solo lo que se ve: para coger y soltar cuenta `dir`.
+func _girar_vista(delta: float) -> void:
+	var va := Vector2(dir).angle()
+	if vel.length() > VISTA_DIAGONAL and vel.dot(Vector2(dir)) > 0 and minf(absf(vel.x), absf(vel.y)) > vel.length() * 0.42 and not nivel.en_camion(self):
+		va = Vector2(signf(vel.x), signf(vel.y)).angle()
+	_vista = rotate_toward(_vista, va, VUELTA_VISTA * delta)
+
+
+## El dibujo que más se parece, de los 8. Cambia un poco después de la mitad, para que no baile.
+func _elegir_octavo() -> void:
+	if absf(angle_difference(_vista, _octavo * PI / 4)) > deg_to_rad(27):
+		_octavo = posmod(roundi(_vista / (PI / 4)), 8)
+
+
 func _animar(delta: float) -> void:
+	_girar_vista(delta)
 	_alzado = move_toward(_alzado, _altura_horquilla(), _velocidad_horquilla() * delta)
 	_desvio = _desvio.move_toward(Vector2.ZERO, 260.0 * delta)
 	_paso += vel.length() * delta
@@ -355,7 +380,7 @@ func _animar(delta: float) -> void:
 			var viene: Vector2 = p.get_meta("viene", Vector2.ZERO).move_toward(Vector2.ZERO, 420.0 * delta)
 			p.set_meta("viene", viene)
 			# El de arriba, un pelo más abajo para que se dibuje después
-			p.position = punto_horquilla() + _desvio_palet + viene + Vector2(0, 0.2 if alto else 0.0) * (1 + juntos.find(p) if p != palet else juntos.size())
+			p.position = _punto_visto() + _desvio_palet + viene + Vector2(0, 0.2 if alto else 0.0) * (1 + juntos.find(p) if p != palet else juntos.size())
 			p.scale = Vector2.ONE * float(nivel.escala_en(p.position))
 			p.levantar(_alzado + alto)
 			p.tambalear(equilibrio)
@@ -368,42 +393,45 @@ func _animar(delta: float) -> void:
 
 
 func _dibujar() -> void:
+	_elegir_octavo()
+	var mira := Vector2.from_angle(_octavo * PI / 4)
+	var refleja := mira.x < -0.1
+	var baja := mira.y > 0.1
 	var vista := "lado"
 	var ancla := tipo.ancla_lado
+	var pies := tipo.alex_lado
 	_maquina.texture = tipo.textura_lado
-	if dir.y != 0:
-		vista = "arriba" if dir.y < 0 else "abajo"
-		ancla = tipo.ancla_arriba if dir.y < 0 else tipo.ancla_abajo
-		_maquina.texture = tipo.textura_arriba if dir.y < 0 else tipo.textura_abajo
-	else:
-		_lado_alex = dir.x
-	_maquina.flip_h = dir.x < 0
-	if dir.x < 0:
+	if _octavo % 2 == 1:
+		vista = "diagonal_abajo" if baja else "diagonal_arriba"
+		ancla = tipo.ancla_diagonal_abajo if baja else tipo.ancla_diagonal_arriba
+		pies = tipo.alex_diagonal_abajo if baja else tipo.alex_diagonal_arriba
+		_maquina.texture = tipo.textura_diagonal_abajo if baja else tipo.textura_diagonal_arriba
+	elif absf(mira.y) > 0.5:
+		vista = "abajo" if baja else "arriba"
+		ancla = tipo.ancla_abajo if baja else tipo.ancla_arriba
+		pies = tipo.alex_abajo if baja else tipo.alex_arriba
+		_maquina.texture = tipo.textura_abajo if baja else tipo.textura_arriba
+	_maquina.flip_h = refleja
+	if refleja:
 		ancla.x = _maquina.texture.get_width() * 0.5 - ancla.x
+		pies.x = -pies.x
 	_maquina.offset = -ancla * 2.0
+	_dibujar_mas(vista, refleja)
 
-	# Alex. Si faltan sus dibujos de espaldas o de frente, se usa el de lado.
 	var fotos: Array = _fotogramas[vista]
-	var pies := tipo.punto_alex(dir)
-	var refleja := false
-	if fotos.is_empty():
-		fotos = _fotogramas["lado"]
-		pies.x -= 22.0 * _lado_alex  # las manos, sobre el mango
-		vista = "lado"
 	var tiempo := int(_paso / 24.0)
-	var foto: Texture2D
-	if vista == "lado":
-		foto = fotos[tiempo % fotos.size()]
-		refleja = _lado_alex < 0
-	else:  # 1, 2, 1 reflejada, 2
-		foto = fotos[(tiempo % 2) % fotos.size()]
+	var foto: Texture2D = fotos[tiempo % fotos.size()]
+	if vista in ["arriba", "abajo"]:  # 1, 2, 1 reflejada, 2
 		refleja = tiempo % 4 == 2
 	_alex.texture = foto
 	_alex.flip_h = refleja
 	_alex.position = pies
-	# Con un solo dibujo, un leve balanceo al andar
-	var bote := 1.5 * absf(sin(_paso / 24.0 * PI)) if fotos.size() == 1 else 0.0
-	_alex.offset = Vector2(-foto.get_width() / 2.0, -(6 + ALTO_ALEX + bote) * 2.0)
+	_alex.offset = Vector2(-foto.get_width() / 2.0, -(6 + ALTO_ALEX) * 2.0)
+
+
+## Lo que se dibuja aparte de la máquina y de Alex.
+func _dibujar_mas(_que: String, _refleja: bool) -> void:
+	pass
 
 
 func parte_mas_alta() -> float:

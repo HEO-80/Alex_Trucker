@@ -33,6 +33,8 @@ extends Resource
 @export var alex_lado := Vector2.ZERO
 @export var alex_arriba := Vector2.ZERO
 @export var alex_abajo := Vector2.ZERO
+@export var alex_diagonal_arriba := Vector2.ZERO
+@export var alex_diagonal_abajo := Vector2.ZERO
 
 @export_group("Suelo que ocupa")
 ## Solo si el conductor va en el dibujo. La traspaleta usa sus propias medidas.

@@ -37,8 +37,8 @@ const PASOS := [
 const RECTANGULOS: Array[Vector2] = [Vector2(808, 423), Vector2(848, 532), Vector2(542, 423), Vector2(498, 532)]
 const SEPARA_PALETS := Vector2(96, 48)
 ## Dónde se aparca cada máquina y el recuadro de su plaza, en px de la imagen
-const PLAZAS := {"traspaleta": Vector2(400, 372), "toro": Vector2(330, 684), "toro_agil": Vector2(360, 566)}
-const PLAZA_HUELLA := {"traspaleta": Vector2(100, 28), "toro": Vector2(120, 32), "toro_agil": Vector2(120, 32)}
+const PLAZAS := {"traspaleta": Vector2(400, 372), "electrica": Vector2(385, 466), "toro": Vector2(330, 684), "toro_agil": Vector2(360, 566)}
+const PLAZA_HUELLA := {"traspaleta": Vector2(100, 28), "electrica": Vector2(100, 28), "toro": Vector2(120, 32), "toro_agil": Vector2(120, 32)}
 const BATERIAS := Rect2(765, 400, 440, 235)
 const ESTANTES: Array[Vector2] = [Vector2(266, 400), Vector2(534, 400), Vector2(811, 400), Vector2(1078, 400),
 	Vector2(231, 520), Vector2(522, 520), Vector2(823, 520), Vector2(1113, 520), Vector2(190, 658), Vector2(508, 658), Vector2(836, 658), Vector2(1155, 658)]

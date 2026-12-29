@@ -110,6 +110,8 @@ const POR_DEFECTO := {
 	"averia_jugada": false,  # ya se puede repetir desde el menú
 	"record_averia": {"facil": 0.0, "media": 0.0, "dificil": 0.0},  # segundos. 0: ninguno
 	## La batería del toro
+	"electrica": 1.0,  # la batería de la traspaleta eléctrica, de 0 a 1
+	"electrica_enchufada": true,  # se ha quedado en su plaza
 	"bateria": 1.0,  # lo que queda, de 0 a 1
 	"bateria_dura": 1.0,
 	"bateria_cargando": true,  # la gastada del último cambio se quedó enchufada  # por cuánto dura la que lleva puesta

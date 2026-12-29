@@ -69,7 +69,7 @@ func _abrir() -> void:
 
 
 func _frase(n: int) -> String:
-	return TEXTOS[n] % ("el toro" if nivel.con_toro else "la traspaleta") if n == COGER else TEXTOS[n]
+	return TEXTOS[n] % ("el toro" if nivel.con_toro else ("la traspaleta eléctrica" if nivel.maquina == "electrica" else "la traspaleta")) if n == COGER else TEXTOS[n]
 
 
 ## Las que ya han salido y la de ahora, para leerlas con el botón "!".

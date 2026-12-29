@@ -366,11 +366,25 @@ func _sitio_para_dejar() -> Vector2:
 	return e.sitio_libre(_t().palet)
 
 
+## Con poca batería, deja la eléctrica en su plaza y sigue con la normal.
+func _dejar_electrica() -> void:
+	if not await a_sala(Nave.MAQUINAS):
+		return
+	var plaza := Nave.punto(Nave.MAQUINAS, Nave.PLAZAS.traspaleta)
+	if await _a_metas([[plaza + Vector2(125, 0), Vector2i.LEFT], [plaza + Vector2(125, 20), Vector2i.LEFT]]):
+		await _pulsar()
+	if diario:
+		print("   %d s, cambia: lleva %s" % [tics / 60.0, e.maquina])
+
+
 func jugar(limite := 60 * 60 * 25) -> void:
 	var fallos := 0
 	var con_flejes: Palet = null
 	while sigue() and tics < limite:
 		var t := _t()
+		if t.palet == null and e.maquina == "electrica" and Electrica.avisa():
+			await _dejar_electrica()
+			continue
 		if t.palet == null:
 			var p: Palet = e.siguiente_palet()
 			if e.cinta and p and p.has_meta("cinta"):  # la primera, cuando ya está parada en el tope

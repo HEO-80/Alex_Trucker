@@ -25,8 +25,8 @@ const CARGAS := {"bajo": ["estandar"], "alto": ["alto"], "2 bajos": ["estandar",
 static func medir(padre: Node, maquina: String, ids: Array, precintado: bool, gira: bool, fuerza: float, suave := false) -> float:
 	var n := Suelo.new()
 	padre.add_child(n)
-	var t: Traspaleta = {"traspaleta": Traspaleta, "toro": ToroBarato, "toro_agil": Toro}[maquina].new()
-	t.tipo = load("res://datos/vehiculos/%s.tres" % ("traspaleta" if maquina == "traspaleta" else "toro"))
+	var t: Traspaleta = {"traspaleta": Traspaleta, "electrica": Electrica, "toro": ToroBarato, "toro_agil": Toro}[maquina].new()
+	t.tipo = load("res://datos/vehiculos/%s.tres" % (maquina if maquina in ["traspaleta", "electrica"] else "toro"))
 	t.nivel = n
 	n.add_child(t)
 	for id: String in ids:
@@ -53,9 +53,9 @@ func _ready() -> void:
 	Guardado.nueva_partida("M")
 	Guardado._bloqueado = true
 	print("sin precintar / precintado          RECTO: tope, medio, suave       GIRO: tope, medio, un cuarto")
-	for m: String in ["traspaleta", "toro", "toro_agil"]:
+	for m: String in ["traspaleta", "electrica", "toro", "toro_agil"]:
 		for c: String in CARGAS:
-			if m == "traspaleta" and CARGAS[c].size() > 1:
+			if m in ["traspaleta", "electrica"] and CARGAS[c].size() > 1:
 				continue
 			var fila := "%-11s %-12s" % [m, c]
 			for atado in [false, true]:

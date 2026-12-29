@@ -34,6 +34,7 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Habilidad de equilibrio: 2, 3 y 4 palets juntos con el toro | Hecho |
 | Muelle lleno: vaciar y llenar varios camiones | Hecho |
 | La nave: antesala, sala de máquinas y almacén mediano | Hecho. Falta que Héctor la pruebe |
+| Traspaleta eléctrica | Hecho. Falta que Héctor la pruebe |
 | Trabajos en las estanterías del almacén mediano | Pendiente |
 | Film transparente y retractiladora | Hecho |
 | Parte 2, pequeño | A medias: camión nuevo y sala vacía |
@@ -187,6 +188,7 @@ Desde la segunda vuelta, el bot que no usa la antesala se queda sin sitio y no a
 - **Carga alta:** cuanto más alta, más se mueve, sobre todo al girar. Con el mando a tope, un giro tira unas cajas altas o dos o más palets sin flejes; a medias, aguantan. En recto se aguanta siempre, y con cuatro hay que frenar suave. Con flejes o film se mueve un 40 % menos. Un palet bajo va como siempre. Los valores son `ALTURA_RECTO` y `ALTURA_GIRO`, y se miden con `pruebas/medir_equilibrio.tscn`.
 - **Despacio:** con la C mantenida, todas las máquinas van a la mitad, con un cambio suave. Es lo mismo que la palanca a medias.
 - **Apilar:** con la traspaleta normal, nunca. Con el toro, en el camión caben tres bajos, o uno bajo y uno de cajas altas. En el almacén, hasta cuatro bajos, o dos y uno de cajas altas, para cuando falta sitio. Encima de unas cajas altas, nada. En la parte 2 también podrán la elevadora, la retráctil y, en los pasillos, la trilateral.
+- **Traspaleta eléctrica (400 €):** a la velocidad de la normal, pero acelera, frena y gira mejor. Lleva un palet y lo deja encima de otro: hasta tres bajos, o uno bajo y uno de cajas altas. Su batería dura 360 s moviéndose; a cero va muy lenta. Se carga sola en su plaza de la sala de máquinas, en 150 s, o entera de un pedido a otro si se dejó allí. Si no, el pedido empieza con la normal.
 - **Varios palets juntos:** ver Habilidad.
 - **Cajas desordenadas:** los palets salen con las cajas sueltas y mal puestas. Se queda así: es parte del trabajo.
 - **Toro ágil:** cuesta más, carga lo mismo y es más fácil. Va hacia donde se pulsa, también de lado, y derrapa si se gira lanzado, como el primero que tuvo el juego. Se puede comprar sin tener el barato. Con los dos, se usa el ágil.

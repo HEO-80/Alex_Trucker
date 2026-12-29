@@ -40,7 +40,8 @@ enum { EN_ESTANTE, EN_SUELO, PARTIDA }
 var descarga := false
 var con_toro := false  ## La máquina que lleva Alex es un toro
 var tiene_toro := false  ## Lo ha comprado: el pedido se hace contando con él
-var maquina := "traspaleta"  ## La que lleva: "traspaleta", "toro" o "toro_agil"
+var maquina := "traspaleta"  ## La que lleva: "traspaleta", "electrica", "toro" o "toro_agil"
+var _txt_carga: Label  # lo que lleva cargado la eléctrica, en su plaza
 var pedido := 1
 var avisa := true  ## Dice si lo que se va a apilar se caerá
 
@@ -93,7 +94,7 @@ const PRIMERA_VEZ := {
 	"camiones": ["Cuando hay varios camiones, cada palet lleva el número del suyo. Los que llevan una M se quedan aquí.",
 		"A la izquierda tienes el almacén pequeño. Si descargas camiones y te estorban los palets, déjalos ahí."],
 	"antesala": ["Este es el almacén pequeño. Deja aquí los palets que no necesites ahora. Cuando vuelvas, estarán donde los dejaste."],
-	"maquinas": ["Esta es la sala de máquinas. Aquí cambias de máquina y cambias la batería del toro."],
+	"maquinas": ["Esta es la sala de máquinas. Aquí cambias de máquina y se cargan las baterías."],
 }
 const TEXTO_NUMEROS := "Cada palet lleva el número de su camión. Los que llevan una M se quedan en el muelle. El tuyo es el 2."
 const TEXTO_ALTURA := "En el camión caben tres palets bajos, o uno bajo y uno de cajas altas. En el almacén, hasta cuatro bajos. Cuanto más alta la carga, más despacio hay que girar."
@@ -102,6 +103,7 @@ const TEXTO_ANTESALA := "¿No te cabe? Aparta palets en el almacén pequeño"
 const TEXTO_DESPACIO := {"carga_alta_teclado": "Carga alta: mantén C para ir despacio", "carga_alta_palanca": "Carga alta: mueve la palanca solo a medias"}
 const TEXTO_NO_CABE := "Hoy no cabe todo en el muelle.\nAparta palets en el almacén pequeño."
 const POR_LLENO := "El muelle se llenó y no quedaba sitio para dejar palets.\nAparta los de la M en el almacén pequeño: el paso de la izquierda."
+const TEXTO_ELECTRICA := "Esta pone un palet encima de otro: hasta tres bajos. Gasta batería. Para que se cargue, déjala en su plaza de la sala de máquinas."
 var casi_lleno := false  ## En el muelle lleno, apenas queda dónde dejar palets
 var _segundos_lleno := 0.0
 var _mirar_lleno := 0.0
@@ -131,6 +133,11 @@ func _ready() -> void:
 	tiene_toro = antes.get("tiene_toro", Partida.tiene("toro"))
 	con_toro = tiene_toro
 	maquina = "traspaleta" if not con_toro else ("toro_agil" if Partida.toro_agil() else "toro")
+	if Partida.tiene("electrica") and antes.is_empty():
+		Electrica.empezar()
+		if not con_toro and not Electrica.avisa():
+			maquina = "electrica"
+		Guardado.escribir("electrica_enchufada", maquina != "electrica")
 	var semilla := int(Guardado.leer("semilla"))
 	var carga: Array = Guardado.leer("carga").duplicate()
 	_enflejadora = Partida.tiene("maquina_flejes")
@@ -312,11 +319,17 @@ func _actualizar_marcadores() -> void:
 		var piden: Array = _txt_puertas.keys().filter(func(i: int) -> bool: return falta_en(i) > 0).map(func(i: int) -> String: return _txt_puertas[i].text.replace("\n", " "))
 		_marco_lejos.visible = sala != Nave.MUELLE and not piden.is_empty() and estado != Estado.FIN
 		_lejos.text = "     ".join(piden)
-	if tiene_toro and _c_bateria == null and _c_tiempo:
+	if (tiene_toro or Partida.tiene("electrica")) and _c_bateria == null and _c_tiempo:
 		_c_bateria = _contador("bateria_verde", 134, 0.0, Vector2(4, 94))
 	if _c_bateria:
-		_c_bateria.poner("%d %%" % ceili(Bateria.queda() * 100))
-		_c_bateria.color(Ui.ROJO if Bateria.avisa() else Color.WHITE)
+		var suya := maquina == "electrica"
+		_c_bateria.visible = con_toro or suya
+		_c_bateria.poner("%d %%" % ceili((Electrica.queda() if suya else Bateria.queda()) * 100))
+		_c_bateria.color(Ui.ROJO if (Electrica.avisa() if suya else Bateria.avisa()) else Color.WHITE)
+	if _txt_carga:
+		_txt_carga.visible = _aparcadas.has("electrica")
+		_txt_carga.text = "%d %%" % int(Electrica.queda() * 100)
+		_txt_carga.add_theme_color_override("font_color", Ui.VERDE if Electrica.queda() >= 1.0 else Ui.AMARILLO)
 
 
 ## Alex, o parte de su máquina, está en ese camión o en su rampa.
@@ -426,6 +439,9 @@ func _process(delta: float) -> void:
 		_ensenar_cartel(TEXTO_ANTESALA)
 	if estado == Estado.JUGANDO and camiones and camiones.lleno and Vueltas.grado(pedido) > 0 and "no_cabe" not in Guardado.leer("explicado"):
 		_avisar_no_cabe()
+	if estado == Estado.JUGANDO and maquina == "electrica" and _explica.texto == "" and _aviso_nuevo == "" and "electrica" not in Guardado.leer("explicado"):
+		Guardado.escribir("explicado", Guardado.leer("explicado") + ["electrica"])
+		_ensenar_cartel(TEXTO_ELECTRICA)
 	if estado == Estado.JUGANDO and traspaleta.palet and not traspaleta.palet.tipo.placa and _altura(traspaleta.todos()) >= 2 and _explica.texto == "" and _aviso_nuevo == "":
 		var cual := "carga_alta_palanca" if Ui.tactil or Mando.activo else "carga_alta_teclado"
 		if cual not in Guardado.leer("explicado"):
@@ -529,6 +545,8 @@ func _informacion() -> Array[String]:
 		r.append(TEXTO_NUMEROS)
 	if con_toro:
 		r.append(TEXTO_ALTURA)
+	elif maquina == "electrica":
+		r.append(TEXTO_ELECTRICA)
 	if film > 0 and Guardado.leer("film_explicado"):
 		r.append(TEXTO_FILM)
 	if camiones and camiones.lleno and Guardado.leer("antesala_explicada"):
@@ -603,7 +621,13 @@ func _montar_girar() -> void:
 
 
 func factor_maquina() -> float:
-	return Ajustes.BATERIA_LENTO if con_toro and Bateria.queda() <= 0.0 else 1.0
+	var vacia := Bateria.queda() <= 0.0 if con_toro else (maquina == "electrica" and Electrica.queda() <= 0.0)
+	return Ajustes.BATERIA_LENTO if vacia else 1.0
+
+
+## Si con la máquina que lleva se puede poner un palet encima de otro.
+func eleva() -> bool:
+	return con_toro or maquina == "electrica"
 
 
 ## El toro, vacío y con poca batería, delante del cargador.
@@ -704,6 +728,8 @@ func _montar_nave() -> void:
 ## Las que tiene Alex.
 func _maquinas() -> Array[String]:
 	var r: Array[String] = ["traspaleta"]
+	if Partida.tiene("electrica"):
+		r.append("electrica")
 	if tiene_toro:
 		for id: String in ["toro", "toro_agil"]:
 			if id in Guardado.leer("compras") or id == maquina:
@@ -712,15 +738,22 @@ func _maquinas() -> Array[String]:
 
 
 func _crear_maquina(id: String) -> Traspaleta:
-	var t: Traspaleta = Traspaleta.new() if id == "traspaleta" else (Toro.new() if id == "toro_agil" else ToroBarato.new())
-	t.tipo = Ajustes.TRASPALETA if id == "traspaleta" else Ajustes.TORO
+	var t: Traspaleta = {"traspaleta": Traspaleta, "electrica": Electrica, "toro": ToroBarato, "toro_agil": Toro}[id].new()
+	t.tipo = {"traspaleta": Ajustes.TRASPALETA, "electrica": Ajustes.ELECTRICA}.get(id, Ajustes.TORO)
 	return t
 
 
 func _aparcar(id: String) -> void:
 	var donde := Nave.punto(Nave.MAQUINAS, Nave.PLAZAS[id])
-	var s := _sprite(load("res://assets/sprites/%s.png" % ("traspaleta_lado" if id == "traspaleta" else "toro_aparcado")), donde)
+	var s := _sprite(load("res://assets/sprites/%s.png" % {"traspaleta": "traspaleta_lado", "electrica": "electrica_aparcada"}.get(id, "toro_aparcado")), donde)
 	s.offset.y = -s.texture.get_height() / 2.0 + 30
+	if id == "electrica":
+		Guardado.escribir("electrica_enchufada", true, false)
+		if _txt_carga == null:
+			_txt_carga = Ui.texto("", 24, Ui.AMARILLO, 8)
+			_txt_carga.position = donde + Vector2(70, -30)
+			add_child(_txt_carga)
+			move_child(_txt_carga, _ras.get_index())
 	_mundo.add_child(s)
 	var r := Rect2(donde - Nave.PLAZA_HUELLA[id] / 2, Nave.PLAZA_HUELLA[id])
 	_solidos.append(r)
@@ -755,7 +788,9 @@ func _subirse(id: String) -> void:
 		_aparcadas.erase(id)
 	traspaleta.queue_free()
 	maquina = id
-	con_toro = id != "traspaleta"
+	con_toro = id in ["toro", "toro_agil"]
+	if id == "electrica":
+		Guardado.escribir("electrica_enchufada", false, false)
 	traspaleta = _crear_maquina(id)
 	traspaleta.nivel = self
 	traspaleta.position = Nave.punto(Nave.MAQUINAS, Nave.PLAZAS[id])
@@ -1260,6 +1295,10 @@ func _trabajar(delta: float) -> void:
 	_ver_perdido -= delta
 	if con_toro and traspaleta.vel.length() > 5.0:
 		Bateria.gastar(delta)
+	if maquina == "electrica" and traspaleta.vel.length() > 5.0:
+		Electrica.gastar(delta)
+	elif _aparcadas.has("electrica"):
+		Electrica.cargar(delta)
 	if _aviso_nuevo == "":
 		_explica.tic(delta)
 	if _explica.texto == "":
@@ -1333,9 +1372,14 @@ func palet_en(punto: Vector2) -> Palet:
 	var p := super(punto)
 	if p and _detras(p):
 		return null
-	if p and not con_toro and _pila(p.position)[-1].piso > 0:
-		return null  # sin toro no se llega al de arriba
+	if p and _pila(p.position)[-1].piso > _piso_maximo():
+		return null  # con esta máquina no se llega al de arriba
 	return _pila(p.position)[-1] if p else _placa_en(punto)
+
+
+## El piso más alto del que se coge un palet.
+func _piso_maximo() -> int:
+	return 99 if con_toro else (Ajustes.ALTURA_ELECTRICA - 1 if eleva() else 0)
 
 
 ## Dentro de un camión, si tiene otro delante: hay que sacar antes el más cercano.
@@ -1437,22 +1481,24 @@ func _destino(punto: Vector2, llevado: Palet) -> Dictionary:
 	var apartado := _sitio_antesala(punto)
 	if apartado != Vector2.INF:
 		var pila := _pila_sin(apartado, llevado)
-		if not pila.is_empty() and (not con_toro or llevado.girado or pila[-1].girado):
+		if not pila.is_empty() and (not _llega_encima(pila, llevado) or llevado.girado or pila[-1].girado):
 			return {}
 		return {"sitio": apartado, "casilla": NINGUNA, "zona": -1, "pila": pila, "antesala": true}
 	for i in _zonas.size():
 		var d := (_zonas[i] - punto).abs()
 		if d.x < 50 and d.y < 40:
 			var pila := _pila_sin(_zonas[i], llevado)
-			if not pila.is_empty() and (not con_toro or llevado.girado or pila[-1].girado):
+			if not pila.is_empty() and (not _llega_encima(pila, llevado) or llevado.girado or pila[-1].girado):
 				return {}
 			return {"sitio": _zonas[i], "casilla": NINGUNA, "zona": i, "pila": pila}
-	if con_toro:
+	if eleva():
 		var mejor: Palet = null
 		for p in palets:
 			var d := (p.position - punto).abs()
 			if not traspaleta.lleva(p) and p.piso == 0 and p.casilla.x < 0 and d.x < 42 and d.y < 30 and not llevado.girado and not p.girado and (mejor == null or d.length() < mejor.position.distance_to(punto)):
 				mejor = p
+		if mejor and not _llega_encima(_pila_sin(mejor.position, llevado), llevado):
+			return {}
 		if mejor:
 			return {"sitio": mejor.position, "casilla": NINGUNA, "zona": mejor.zona, "pila": _pila_sin(mejor.position, llevado)}
 	var sin := traspaleta.todos()
@@ -1464,6 +1510,11 @@ func _destino(punto: Vector2, llevado: Palet) -> Dictionary:
 	if Nave.tapa_paso(r) or _estorba(r):
 		return {}
 	return {"sitio": punto, "casilla": NINGUNA, "zona": -1, "pila": []} if cabe(r, sin) else {}
+
+
+## Si la máquina sube lo bastante para dejarlo ahí encima.
+func _llega_encima(pila: Array, p: Palet) -> bool:
+	return con_toro or (eleva() and _altura(pila + [p]) <= Ajustes.ALTURA_ELECTRICA)
 
 
 ## En las plazas de las máquinas no se dejan palets, ni a medias en un sitio de la antesala.
@@ -1548,7 +1599,7 @@ func _aplasta(pila: Array, p: Palet) -> bool:
 ## Lo está intentando poner en el camión encima de una pila en la que ya no cabe.
 func _no_cabe_de_alto(p: Palet) -> bool:
 	var punto := traspaleta.punto_horquilla()
-	if not _cerca_camion(punto) or not con_toro:
+	if not _cerca_camion(punto) or not eleva():
 		return false
 	var c := casilla_para(punto, p)
 	return c != NINGUNA and _alto_para_camion(_pila_sin(_cajas_camion[_puerta_cerca(punto)].centro(c, p.casillas()), p), p)
@@ -1702,7 +1753,7 @@ func _casilla_libre(c: Vector2i, p: Palet, puerta := 1) -> bool:
 		return false
 	var r := Rect2i(c, p.casillas())
 	for o in palets:
-		if o == p or o.casilla.x < 0 or o.puerta != puerta or (con_toro and o.casilla == c and not o.girado and not p.girado):
+		if o == p or o.casilla.x < 0 or o.puerta != puerta or (eleva() and o.casilla == c and not o.girado and not p.girado):
 			continue
 		if Rect2i(o.casilla, o.casillas()).intersects(r):
 			return false
@@ -1770,7 +1821,7 @@ func _pintar_casilla(r: Rect2) -> void:
 
 func _objetivo() -> Array[String]:
 	var titulo := "NIVEL 1 - EL TETRIS DEL CAMIONERO" if pedido == 1 and not descarga else "PEDIDO %d: %s" % [pedido, "DESCARGA" if descarga else ("NEVERAS" if cinta else ("MUELLE LLENO" if camiones and camiones.lleno else "CARGA"))]
-	var con_que := "el toro" if con_toro else "la traspaleta"
+	var con_que := "el toro" if con_toro else ("la traspaleta eléctrica" if maquina == "electrica" else "la traspaleta")
 	var texto := "OBJETIVO: con %s, mete los %d palets en el camión." % [con_que, tipos.size()]
 	if descarga:
 		texto = "OBJETIVO: con %s, saca los %d palets\ny déjalos en los sitios marcados." % [con_que, tipos.size()]
@@ -1822,16 +1873,18 @@ func _que_toca() -> Array:
 		return [_con_horquilla("PARA CAMBIAR LA BATERÍA"), Vector2.ZERO]
 	if con_toro and traspaleta.palet == null and Bateria.avisa() and (Bateria.queda() <= 0.0 or fmod(tiempo, 12.0) < 4.0):
 		return ["TORO SIN BATERÍA: LLÉVALO A CAMBIARLA" if Bateria.queda() <= 0.0 else "QUEDA POCA BATERÍA: LLEVA EL TORO A CAMBIARLA", _zona_baterias().get_center() - Vector2(0, 60)]
+	if maquina == "electrica" and traspaleta.palet == null and Electrica.avisa() and _para_cambiar() == "" and (Electrica.queda() <= 0.0 or fmod(tiempo, 12.0) < 4.0):
+		return ["SIN BATERÍA: DÉJALA CARGANDO Y COGE LA OTRA" if Electrica.queda() <= 0.0 else "QUEDA POCA BATERÍA: DÉJALA CARGANDO EN SU PLAZA", Nave.punto(Nave.MAQUINAS, Nave.PLAZAS.traspaleta) - Vector2(0, 90)]
 	if _para_cambiar() != "":
-		return [_con_horquilla("PARA COGER " + {"traspaleta": "LA TRASPALETA", "toro": "EL TORO", "toro_agil": "EL TORO ÁGIL"}[_para_cambiar()]), Vector2.ZERO]
+		return [_con_horquilla("PARA COGER " + {"traspaleta": "LA TRASPALETA", "electrica": "LA ELÉCTRICA", "toro": "EL TORO", "toro_agil": "EL TORO ÁGIL"}[_para_cambiar()]), Vector2.ZERO]
 	var llevado := traspaleta.palet
 	var delante: Palet = null if llevado else palet_en(traspaleta.punto_horquilla())
 	if traspaleta is ToroBarato and traspaleta.sin_sitio > 0.5:
 		return ["AQUÍ NO PUEDE GIRAR: DA MARCHA ATRÁS", Vector2.ZERO]
 	if llevado == null and delante == null:
 		var tapado := super.palet_en(traspaleta.punto_horquilla())
-		if tapado and not con_toro and _pila(tapado.position)[-1].piso > 0:
-			return ["ESTÁ EN ALTO: HACE FALTA EL TORO", Vector2.ZERO]
+		if tapado and _pila(tapado.position)[-1].piso > _piso_maximo():
+			return ["ESTÁ EN ALTO: HACE FALTA " + ("EL TORO" if eleva() or tiene_toro or not Partida.tiene("electrica") else "LA ELÉCTRICA"), Vector2.ZERO]
 		if tapado and _detras(tapado):
 			return ["SACA ANTES EL QUE TIENE DELANTE", Vector2.ZERO]
 	if delante and not traspaleta.recta():
@@ -1870,6 +1923,8 @@ func _que_toca() -> Array:
 	if llevado:
 		var d := _destino(traspaleta.punto_horquilla(), llevado)
 		var donde := Vector2.ZERO
+		if maquina == "electrica" and d.is_empty() and palets.any(func(o: Palet) -> bool: return not traspaleta.lleva(o) and o.casilla.x < 0 and (o.position - traspaleta.punto_horquilla()).abs().x < 42 and absf(o.position.y - traspaleta.punto_horquilla().y) < 30 and not _llega_encima(_pila(o.position), llevado)):
+			return ["TAN ALTO NO LLEGA", Vector2.ZERO]
 		if d.is_empty() and _no_cabe_de_alto(llevado):
 			return ["TAN ALTO NO CABE EN EL CAMIÓN", Vector2.ZERO]
 		if d.has("antesala") and not _se_cae(d.pila, llevado) and not _aplasta(d.pila, llevado):
@@ -2017,7 +2072,7 @@ func casilla_que_conviene(p: Palet, puerta := 1) -> Vector2i:
 			var pila := _pila_sin(_cajas_camion[puerta].centro(c, p.casillas()), p)
 			if _se_cae(pila, p) or _aplasta(pila, p) or _alto_para_camion(pila, p):
 				continue
-			var valor := fila - 10.0 * pila.size() if pila.size() < Ajustes.ALTURA_COMODA else fila + 10.0
+			var valor := fila - 10.0 * pila.size() if con_toro and pila.size() < Ajustes.ALTURA_COMODA else fila + 10.0 * pila.size()
 			if valor < coste:
 				coste = valor
 				mejor = c
@@ -2085,7 +2140,7 @@ func zona_que_conviene(p: Palet) -> int:
 	var coste := INF
 	for i in _zonas.size():
 		var pila := _pila_sin(_zonas[i], p)
-		if (not pila.is_empty() and not con_toro) or _se_cae(pila, p) or _aplasta(pila, p):
+		if (not pila.is_empty() and not _llega_encima(pila, p)) or _se_cae(pila, p) or _aplasta(pila, p):
 			continue
 		var c := _zonas[i].distance_to(traspaleta.position) - (-2000.0 if reservar else 2000.0) * pila.size()
 		if pila.size() >= Ajustes.ALTURA_COMODA:

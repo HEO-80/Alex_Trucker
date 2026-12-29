@@ -13,6 +13,7 @@ const LISTA: Array[Dictionary] = [
 	{"id": "intro", "nombre": "INTRODUCCIÓN CON EL JEFE", "estado": HECHO, "escena": "intro", "fase": "intro"},
 	{"id": "trayecto", "nombre": "PRIMER TRAYECTO", "estado": HECHO, "escena": "trayecto", "fase": "intro"},
 	{"id": "traspaleta", "nombre": "ALMACÉN CON LA TRASPALETA", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
+	{"id": "electrica", "nombre": "ALMACÉN CON LA ELÉCTRICA", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
 	{"id": "toro", "nombre": "ALMACÉN CON EL TORO", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
 	{"id": "toro_agil", "nombre": "ALMACÉN CON EL TORO ÁGIL", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
 	{"id": "viaje", "nombre": "VIAJE DE ENTREGA NORMAL", "estado": HECHO, "escena": "viaje", "fase": "viaje"},
@@ -167,10 +168,13 @@ static func _preparar() -> void:
 				for i in maxi(1, p.precios.size()):
 					compras.append(String(p.id))
 		pon.call("caja", "plastico")
-	if actual.id in ["traspaleta", "toro"]:
+	if actual.id in ["traspaleta", "electrica", "toro"]:
 		compras.erase("toro_agil")
-	if actual.id == "traspaleta":
+	if actual.id in ["traspaleta", "electrica"]:
 		compras.erase("toro")
+		compras.erase("electrica")
+	if actual.id == "electrica":
+		compras.append("electrica")
 	elif actual.id == "toro_agil" and "toro_agil" not in compras:
 		compras.append("toro_agil")
 	elif (actual.id in ["toro", "torre_toro", "bateria"] or averia() == "hidraulico") and "toro" not in compras:

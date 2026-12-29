@@ -49,6 +49,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Un palet suelto que se cae se pierde: ni sale otra vez ni se cobra.
 - Dentro del camión se coge primero el palet más cercano a la puerta.
 - Hay dos toros. El barato gira casi en el sitio, pero nunca avanza de lado. El ágil, más caro, va hacia donde se pulsa, también de lado. `Partida.tiene("toro")` vale para los dos.
+- La traspaleta eléctrica cuesta 400 €, va a la velocidad de la normal y apila hasta tres (`Ajustes.ALTURA_ELECTRICA`). Lleva un solo palet. Solo se carga en su plaza. En el muelle, lo que dependa de poder apilar pregunta a `eleva()`; `con_toro` es solo para los toros.
 - Las cajas compradas se gastan: reforzado, 2 pedidos; plástico y metálica, 1 (`Ajustes.CAJAS_USOS`).
 - Si se choca con la policía, persigue y multa.
 - Los atajos son opcionales: caminos de tierra, más cortos, más lentos y con hoyos.
@@ -127,6 +128,7 @@ Scripts que hay que conocer:
 - `patrulla.gd` y `persecucion.gd`: la policía. Corre más en recta, gira peor y va lenta por la hierba.
 - `pista.gd`: campo abierto para tocar el camión, solo en PRUEBAS.
 - `toro.gd` (el ágil y el dibujo en 8 direcciones) y `toro_barato.gd`, que hereda de él.
+- `electrica.gd`: la traspaleta eléctrica y su batería (`queda()`, `gastar()`, `cargar()`). El dibujo en 8 direcciones de las dos traspaletas está en `traspaleta.gd`.
 - `nave.gd` (las salas y los pasos, sin gráficos), `nave_guardada.gd` (el almacén a medias) y `plano_nave.gd` (el de la pausa). Las salas están en la misma escena, separadas hacia abajo.
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
 - `torre.gd`, que hereda de `almacen.gd`, `palet_torre.gd` y `foto_torre.gd`: el reto. La torre se calcula, sin física.

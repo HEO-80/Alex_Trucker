@@ -6,6 +6,8 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 - Tecla C: mantenida, las máquinas van a media velocidad, como con la palanca a medias. Solo en el muelle y los almacenes. Un cartel lo dice la primera vez que se coge carga alta
 - Desde la segunda vuelta, antes del muelle lleno, un cartel avisa de que hay que apartar palets. Cuando se está llenando, "Muelle casi lleno" y una flecha hacia el almacén pequeño. Si se pierde por eso, la pantalla final lo dice
+- Traspaleta eléctrica, a 400 €: va igual de rápida que la normal, se maneja mejor y pone palets encima de otros, hasta tres. Gasta batería y solo se carga en su plaza de la sala de máquinas: si no se deja allí, el siguiente pedido puede empezar con la normal
+- Las dos traspaletas y Alex se ven en diagonal al girar y al ir en diagonal
 - La ayuda de antes de cada pedido se encoge si no cabe en la pantalla
 
 ## 28-12-2026, falta que Héctor lo pruebe

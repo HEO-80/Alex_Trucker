@@ -16,7 +16,7 @@ func _grupos() -> Array:
 		[["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["CAJAS QUE SE GASTAN", _gastar],
 			["PEDIDOS", _pedidos], ["PESO", _peso], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas],
 			["VUELTAS", _vueltas], ["TIENDA", _tienda], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion], ["APILAR", _apilar], ["CARGA ALTA", _carga_alta],
-			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["ELEGIR TRABAJO SIN RATÓN", _elegir_trabajo], ["INFORMACIÓN DEL MUELLE", _info_muelle], ["LA PRIMERA VEZ", _primera_vez], ["TECLA C", _tecla_c], ["MUELLE CASI LLENO", _casi_lleno], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
+			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["ELEGIR TRABAJO SIN RATÓN", _elegir_trabajo], ["INFORMACIÓN DEL MUELLE", _info_muelle], ["LA PRIMERA VEZ", _primera_vez], ["TECLA C", _tecla_c], ["LA ELÉCTRICA", _electrica], ["MUELLE CASI LLENO", _casi_lleno], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
 		[["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["CONDUCIR HACIA DONDE SE PULSA", _apuntar], ["CONDUCIR CON VOLANTE", _conducir_volante],
 			["CAMINOS DE TIERRA Y PLANTAS", _campo]],
 		[["EL TORO", _toro], ["BATERÍA DEL TORO", _bateria], ["ESTANTERÍAS", _estanterias], ["MUELLE LLENO", _camiones],
@@ -153,7 +153,7 @@ func _entre_pedidos() -> void:
 ## Con la C, media velocidad, sin tirón, y la carga alta aguanta el giro.
 func _tecla_c() -> void:
 	var medio := preload("res://pruebas/medir_equilibrio.gd")
-	for maquina: Array in [[], ["toro"], ["toro_agil"]]:
+	for maquina: Array in [[], ["electrica"], ["toro"], ["toro_agil"]]:
 		var n: Node = await _almacen(maquina)
 		n._explica.saltar()
 		n._aviso_nuevo = ""
@@ -186,7 +186,65 @@ func _tecla_c() -> void:
 		_es(nombre + ": al soltarla, otra vez a tope", roundi(t.vel.length()), roundi(tope))
 		Input.action_release("derecha")
 		n.free()
-		_es(nombre + ": girando así, la carga alta aguanta", medio.medir(self, {"traspaleta": "traspaleta", "toro": "toro", "toro_agil": "toro_agil"}[nombre], ["alto"], false, true, Ajustes.DESPACIO) < 100.0, true)
+		_es(nombre + ": girando así, la carga alta aguanta", medio.medir(self, nombre, ["alto"], false, true, Ajustes.DESPACIO) < 100.0, true)
+	_nueva()
+
+
+## La traspaleta eléctrica: apila hasta tres, gasta batería y se carga en su plaza.
+func _electrica() -> void:
+	_nueva()
+	Guardado.escribir("dinero", 400.0)
+	Guardado.escribir("pedido", 4.0)
+	_es("cuesta 400 y se compra", [Producto.uno("electrica").precio, Producto.uno("electrica").comprar(), Guardado.leer("dinero")], [400, true, 0.0])
+	var n: Node = await _almacen(["electrica"])
+	n.set_process(false)
+	n.set_physics_process(false)
+	_es("se empieza con ella, cargada", [n.maquina, n.traspaleta is Electrica, Electrica.queda(), Guardado.leer("electrica_enchufada")], ["electrica", true, 1.0, false])
+	_es("va a la velocidad de la normal", Ajustes.ELECTRICA.velocidad, Ajustes.TRASPALETA.velocidad)
+	for p: Palet in n.palets:
+		p.position = Vector2(5000, 500)
+	var sitio := Vector2(640, 560)
+	var bajos: Array[Palet] = []
+	for i in 4:
+		n._poner_palet(Pedido.tipo("estandar"), Vector2(5000, 900))
+		bajos.append(n.palets[-1])
+	var t: Traspaleta = n.traspaleta
+	t.dir = Vector2i.RIGHT
+	t.position = sitio - t.tipo.punto_palet(t.dir)
+	for i in 3:
+		t.palet = bajos[i]
+		t.usar_horquilla()
+		_es("deja el %d" % (i + 1), [t.palet, bajos[i].piso, n._pila(sitio).size()], [null, i, i + 1])
+	t.palet = bajos[3]
+	t.usar_horquilla()
+	_es("el cuarto no llega", [t.palet == bajos[3], n._pila(sitio).size()], [true, 3])
+	t.palet = null
+	bajos[3].position = Vector2(5000, 900)
+	t.usar_horquilla()
+	_es("y coge el de arriba", t.palet, bajos[2])
+	t.palet = null
+	bajos[2].position = Vector2(5000, 1300)
+	n._cambiar_maquina("traspaleta")
+	_es("la normal no llega arriba", n.palet_en(sitio), null)
+	_es("al dejarla se enchufa", [n.maquina, Guardado.leer("electrica_enchufada"), n._aparcadas.has("electrica")], ["traspaleta", true, true])
+	Guardado.escribir("electrica", 0.0)
+	n._trabajar(Ajustes.ELECTRICA_CARGA / 2)
+	_es("y se carga", is_equal_approx(Electrica.queda(), 0.5), true)
+	Guardado.escribir("electrica", 0.0)
+	n._cambiar_maquina("electrica")
+	_es("vacía, va lenta", n.factor_maquina(), Ajustes.BATERIA_LENTO)
+	n.free()
+	NaveGuardada.borrar()  # otro pedido, sin partida nueva
+	n = await _abrir_muelle()
+	_es("si no se dejó cargando, se empieza con la normal", [n.maquina, Electrica.queda() < 0.1], ["traspaleta", true])
+	n.free()
+	NaveGuardada.borrar()
+	n = await _abrir_muelle()
+	_es("y al siguiente, ya está cargada", [n.maquina, Electrica.queda()], ["electrica", 1.0])
+	n.free()
+	n = await _almacen(["electrica", "toro"])
+	_es("con toro se empieza en el toro, y están las tres", [n.maquina, n._maquinas()], ["toro", ["traspaleta", "electrica", "toro"]])
+	n.free()
 	_nueva()
 
 

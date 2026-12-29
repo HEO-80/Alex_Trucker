@@ -231,6 +231,47 @@ def toro_diagonal():
         guardar(reducir(horquilla[caja], 0.17 * DOBLE), f"toro_diagonal_{nombre}_horquilla")
 
 
+def electrica():
+    """La traspaleta eléctrica, con la horquilla aparte para que suba y baje. En la de lado se
+    quita la plancha que salió sobre la pata: taparía la horquilla."""
+    print("Traspaleta eléctrica (64 y 65)")
+    h = quitar_magenta(abrir("64_electrica_vistas.png.jpeg"))
+    h[648:779, 512:720, 3] = 0
+    e = 0.158
+    alto, ancho = h.shape[0] // 2, h.shape[1] // 3
+    for i, vista in enumerate(["lado", "arriba", "abajo"]):
+        x = slice(i * ancho, (i + 1) * ancho)
+        guardar(reducir(limpiar(h[:alto + 160, x], solo_mayor=True), e * DOBLE), f"electrica_{vista}")
+        guardar(reducir(limpiar(h[alto + 160:, x], solo_mayor=True), e * DOBLE), f"electrica_{vista}_horquilla")
+    # Entera, para la tienda y para cuando está aparcada
+    cuerpo, horquilla = (Image.open(SPRITES / f"electrica_lado{x}.png") for x in ("", "_horquilla"))
+    lienzo = Image.new("RGBA", ((33 + 11) * DOBLE + horquilla.width, cuerpo.height))
+    lienzo.alpha_composite(cuerpo)
+    lienzo.alpha_composite(horquilla, ((33 + 11) * DOBLE, (104 - 28) * DOBLE))
+    guardar(lienzo, "electrica_aparcada")
+    h = quitar_magenta(abrir("65_electrica_diagonal.png.jpeg"))
+    alto, ancho = 950, h.shape[1] // 2
+    for i, vista in enumerate(["abajo", "arriba"]):
+        x = slice(i * ancho, (i + 1) * ancho)
+        guardar(reducir(limpiar(h[:alto, x], solo_mayor=True), 0.145 * DOBLE), f"electrica_diagonal_{vista}")
+        guardar(reducir(limpiar(h[alto:, x], solo_mayor=True), 0.145 * DOBLE), f"electrica_diagonal_{vista}_horquilla")
+
+
+def a_pie_diagonal():
+    print("Traspaleta y Alex en diagonal (66 y 67)")
+    h = quitar_magenta(abrir("66_traspaleta_diagonal.png.jpeg"))
+    ancho = h.shape[1] // 2
+    guardar(reducir(limpiar(h[:, :ancho], solo_mayor=True), 0.098 * DOBLE), "traspaleta_diagonal_abajo")
+    guardar(reducir(limpiar(h[:, ancho:], solo_mayor=True), 0.098 * DOBLE), "traspaleta_diagonal_arriba")
+    h = quitar_magenta(abrir("67_alex_diagonal.png.jpeg"))
+    cuarto = h.shape[1] // 4
+    figs = [limpiar(h[:, i * cuarto:(i + 1) * cuarto], solo_mayor=True) for i in range(4)]
+    for i, nombre in enumerate(["abajo_1", "abajo_2", "arriba_1", "arriba_2"]):
+        base = figs[1 if i < 2 else 3]
+        gorra, centro = medidas_alex(figs[i])
+        fotograma(figs[i], ALEX_ALTO * DOBLE / base.shape[0] * medidas_alex(base)[0] / gorra, centro, f"alex_diagonal_{nombre}")
+
+
 def palanca():
     print("Palanca del móvil (54)")
     h = quitar_magenta(abrir("54_palanca.jpeg"))
@@ -926,6 +967,8 @@ if __name__ == "__main__":
     almacen_pequeno()
     vehiculos()
     toro_diagonal()
+    electrica()
+    a_pie_diagonal()
     palanca()
     bateria()
     estanteria()

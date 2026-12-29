@@ -133,8 +133,7 @@ static func seguir(n: Nivel, d: Dictionary) -> void:
 	t.dir = Vector2i(int(d.dir[0]), int(d.dir[1]))
 	if t is ToroBarato:
 		t.rumbo = Vector2(t.dir).angle()
-	if t is Toro:
-		t._vista = Vector2(t.dir).angle()
+	t._vista = Vector2(t.dir).angle()
 	for x: Dictionary in d.lleva:
 		var p := _poner(n, x)
 		if t.palet:

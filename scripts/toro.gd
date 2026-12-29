@@ -12,17 +12,13 @@ const HORQUILLA_ARRIBA := 40.0  # con palet, las puntas quedan debajo de él
 const PUNTAS := Vector2(40, 24)  ## Lo que ocupan las puntas de la horquilla vacía
 const PUNTAS_DIAGONAL := 290.0  # de espaldas en diagonal, con palet, hasta aquí se ve la horquilla
 const INCLINA := deg_to_rad(8)  ## Lo más que se tuerce cada dibujo entre dirección y dirección
-const VUELTA_VISTA := 8.0  ## Radianes por segundo que gira el dibujo
 const APARTARSE := 48  ## Px que se puede mover para poder girar
 
-var _vista := 0.0  # hacia dónde mira el dibujo
-var _octavo := 0  # el dibujo que toca, en octavos de vuelta
 var _horquilla := Sprite2D.new()
 var _polvo := 0.0  # px recorridos derrapando desde la última nube
 
 
 func _ready() -> void:
-	_vista = Vector2(dir).angle()
 	_horquilla.centered = false
 	_horquilla.scale = Palet.MEDIA_ESCALA
 	_horquilla.region_enabled = true
@@ -76,6 +72,10 @@ func _cabe_en(pos: Vector2, d: Vector2i) -> bool:
 	return _cabe_horquilla(pos + tipo.punto_palet(d))
 
 
+func _punto_visto() -> Vector2:
+	return punto_horquilla()
+
+
 func _cabe_horquilla(centro: Vector2) -> bool:
 	if palet == null:
 		# Dentro del camión, las puntas tampoco atraviesan la pared
@@ -108,11 +108,6 @@ func _velocidad_horquilla() -> float:
 	return 170.0
 
 
-func _animar(delta: float) -> void:
-	_girar_vista(delta)
-	super(delta)
-
-
 ## El dibujo pasa por la diagonal en vez de saltar de un lado a otro.
 func _girar_vista(delta: float) -> void:
 	_vista = rotate_toward(_vista, Vector2(dir).angle(), VUELTA_VISTA * delta)
@@ -120,8 +115,7 @@ func _girar_vista(delta: float) -> void:
 
 ## El dibujo que más se parece, de los 8. Cambia un poco después de la mitad, para que no baile.
 func _dibujar() -> void:
-	if absf(angle_difference(_vista, _octavo * PI / 4)) > deg_to_rad(27):
-		_octavo = posmod(roundi(_vista / (PI / 4)), 8)
+	_elegir_octavo()
 	if absf(vel.dot(Vector2(dir.y, dir.x))) < 5.0:
 		_polvo = 0.0
 	var mira := Vector2.from_angle(_octavo * PI / 4)

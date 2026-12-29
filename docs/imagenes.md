@@ -75,6 +75,10 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `60_sala_maquinas.jpeg` | Sí | La sala de máquinas |
 | `62_almacen_mediano_entradas.jpeg` | Sí | El almacén mediano, con sus dos entradas |
 | `63_metalica_rota.jpeg` | Sí | La caja metálica rota |
+| `64_electrica_vistas.png.jpeg` | Sí | La traspaleta eléctrica de lado, de espaldas y de frente, con la horquilla aparte. De la de lado se quita una plancha que sobraba |
+| `65_electrica_diagonal.png.jpeg` | Sí | La eléctrica en diagonal |
+| `66_traspaleta_diagonal.png.jpeg` | Sí | La traspaleta normal en diagonal |
+| `67_alex_diagonal.png.jpeg` | Sí | Alex empujando en diagonal, con las dos traspaletas |
 
 ## Faltan
 
@@ -86,8 +90,6 @@ El texto para Leonardo está en `docs/prompts_leonardo.md`.
 | Caras de reacción de la novia y del policía | Que se note con la cara si la excusa ha colado. Sin nombre ni texto todavía | No: ahora se nota por la frase |
 | `51_piezas_camion_2.png`: barra estabilizadora y equipo de frío | Fichas de estabilidad y refrigeración | No: se ven la rueda de la moto y una nevera |
 | `57_bateria_toro.png`: el toro desde atrás, cerrado y con el lateral derecho abierto y vacío | Que se vea el hueco al cambiar la batería | No: el toro se ve siempre cerrado. Al ponerla y pasar `bateria()`, el juego la usa sola |
-| `64_electrica_vistas.png` y `65_electrica_diagonal.png` | La traspaleta eléctrica | Sí: sin ellas no se puede vender |
-| `66_traspaleta_diagonal.png` y `67_alex_diagonal.png` | Que la traspaleta gire por las diagonales. La 67 vale también para la eléctrica | No: ahora gira de golpe |
 | `52_trafico_diagonal.png`: los coches y la policía en diagonal | Que el tráfico y la patrulla giren tan bien como el camión | No: solo hay de lado, de frente y de espaldas, inclinados hasta 22 grados |
 
 ## Preparadas que no usa nadie
