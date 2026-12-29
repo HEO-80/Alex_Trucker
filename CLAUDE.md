@@ -58,9 +58,11 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Las placas y las tablas se recogen y se cambian de sitio. El toro rompe las de madera.
 - Cualquier pedido se puede acabar sin coger el teléfono.
 - El suelo es del almacén, no del pedido. Lo arreglado con cemento es para siempre.
-- Con la traspaleta normal no se apila ni se llevan varios palets. Con el toro, dos de alto y hasta 3 juntos según el equilibrio de Alex. Más adelante, también elevadora, retráctil y trilateral.
+- Con la traspaleta normal no se apila ni se llevan varios palets. Con el toro, en el camión caben tres bajos, o uno bajo y uno de cajas altas; en el almacén, cuatro bajos. Hasta 4 juntos, según el equilibrio de Alex. Encima de unas cajas altas, nada.
+- La carga alta se cae al girar a tope; a medio mando aguanta. En recto se aguanta siempre, y con cuatro hay que frenar suave. Los palets bajos van bien. Más adelante, también elevadora, retráctil y trilateral.
 - El film se abre en el pedido 5.
-- Muelle lleno: vale cualquier palet y el camión del centro es el de Alex. Los demás tienen su tiempo y, si se acaba, se van sin cobrarse: nunca se pierde el pedido por eso. Los palets que no caben esperan fuera.
+- Con varios camiones, cada palet lleva escrito a dónde va: 1, 2, 3 o M (muelle). Solo entra en el suyo y lo que se saca de un camión nunca va a otro. Las cajas elegidas son solo las de Alex; las demás, de cartón.
+- Muelle lleno: el camión del centro es el de Alex. Los demás tienen su tiempo y, si se acaba, se van sin cobrarse: nunca se pierde el pedido por eso. Los palets que no caben esperan fuera.
 - Una curva en rojo, un frenazo y un susto rompen una caja; un frenazo de más de un segundo, dos. A toques, nada. Todo va por porcentajes: `fragilidad` en `datos/cajas/`, y `ATADO_SALVA` y `LASTRE` en `ajustes.gd`.
 - El camión cargado pesa: metálica mucho, plástico algo, reforzado casi nada.
 - Con traspaleta se tiene que poder acabar cualquier pedido.

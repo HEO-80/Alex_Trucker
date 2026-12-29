@@ -81,7 +81,28 @@ func _elegir() -> void:
 			_interfaz.visible = false
 			_jugar(cual))
 		rejilla.add_child(b)
+	_enlazar(rejilla.get_children(), c.get_meta("pie").get_child(0), rejilla.columns)
 	rejilla.get_child(0).grab_focus.call_deferred()
+
+
+## Con mando y teclado: izquierda y derecha pasan por todos los trabajos, y a SALTAR solo se va por
+## arriba o por abajo. Desde SALTAR, cualquier dirección vuelve a los trabajos.
+func _enlazar(trabajos: Array, saltar: Control, columnas: int) -> void:
+	var n := trabajos.size()
+	for i in n:
+		var b: Control = trabajos[i]
+		b.focus_neighbor_left = trabajos[i - 1].get_path()
+		b.focus_neighbor_right = trabajos[(i + 1) % n].get_path()
+		b.focus_neighbor_top = (trabajos[i - columnas] if i >= columnas else saltar).get_path()
+		b.focus_neighbor_bottom = (trabajos[i + columnas] if i + columnas < n else saltar).get_path()
+		b.focus_previous = (trabajos[i - 1] if i else saltar).get_path()
+		b.focus_next = (trabajos[i + 1] if i + 1 < n else saltar).get_path()
+	saltar.focus_neighbor_left = trabajos[-1].get_path()
+	saltar.focus_neighbor_top = trabajos[-1].get_path()
+	saltar.focus_previous = trabajos[-1].get_path()
+	saltar.focus_neighbor_right = trabajos[0].get_path()
+	saltar.focus_neighbor_bottom = trabajos[0].get_path()
+	saltar.focus_next = trabajos[0].get_path()
 
 
 ## La primera vez, la primera frase; después, la otra. Las de aparcar hablan del destino: aquí no

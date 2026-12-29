@@ -297,6 +297,13 @@ def cajas():
             guardar(recortar(m), f"{salida}_{nombre}")
 
 
+def metalica_rota():
+    """La caja metálica rota (63), al ancho de las demás."""
+    print("Caja metálica rota (63)")
+    a = np.asarray(recortar(Image.fromarray(quitar_magenta(abrir("63_metalica_rota.jpeg")).round().astype(np.uint8)))).astype(np.float32)
+    guardar(reducir(a, 93 / a.shape[1]), "caja_metalica_rota")
+
+
 def film():
     """Film (32): el rollo suelto, la retractiladora y las cargas envueltas. En las cajas que no
     son de cartón se pone encima solo el film, sacado de las de cartón de la hoja."""
@@ -906,6 +913,7 @@ if __name__ == "__main__":
     objetos()
     flejes()
     cajas()
+    metalica_rota()
     film()
     llamadas()
     muelle_camiones()

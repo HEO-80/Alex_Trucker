@@ -50,10 +50,6 @@ func _acercar(objetivo: Vector2, delta: float) -> Vector2:
 	return recta + lateral
 
 
-func _mira() -> Vector2:
-	return Vector2(dir)
-
-
 func _echar_polvo() -> void:
 	var h := Sprite2D.new()
 	h.texture = load("res://assets/sprites/humo.png")

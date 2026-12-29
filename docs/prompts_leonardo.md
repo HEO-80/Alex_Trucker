@@ -315,3 +315,37 @@ LEFT DRAWING: the forklift completely closed.
 RIGHT DRAWING: the identical forklift, but the side panel on the RIGHT side of its body is open and swung upward, showing a big empty rectangular battery compartment that opens toward the right edge of the image. The compartment is dark inside and empty, with a flat steel floor. The red rear counterweight stays closed and intact. A short black cable with a red plug hangs from the upper edge of the opening.
 No battery, no people, no text, no logos, no ground, no shadows on the background, solid flat pure magenta background (#FF00FF).
 ```
+
+## Traspaleta eléctrica y diagonales
+
+### 64_electrica_vistas.png (horizontal, 16:9)
+
+La eléctrica de lado, de espaldas y de frente. Arriba, la máquina sin horquilla; abajo, la horquilla sola, para poder subirla.
+
+```
+Detailed 16-bit pixel art game sprite sheet, bold dark outlines, soft cel shading, high top-down three-quarter camera angle like a 16-bit RPG. Horizontal 16:9 image. Walk-behind electric pallet stacker: compact red body with a black battery cover, a tall narrow dark grey double mast about as tall as a person, a long black steering handle at the back, small black wheels, two long flat steel forks at the front. No person. Exactly 6 separate objects in a grid of 3 columns and 2 rows, one centered in each cell. TOP ROW, the complete machine WITHOUT its forks: 1) exact side view, front pointing RIGHT, handle on the left; 2) seen from BEHIND, front pointing UP, handle closest to the viewer; 3) seen from the FRONT, front pointing DOWN toward the viewer. BOTTOM ROW, ONLY the pair of steel forks with its small lifting carriage plate, no machine, each at the same angle and scale as the machine above it: 4) forks pointing RIGHT; 5) forks pointing UP; 6) forks pointing DOWN toward the viewer. Every object complete, not cropped, same scale, wide empty space between them, nothing touching. No text, no letters, no numbers, no logos, no shadows on the background, solid flat pure magenta background (#FF00FF).
+```
+
+### 65_electrica_diagonal.png (horizontal, 16:9)
+
+La eléctrica en las dos diagonales, también con la horquilla aparte.
+
+```
+Detailed 16-bit pixel art game sprite sheet, bold dark outlines, soft cel shading, high top-down three-quarter camera angle like a 16-bit RPG. Horizontal 16:9 image. Walk-behind electric pallet stacker: compact red body with a black battery cover, a tall narrow dark grey double mast about as tall as a person, a long black steering handle at the back, small black wheels, two long flat steel forks at the front. No person. Exactly 4 separate objects in a grid of 2 columns and 2 rows, one centered in each cell. TOP ROW, the complete machine WITHOUT its forks. BOTTOM ROW, ONLY the pair of steel forks with its small lifting carriage plate, no machine, each at the same angle and scale as the machine above it. In both rows, LEFT: pointing diagonally toward the BOTTOM RIGHT corner, front of the forks closest to the viewer. RIGHT: pointing diagonally toward the TOP RIGHT corner, seen from behind, handle closest to the viewer. Every object complete, not cropped, same scale, wide empty space between them, nothing touching. No text, no letters, no numbers, no logos, no shadows on the background, solid flat pure magenta background (#FF00FF).
+```
+
+### 66_traspaleta_diagonal.png (horizontal, 16:9)
+
+La traspaleta normal en las dos diagonales.
+
+```
+Detailed 16-bit pixel art game sprite sheet, bold dark outlines, soft cel shading, high top-down three-quarter camera angle like a 16-bit RPG. Horizontal 16:9 image. Manual hand pallet truck: red steel frame, two long flat red forks, a red hydraulic pump, a long thin black steering handle with a loop grip, small black wheels. No mast, no person. Exactly 2 separate objects side by side, one centered in each half, the same machine at two angles. LEFT: pointing diagonally toward the BOTTOM RIGHT corner, front of the forks closest to the viewer. RIGHT: pointing diagonally toward the TOP RIGHT corner, seen from behind, handle closest to the viewer. Every object complete, not cropped, same scale, wide empty space between them, nothing touching. No text, no letters, no numbers, no logos, no shadows on the background, solid flat pure magenta background (#FF00FF).
+```
+
+### 67_alex_diagonal.png (horizontal, 16:9)
+
+Alex andando en diagonal, con los brazos hacia el mango. Vale para las dos máquinas.
+
+```
+Detailed 16-bit pixel art game sprite sheet, bold dark outlines, soft cel shading, high top-down three-quarter camera angle like a 16-bit RPG. Horizontal 16:9 image. Exactly 4 full body figures in one row, all the SAME young man, same size: light skin, short brown hair, plain red baseball cap with no logo, black work vest over a yellow t-shirt, black work trousers with a yellow reflective stripe down the side, brown work boots, dark grey work gloves. He walks holding an invisible handle, both arms stretched forward at waist height, hands closed. No machine, no objects. FIGURES 1 and 2: walking diagonally toward the BOTTOM RIGHT corner, face visible in three-quarter view; 1) in the middle of a big step, legs wide apart; 2) legs close together, both feet flat. FIGURES 3 and 4: walking diagonally toward the TOP RIGHT corner, seen from behind in three-quarter view, face not visible; 3) in the middle of a big step, legs wide apart; 4) legs close together, both feet flat. Every object complete, not cropped, same scale, wide empty space between them, nothing touching. No text, no letters, no numbers, no logos, no shadows on the background, solid flat pure magenta background (#FF00FF).
+```

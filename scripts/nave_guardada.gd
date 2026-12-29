@@ -11,6 +11,8 @@ static func leer(pedido: int, descarga: bool) -> Dictionary:
 	var d: Dictionary = Guardado.leer("nave")
 	if int(d.get("pedido", 0)) != pedido or bool(d.get("descarga", false)) != descarga or float(d.get("semilla", -1)) != float(Guardado.leer("semilla")):
 		return {}
+	if d.has("camiones") and not d.camiones.has("fuera"):
+		return {}  # de cuando los palets no iban numerados: el pedido empieza otra vez
 	return d
 
 
@@ -21,7 +23,7 @@ static func borrar() -> void:
 static func _palet(p: Palet) -> Dictionary:
 	return {"tipo": String(p.tipo.id), "pos": [p.position.x, p.position.y], "origen": [p.origen.x, p.origen.y],
 		"precintado": p.precintado, "film": p.film, "doble": p.doble, "rotas": p.rotas, "girado": p.girado, "fleje": p.fleje,
-		"casilla": [p.casilla.x, p.casilla.y], "puerta": p.puerta, "zona": p.zona, "piso": p.piso, "apoyo": p.apoyo, "cinta": p.has_meta("cinta")}
+		"casilla": [p.casilla.x, p.casilla.y], "puerta": p.puerta, "destino": p.destino, "zona": p.zona, "piso": p.piso, "apoyo": p.apoyo, "cinta": p.has_meta("cinta")}
 
 
 static func _camion(c: Dictionary) -> Dictionary:
@@ -55,7 +57,7 @@ static func guardar(n: Nivel) -> void:
 	if c:
 		d["camiones"] = {
 			"muelle": n.muelle.duplicate(), "fase": c.fase.duplicate(), "datos": c.datos.map(_camion), "por_venir": c.por_venir.map(_camion), "cola": c.cola.map(_camion),
-			"por_lado": (c.por_lado + c.trayendo).map(func(x: TipoPalet) -> String: return String(x.id)), "nuestros": c.nuestros, "euros": c.euros,
+			"fuera": (c.por_lado + c.trayendo).map(func(x: Array) -> Array: return [String(x[0].id), x[1]]), "nuestros": c.nuestros, "euros": c.euros,
 			"hechos": c.hechos, "idos": c.idos, "total": c._total, "hecho": c._hecho, "cada": c._cada,
 		}
 	if n.cinta:
@@ -64,13 +66,15 @@ static func guardar(n: Nivel) -> void:
 
 
 static func _poner(n: Nivel, d: Dictionary) -> Palet:
-	n._poner_palet(Pedido.tipo(d.tipo), Vector2(d.pos[0], d.pos[1]), d.precintado, int(d.rotas), d.film)
+	var destino := int(d.get("destino", Palet.SIN_NUMERO))
+	n._poner_palet(Camiones.tipo(d.tipo, destino), Vector2(d.pos[0], d.pos[1]), d.precintado, int(d.rotas), d.film)
 	var p := n.palets[-1]
 	p.doble = d.doble
 	p.fleje = d.fleje
 	p.origen = Vector2(d.origen[0], d.origen[1])
 	p.casilla = Vector2i(int(d.casilla[0]), int(d.casilla[1]))
 	p.puerta = int(d.puerta)
+	p.numerar(destino)
 	p.zona = int(d.zona)
 	p.piso = int(d.piso)
 	p.apoyo = d.apoyo
@@ -140,7 +144,8 @@ static func seguir(n: Nivel, d: Dictionary) -> void:
 	t._animar(0.0)
 	for r: Array in d.reponer:
 		n._por_salir += 1
-		n._reponer.call_deferred(Pedido.tipo(r[0]), Vector2(r[1], r[2]), true, int(r[3]), r[4])
+		var va := int(r[5]) if r.size() > 5 else Palet.SIN_NUMERO
+		n._reponer.call_deferred(Camiones.tipo(r[0], va), Vector2(r[1], r[2]), true, int(r[3]), r[4], va)
 	n._actualizar_marcadores()
 
 
@@ -149,7 +154,7 @@ static func _seguir_camiones(n: Nivel, d: Dictionary) -> void:
 	n.muelle.assign(d.muelle.map(func(x: float) -> int: return int(x)))
 	c.por_venir.assign(d.por_venir.map(_de_camion))
 	c.cola.assign(d.cola.map(_de_camion))
-	c.por_lado.assign(d.por_lado.map(func(id: String) -> TipoPalet: return Pedido.tipo(id)))
+	c.por_lado.assign(d.fuera.map(func(x: Array) -> Array: return [Camiones.tipo(x[0], int(x[1])), int(x[1])]))
 	c.nuestros = int(d.nuestros)
 	c.euros = d.euros
 	c.hechos = int(d.hechos)

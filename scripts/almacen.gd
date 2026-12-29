@@ -206,7 +206,7 @@ func _montar_almacen() -> void:
 	fondo.uv = uv
 	add_child(fondo)
 
-	_texto_suelo("TU MUELLE" if en_casa() else "MUELLE 3", Vector2(640, PARED + RAMPA_TAM.y + 16))
+	_texto_suelo(_rotulo_muelle(), Vector2(640, PARED + RAMPA_TAM.y + 16))
 	_pintar_suelo()
 
 	_poner_puertas(fondo.texture)
@@ -325,6 +325,10 @@ func _sprite(tex: Texture2D, pos: Vector2) -> Sprite2D:
 	s.scale = Palet.MEDIA_ESCALA
 	s.position = pos
 	return s
+
+
+func _rotulo_muelle() -> String:
+	return "TU MUELLE" if en_casa() else "MUELLE 3"
 
 
 func _texto_suelo(contenido: String, centro: Vector2, letra := 22) -> void:
@@ -479,19 +483,20 @@ func _al_caer_carga(p: Palet, rotas: int) -> void:
 	if p.precintado:
 		cajas_rotas += rotas
 		_por_salir += 1
-		_reponer.call_deferred(p.tipo, p.origen, true, p.rotas, p.film)
+		_reponer.call_deferred(p.tipo, p.origen, true, p.rotas, p.film, p.destino)
 	else:
-		perdidos += 1
-		_al_perder()
+		if p.destino in [Palet.SIN_NUMERO, Camiones.NUESTRA]:  # los de otros no son del pedido
+			perdidos += 1
+		_al_perder(p.destino)
 
 
 ## Ha caído un palet suelto: hay uno menos.
-func _al_perder() -> void:
+func _al_perder(_destino_palet: int) -> void:
 	pass
 
 
 ## Sale otra vez en su sitio o en uno de reserva, cuando esté despejado.
-func _reponer(tipo: TipoPalet, pos: Vector2, precintado: bool, rotas: int, film: bool) -> void:
+func _reponer(tipo: TipoPalet, pos: Vector2, precintado: bool, rotas: int, film: bool, destino := Palet.SIN_NUMERO) -> void:
 	await get_tree().create_timer(1.0).timeout
 	while true:
 		for sitio in sitios_para_reponer(pos):
@@ -499,6 +504,7 @@ func _reponer(tipo: TipoPalet, pos: Vector2, precintado: bool, rotas: int, film:
 			if cabe(zona, []) and not traspaleta.pisa(zona):
 				_por_salir -= 1
 				_poner_palet(tipo, sitio, precintado, rotas, film)
+				palets[-1].numerar(destino)
 				return
 		await get_tree().create_timer(0.3).timeout
 

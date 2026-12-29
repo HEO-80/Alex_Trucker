@@ -58,7 +58,7 @@ func _girar(entrada: Vector2, delta: float) -> void:
 	var gira := vel.rotated(paso) - vel
 	vel += gira
 	_empujar(gira)
-	_desequilibrar(-signf(gira.x + gira.y) * Ajustes.EMPUJE_GIRO * rapido * absf(paso) / (PI / 2))
+	_desequilibrar(-signf(gira.x + gira.y) * Ajustes.EMPUJE_GIRO * rapido * absf(paso) / (PI / 2), true)
 	# El dibujo cambia un poco después de los 45 grados, para que no baile
 	if absf(angle_difference(rumbo, Vector2(dir).angle())) > deg_to_rad(50):
 		dir = Vector2i(Vector2.from_angle(snappedf(rumbo, PI / 2)).round())
@@ -120,6 +120,10 @@ func _nube(cuanto: float) -> void:
 	if _girado > 0.3:
 		_girado = 0.01
 		_echar_polvo()
+
+
+func _giro_propio() -> float:
+	return 1.0
 
 
 func _mira() -> Vector2:

@@ -4,8 +4,17 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 28-12-2026, falta que Héctor lo pruebe
 
+- El jefe explica una vez los palets numerados, el almacén pequeño y la sala de máquinas
+- La carga alta se cae más, sobre todo al girar con el toro. En recto y a medio mando, aguanta. Los palets bajos van igual
+- Con el toro se apila más: tres bajos en el camión y hasta cuatro en el almacén. Con mucho equilibrio, Alex lleva cuatro juntos
+- Con varios camiones, cada palet lleva escrito a dónde va: 1, 2, 3 o M (muelle), y solo entra en su camión. Lo que se descarga ya no se usa para cargar otro
+- Lo que traen los demás camiones es de cartón: las cajas elegidas son solo las de Alex
+- Más tiempo en el muelle lleno y al vaciar un camión, porque se mueven más palets
+- Las explicaciones del muelle ya no tapan el camión de la izquierda: salen una vez abajo y después están en el botón "!" (I o SELECT). En PRUEBAS tampoco se repiten
+- "Elige un trabajo" se maneja con mando y con teclado: izquierda y derecha pasan por los trabajos, y desde SALTAR se puede volver
 - Las curvas en rojo, los frenazos y los sustos rompen una caja cada uno; un frenazo de más de un segundo, dos. A toques, nada
 - Las cajas van por porcentajes: el plástico se rompe un 15 % menos y el camión va un 10 % más lento; la metálica, la mitad, pero frena y gira un 40 % peor
+- La caja metálica rota se ve abollada
 - La nave tiene cuatro salas: muelle, almacén pequeño (izquierda), sala de máquinas (derecha) y almacén mediano (abajo). Se vuelve por donde se ha entrado
 - El almacén pequeño sirve para apartar palets: 16 en el suelo, y encima con el toro
 - Las máquinas y las baterías están en la sala de máquinas, y ahí se cambia de una a otra

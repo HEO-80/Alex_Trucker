@@ -35,6 +35,11 @@ func vacio() -> bool:
 	return alturas == 0
 
 
+## Lo que sube una pila con él: 1 uno bajo, 2 uno de cajas altas, 0 vacío.
+func altura() -> int:
+	return 0 if vacio() else (2 if nada_encima else 1)
+
+
 func cajas() -> int:
 	return cajas_por_capa * alturas
 

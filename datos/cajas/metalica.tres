@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TipoCaja" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="TipoCaja" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/tipo_caja.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/tienda_metalica.png" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/monton_metalica.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/sprites/cubo_metalica.png" id="5"]
 [ext_resource type="Texture2D" path="res://assets/sprites/torre_metalica.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/caja_metalica_rota.png" id="7"]
 
 [resource]
 script = ExtResource("1")
@@ -23,6 +24,7 @@ ancho_cubo = 76.0
 ancho_torre = 54.0
 foto = ExtResource("2")
 textura = ExtResource("3")
+textura_rota = ExtResource("7")
 monton = ExtResource("4")
 cubo = ExtResource("5")
 torre = ExtResource("6")

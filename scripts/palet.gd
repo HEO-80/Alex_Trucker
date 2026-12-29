@@ -4,6 +4,9 @@ extends Node2D
 ## La posición es el centro de su base en el suelo. Las placas para tapar huecos se
 ## llevan igual, así que también son palets, pero sin cajas.
 
+const SIN_NUMERO := -2  ## Los de un pedido con un solo camión
+const AL_MUELLE := -1  ## Se saca de un camión y se queda en el almacén
+
 const MEDIA_ESCALA := Vector2(0.5, 0.5)  # los sprites están al doble de tamaño
 const HUELLA := Vector2(78, 32)
 ## Desorden de las cajas sueltas en una torre: px a un lado y giro
@@ -16,6 +19,7 @@ var tipo: TipoPalet
 var origen := Vector2.ZERO
 var casilla := Vector2i(-1, -1)  ## Columna y fila en el camión, o (-1, -1)
 var puerta := 1  ## En qué camión está, si está en uno
+var destino := SIN_NUMERO  ## La puerta de su camión, desde 0. Lo lleva escrito: ver numerar()
 var zona := -1  ## Al descargar, sitio del suelo donde está, o -1
 
 var precintado := false
@@ -32,6 +36,7 @@ var _base: Sprite2D
 var _carga: Node2D
 var _bloque := Sprite2D.new()  # el dibujo de toda la carga junta
 var _cajas: Array[Sprite2D] = []
+var _numero: PanelContainer
 
 
 static func crear(p_tipo: TipoPalet, pos: Vector2, p_precintado := false, p_rotas := 0) -> Palet:
@@ -55,6 +60,7 @@ func _ready() -> void:
 	add_child(_carga)
 	_carga.add_child(_bloque)
 	_estrechar()
+	_poner_numero.call_deferred()
 	if tipo.vacio():
 		return
 	var tam := tipo.caja.textura.get_size()
@@ -103,6 +109,32 @@ func _vestir() -> void:
 		r.scale = Vector2.ONE * (60.0 if torre else 42.0) / r.texture.get_width() / _bloque.scale.x
 		r.position = Vector2(sitios[i].x, 0.5 - sitios[i].y) * tam
 		_bloque.add_child(r)
+
+
+## A qué camión va: 1, 2 o 3, o M si se queda en el muelle.
+func numerar(p_destino: int) -> void:
+	destino = p_destino
+	if is_node_ready():
+		_poner_numero()
+
+
+## La etiqueta, delante de la carga. En amarillo, los del camión de Alex.
+func _poner_numero() -> void:
+	if _numero:
+		_numero.queue_free()
+		_numero = null
+	if destino == SIN_NUMERO:
+		return
+	_numero = PanelContainer.new()
+	_numero.add_theme_stylebox_override("panel", Ui.estilo_imagen("placa_nombre", Vector4(24, 24, 24, 24), Vector4(14, 0, 14, 2)))
+	_numero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t := Ui.texto("M" if destino == AL_MUELLE else str(destino + 1), 30, Ui.AMARILLO if destino == Camiones.NUESTRA else Color.WHITE)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_numero.add_child(t)
+	_carga.add_child(_numero)
+	_numero.size = Vector2(52, 48)
+	_numero.scale = Vector2.ONE * 0.75
+	_numero.position = Vector2(-_numero.size.x * 0.375, -minf(alto_carga() / 2, 40.0) - _numero.size.y * 0.375)
 
 
 func precintar(con_film := false) -> void:

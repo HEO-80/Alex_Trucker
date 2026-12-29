@@ -57,6 +57,7 @@ func _ready() -> void:
 ## Los carteles del almacén y la explicación del cobro, otra vez.
 func _ver_explicaciones() -> void:
 	Guardado.escribir("explicacion", 0.0, false)
+	Guardado.escribir("explicado", [], false)
 	Guardado.escribir("jefe_explicado", false, false)
 	Guardado.escribir("conducir_explicado", false, false)
 	Guardado.escribir("policia_explicada", false, false)

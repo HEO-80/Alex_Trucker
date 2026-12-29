@@ -62,6 +62,8 @@ static var elegido := ""  ## Quién llama, qué cambia o qué se avería
 static var elegido2 := 0  ## Lo segundo que se pregunta: la dificultad o quién llama
 
 static var _semilla := 0.0
+const EXPLICADO := ["explicacion", "film_explicado", "antesala_explicada", "explicado"]
+static var _explicado := {}  # lo que ya ha salido: no se repite en cada prueba
 static var _vistas: Variant = null  # las ayudas que ya había visto en su partida
 
 
@@ -74,6 +76,9 @@ static func se_puede() -> bool:
 
 ## Al abrir el menú de pruebas: desde aquí se guarda todo aparte.
 static func entrar() -> void:
+	if activa or _explicado.is_empty():  # de la prueba que se deja o, la primera vez, de su partida
+		for clave: String in EXPLICADO:
+			_explicado[clave] = Guardado.leer(clave)
 	activa = false
 	Cortos.activo = false
 	Partida.a_la_tienda = false
@@ -144,6 +149,8 @@ static func _arbol() -> SceneTree:
 static func _preparar() -> void:
 	Guardado.nueva_partida("PRUEBAS")
 	var pon := func(clave: String, valor: Variant) -> void: Guardado.escribir(clave, valor, false)
+	for clave: String in _explicado:
+		pon.call(clave, _explicado[clave])
 	pon.call("fase", actual.fase)
 	pon.call("pedido", float(dificultad))
 	pon.call("semilla", _semilla)

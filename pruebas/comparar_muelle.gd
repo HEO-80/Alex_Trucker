@@ -1,6 +1,6 @@
 extends Node
 ## El mismo muelle lleno, con el bot torpe, dejándolo todo en el muelle o apartando palets.
-## Con pedido=N, juega la carga de ese pedido normal.
+## Con pedido=N, juega la carga de ese pedido normal; con vaciar=1, con un camión que vaciar antes.
 ## godot --headless --fixed-fps 60 --path . res://pruebas/comparar_muelle.tscn -- vuelta=1 aparta=1 semilla=3 toro=0
 
 func _ready() -> void:
@@ -21,9 +21,9 @@ func _ready() -> void:
 	n = a.get("pedido", n)
 	if a.has("pedido"):  # sin minijuego corto delante
 		Guardado.ruta = "user://comparar_p%d_%d_%d.json" % [n, a.semilla, a.toro]
-		Guardado.escribir("corto", {"pedido": float(n), "cual": "", "hecho": true, "previo": ""})
+		Guardado.escribir("corto", {"pedido": float(n), "cual": "camion" if a.get("vaciar", 0) else "", "hecho": true, "previo": ""})
 	for d: Array in [["pedido", float(n)], ["fase", "carga"], ["semilla", float(a.semilla)], ["suelo_pedido", float(n - 1)], ["suelo_semilla", float(a.semilla)],
-			["explicacion", 4.0], ["film_explicado", true], ["antesala_explicada", true], ["tienda_presentada", true]]:
+			["explicacion", 4.0], ["film_explicado", true], ["explicado", ["camiones", "antesala", "maquinas"]], ["antesala_explicada", true], ["tienda_presentada", true]]:
 		Guardado.escribir(d[0], d[1])
 	var e: Node2D = load("res://escenas/pantalla_1.tscn").instantiate()
 	add_child(e)

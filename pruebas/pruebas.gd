@@ -15,8 +15,8 @@ func _grupos() -> Array:
 	return [
 		[["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["CAJAS QUE SE GASTAN", _gastar],
 			["PEDIDOS", _pedidos], ["PESO", _peso], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas],
-			["VUELTAS", _vueltas], ["TIENDA", _tienda], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion], ["APILAR", _apilar],
-			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
+			["VUELTAS", _vueltas], ["TIENDA", _tienda], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion], ["APILAR", _apilar], ["CARGA ALTA", _carga_alta],
+			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["ELEGIR TRABAJO SIN RATÓN", _elegir_trabajo], ["INFORMACIÓN DEL MUELLE", _info_muelle], ["LA PRIMERA VEZ", _primera_vez], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
 		[["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["CONDUCIR HACIA DONDE SE PULSA", _apuntar], ["CONDUCIR CON VOLANTE", _conducir_volante],
 			["CAMINOS DE TIERRA Y PLANTAS", _campo]],
 		[["EL TORO", _toro], ["BATERÍA DEL TORO", _bateria], ["ESTANTERÍAS", _estanterias], ["MUELLE LLENO", _camiones],
@@ -150,6 +150,147 @@ func _entre_pedidos() -> void:
 	_nueva()
 
 
+## Al entrar en una sala por primera vez, el jefe la explica y el juego se para. Después, no.
+func _primera_vez() -> void:
+	var n: Node = await _almacen([])
+	for sala: Array in [[Nave.ANTESALA, "antesala"], [Nave.MAQUINAS, "maquinas"]]:
+		n.sala = sala[0]
+		n._primera_vez(sala[1])
+		var hablan: Array = n._interfaz.get_children().filter(func(c: Node) -> bool: return c is Dialogo and not c.is_queued_for_deletion())
+		_es(sala[1] + ": habla el jefe y se para", [hablan.size(), n.estado == Almacen.Estado.PAUSA], [1, true])
+		n._pausar()
+		_es(sala[1] + ": la pausa no lo corta", n.estado == Almacen.Estado.PAUSA, true)
+		hablan[0].terminado.emit()
+		await get_tree().process_frame
+		_es(sala[1] + ": y se sigue", n.estado == Almacen.Estado.JUGANDO, true)
+		n._primera_vez(sala[1])
+		_es(sala[1] + ": no se repite", n.estado == Almacen.Estado.JUGANDO, true)
+	n.free()
+	_nueva()
+
+
+## Con carga alta, girar a tope la tira; a medias, no. En recto se aguanta. Sin corregir nada.
+func _carga_alta() -> void:
+	var Medir := preload("res://pruebas/medir_equilibrio.gd")
+	for m: String in ["traspaleta", "toro", "toro_agil"]:
+		var bajo := Medir.medir(self, m, ["estandar"], false, true, 1.0)
+		_es("%s: un palet bajo gira sin peligro" % m, bajo < 40.0, true)
+		for carga: Array in [["alto"], ["estandar", "alto"], ["estandar", "estandar", "estandar"], ["estandar", "estandar", "estandar", "estandar"]]:
+			if m == "traspaleta" and carga.size() > 1:
+				continue
+			var que := "%s, %s: " % [m, " y ".join(carga)]
+			var recto := Medir.medir(self, m, carga, false, false, 1.0)
+			var giro := Medir.medir(self, m, carga, false, true, 1.0)
+			_es(que + "girar a tope es lo peor", giro > recto * 1.5 and giro > 85.0, true)
+			_es(que + "en recto no se cae", recto < 100.0, true)
+			_es(que + "a medio mando aguanta el giro", Medir.medir(self, m, carga, false, true, 0.5) < 80.0, true)
+			_es(que + "con flejes se mueve menos", Medir.medir(self, m, carga, true, true, 1.0) < giro * 0.8, true)
+
+
+## Las explicaciones salen una vez abajo y después están en el botón "!".
+func _info_muelle() -> void:
+	Guardado.escribir("pedido", 2.0, false)
+	Guardado.escribir("fase", "carga", false)
+	var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
+	add_child(n)
+	await get_tree().create_timer(1.0).timeout
+	_es("la primera sale abajo", [n._pista.text, n._titulo.visible], [Explicaciones.TEXTOS[0], true])
+	_es("ningún cartel encima de los camiones", n._interfaz.get_children().any(func(c: Node) -> bool: return c is Cartel), false)
+	_es("está el botón", n._btn_info.visible, true)
+	var e := InputEventJoypadButton.new()
+	e.button_index = JOY_BUTTON_BACK
+	e.pressed = true
+	n._input(e)
+	_es("se abre con el mando y para el juego", [n.estado == Almacen.Estado.PAUSA, _boton(n, "SALTAR") != null], [true, true])
+	_boton(n, "SALTAR").pressed.emit()
+	await get_tree().create_timer(1.0).timeout
+	_es("saltadas, se sigue jugando", n.estado == Almacen.Estado.JUGANDO, true)
+	_es("ya no salen solas", [n._explica.texto, n._pista.text.contains("Prepara")], ["", false])
+	_es("pero se pueden leer todas", n._informacion().size(), 4)
+	n.free()
+	Probar._explicado = {}
+	Probar.activa = false
+	Probar.entrar()
+	Probar.actual = Probar.LISTA.filter(func(p: Dictionary) -> bool: return p.id == "traspaleta")[0]
+	Probar.activa = true
+	Probar._preparar()
+	_es("en PRUEBAS no se repiten", Guardado.leer("explicacion"), 4.0)
+	Probar.salir()
+	Probar._explicado = {}
+	DirAccess.remove_absolute(Probar.RUTA)
+	_nueva()
+
+
+## Pulsa y suelta en el mando, con la cruceta o con la palanca, o en el teclado.
+func _pulsar_en_menu(como: String, hacia: Vector2i) -> void:
+	for baja in [true, false]:
+		var e: InputEvent
+		if como == "palanca" and hacia != Vector2i.ZERO:
+			e = InputEventJoypadMotion.new()
+			e.axis = JOY_AXIS_LEFT_X if hacia.x else JOY_AXIS_LEFT_Y
+			e.axis_value = float(hacia.x + hacia.y) if baja else 0.0
+		elif como == "teclado":
+			e = InputEventKey.new()
+			e.keycode = {Vector2i.LEFT: KEY_LEFT, Vector2i.RIGHT: KEY_RIGHT, Vector2i.UP: KEY_UP, Vector2i.DOWN: KEY_DOWN, Vector2i.ZERO: KEY_ENTER}[hacia]
+			e.physical_keycode = e.keycode
+			e.pressed = baja
+		else:
+			e = InputEventJoypadButton.new()
+			e.button_index = {Vector2i.LEFT: JOY_BUTTON_DPAD_LEFT, Vector2i.RIGHT: JOY_BUTTON_DPAD_RIGHT, Vector2i.UP: JOY_BUTTON_DPAD_UP,
+				Vector2i.DOWN: JOY_BUTTON_DPAD_DOWN, Vector2i.ZERO: JOY_BUTTON_A}[hacia]
+			e.pressed = baja
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		await get_tree().process_frame
+
+
+## Con mando y con teclado se llega a todos los trabajos, se vuelve desde SALTAR y se elige.
+func _elegir_trabajo() -> void:
+	for cuantos: int in [1, 2, 3, 4, 5]:
+		for como: String in ["cruceta", "palanca", "teclado"]:
+			_nueva()
+			Guardado.escribir("compras", ["toro"], false)
+			Guardado.escribir("pedido", 6.0, false)
+			Guardado.escribir("corto", {"pedido": 6.0, "cual": Cortos.ELEGIR, "hecho": false, "previo": ""}, false)
+			Guardado.escribir("cortos_hechos", [], false)
+			var hay := Cortos.para_elegir(6)
+			if hay.size() < cuantos:
+				continue
+			Guardado.escribir("cortos_hechos", hay.slice(cuantos), false)
+			var n: Node = load("res://escenas/corto.tscn").instantiate()
+			add_child(n)
+			for i in 3:
+				await get_tree().process_frame
+			var b: Array[Button] = []
+			b.assign(n.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text != "SALTAR"))
+			var saltar := _boton(n, "SALTAR")
+			var que := "%s, %d trabajos: " % [como, cuantos]
+			_es(que + "están todos", b.size(), cuantos)
+			var foco := func() -> String:
+				var f := get_viewport().gui_get_focus_owner()
+				return f.text if f is Button else "nada"
+			_es(que + "empieza en el primero", foco.call(), b[0].text)
+			for i in range(1, cuantos + 1):
+				await _pulsar_en_menu(como, Vector2i.RIGHT)
+				_es(que + "derecha %d" % i, foco.call(), b[i % cuantos].text)
+			await _pulsar_en_menu(como, Vector2i.LEFT)
+			_es(que + "izquierda", foco.call(), b[-1].text)
+			await _pulsar_en_menu(como, Vector2i.DOWN)
+			_es(que + "abajo", foco.call(), saltar.text)
+			await _pulsar_en_menu(como, Vector2i.UP)
+			_es(que + "se sale de SALTAR", foco.call() != saltar.text, true)
+			# El botón de verdad abre el minijuego: aquí solo se mira que se pulsa
+			var pulsados: Array[String] = []
+			var f := get_viewport().gui_get_focus_owner() as Button
+			for c in f.pressed.get_connections():
+				f.pressed.disconnect(c.callable)
+			f.pressed.connect(func() -> void: pulsados.append(f.text))
+			await _pulsar_en_menu(como, Vector2i.ZERO)
+			_es(que + "se elige", pulsados, [f.text])
+			n.free()
+	_nueva()
+
+
 ## Pone la máquina en ese sitio, mirando hacia ahí y parada.
 func _colocar(e: Node, sitio: Vector2, dir: Vector2i) -> void:
 	var t: Traspaleta = e.traspaleta
@@ -267,6 +408,7 @@ func _antesala() -> void:
 	for i in 18:
 		e._poner_palet(Pedido.tipo("estandar"), Vector2(5000, 500), i % 2 == 0, 0, false)
 		var p: Palet = e.palets[-1]
+		p.numerar(Camiones.NUESTRA)
 		t.palet = p
 		dejados += int(_pulsar_en(e, sitios[i % 16]))
 		mios.append(p)
@@ -1470,12 +1612,24 @@ func _camiones() -> void:
 	Guardado.escribir("pedido", float(n))
 	Guardado.escribir("fase", "carga")
 	Guardado.escribir("compras", [])
+	Guardado.escribir("caja", "plastico")
+	Guardado.escribir("nave", {})
 	var a: Node = load("res://escenas/pantalla_1.tscn").instantiate()
 	add_child(a)
 	a.estado = Almacen.Estado.PAUSA
 	await get_tree().process_frame
 	var c: Camiones = a.camiones
 	_es("tres camiones a la vez y el nuestro en el centro", [c.fase, c.es_nuestro(1)], [[Camiones.AQUI, Camiones.AQUI, Camiones.AQUI], true])
+	var en_camion: Array = a.palets.filter(func(p: Palet) -> bool: return p.casilla.x >= 0)
+	var en_suelo: Array = a.palets.filter(func(p: Palet) -> bool: return p.casilla.x < 0)
+	_es("lo que se descarga va al muelle y es de cartón", en_camion.size() > 0 and en_camion.all(func(p: Palet) -> bool: return p.destino == Palet.AL_MUELLE and p.tipo.caja == Pedido.CAJAS.carton), true)
+	_es("lo de Alex lleva el 2 y sus cajas", en_suelo.size() > 0 and en_suelo.all(func(p: Palet) -> bool: return p.destino == 1 and (p.tipo.id == &"pesado" or p.tipo.caja == Pedido.CAJAS.plastico)), true)
+	var dentro := a._cajas_camion[1].centro(Vector2i(0, 1), Vector2i(2, 1)) as Vector2
+	_es("en el camión de Alex entra lo suyo", a._destino(dentro, en_suelo[0]).is_empty(), false)
+	_es("y no lo de otro camión", a._destino(dentro, en_camion[0]).is_empty(), true)
+	NaveGuardada.guardar(a)
+	_es("el número se guarda", Guardado.leer("nave").palets.map(func(x: Dictionary) -> int: return x.destino), a.palets.map(func(p: Palet) -> int: return p.destino))
+	NaveGuardada.borrar()
 	var total: int = c.total()
 	var i := 0 if c.prisa(0) else 2
 	c.datos[i].queda = 0.01
@@ -1492,9 +1646,23 @@ func _camiones() -> void:
 	c.tic(0.01)
 	_es("vaciado a tiempo, se cobra", [c.hechos, c.euros > 0], [1, true])
 	await get_tree().create_timer(Camiones.ENTRA + 0.2).timeout
-	var hay: int = a.palets.size() + c.por_lado.size() + c._entrando
-	_es("nunca faltan palets para llenar el nuestro", hay >= c.nuestros, true)
-	c.por_lado.assign(range(12).map(func(_k: int) -> TipoPalet: return Pedido.tipo("estandar")))
+	var hay: int = ([] + a.palets + c.por_lado + c.trayendo).filter(func(x: Variant) -> bool: return (x.destino if x is Palet else x[1]) == Camiones.NUESTRA).size()
+	_es("los nuestros están todos y no sobra ninguno", hay, c.nuestros)
+	# Uno que hay que llenar: le llegan los suyos y, si se va, se quedan en el muelle
+	c._entrar(j, {"palets": 3, "prisa": false, "queda": 99.0, "centro": false})
+	await get_tree().create_timer(Camiones.ENTRA + 0.6).timeout
+	var suyos := func() -> int: return ([] + a.palets + c.por_lado + c.trayendo).filter(func(x: Variant) -> bool: return (x.destino if x is Palet else x[1]) == j).size()
+	_es("al que se llena le llegan los suyos, con su número", suyos.call(), 3)
+	a._poner_palet(Camiones.tipo("estandar", j), Vector2(5000, 500))
+	a.palets[-1].numerar(j)
+	c.equilibrar()
+	_es("y ni uno de más", suyos.call(), 3)
+	c.datos[j].queda = 0.0
+	c.tic(0.01)
+	_es("si se va, los que había en el suelo pasan a ser del muelle", [a.palets[-1].destino, suyos.call()], [Palet.AL_MUELLE, 0])
+	await get_tree().create_timer(Camiones.ENTRA + 0.2).timeout
+	c.nuestros = 20  # para que quepan todos esos en la cuenta
+	c.por_lado.assign(range(12).map(func(_k: int) -> Array: return [Pedido.tipo("estandar"), Camiones.NUESTRA]))
 	for k in 12:
 		c._lado = 0.0
 		c.tic(0.01)
@@ -1831,7 +1999,11 @@ func _apilar() -> void:
 	var otro := Palet.crear(Pedido.tipo("estandar"), Vector2.ZERO)
 	_es("uno encima de otro, bien", n._se_cae([estandar], otro), false)
 	_es("encima de una torre, se cae", n._se_cae([torre], otro), true)
-	_es("tres de alto, se cae", n._se_cae([estandar, otro], torre), true)
+	_es("dos bajos y uno alto: en el almacén, sí", n._se_cae([estandar, otro], torre), false)
+	_es("en el camión, no", n._alto_para_camion([estandar, otro], torre), true)
+	_es("en el camión, tres bajos o uno bajo y uno alto", [n._alto_para_camion([estandar, otro], estandar), n._alto_para_camion([estandar], torre)], [false, false])
+	_es("cuatro bajos, en el almacén", [n._se_cae([estandar, otro, estandar], otro), n._alto_para_camion([estandar, otro, estandar], otro)], [false, true])
+	_es("cinco se caen", n._se_cae([estandar, otro, estandar, otro], estandar), true)
 	_es("un pesado aplasta cajas", n._aplasta([estandar], pesado), true)
 	_es("un pesado sobre otro, no", n._aplasta([pesado], pesado), false)
 

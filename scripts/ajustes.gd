@@ -367,11 +367,9 @@ const SEGUNDOS_PALET_TORO := 20.0  ## Con el toro se va más deprisa
 const SEGUNDOS_PLACAS := 25.0  ## Más, al cargar, para preparar el suelo
 const SEGUNDOS_FLEJES := 13.0  ## Más por palet, al cargar, para llevarlo a precintar
 ## Equilibrio de Alex: sube con cada palet que deja en su sitio y baja si se le cae uno
-const EQUILIBRIO_NIVELES := [30.0, 90.0]  ## Con el primero lleva 2 palets juntos; con el segundo, 3
+const EQUILIBRIO_NIVELES := [30.0, 90.0, 180.0]  ## Con el primero lleva 2 palets juntos; con el segundo, 3; con el último, 4
 const EQUILIBRIO_POR_CAIDA := 3.0  ## Lo que baja con cada caída
 const EQUILIBRIO_CALMA := 0.1  ## Lo que se mueve menos la carga por cada nivel
-const JUNTOS_MENEO := 0.2  ## Lo que se mueve más la carga por cada palet de más
-const JUNTOS_SUELTO := 0.3  ## Y lo que añade cada uno de ellos que vaya sin flejes ni film
 const JUNTOS_VELOCIDAD := 0.9  ## Lo que queda de velocidad por cada palet de más
 ## Muelle lleno: pedidos con camiones que vaciar y camiones que llenar a la vez
 ## Por vuelta, qué camiones llegan además del nuestro. Ver Camiones.lista()
@@ -384,9 +382,8 @@ const MUELLE_CAMIONES := [
 const MUELLE_SACAR: Array[int] = [4, 5]  ## Palets que trae cada uno: con traspaleta y con toro
 const MUELLE_METER: Array[int] = [3, 4]  ## Y los que pide
 const MUELLE_SUELO: Array[int] = [3, 5, 6, 6]  ## Los que ya hay en el suelo al empezar, por vuelta. Desde la segunda, sin apartar no caben
-const MUELLE_SOBRAN := 2  ## De más, por si se cae alguno
 const MUELLE_SEGUNDOS: Array[float] = [12.0, 26.0]  ## Por cada palet de los demás: al sacar y al meter
-const MUELLE_APARTAR: Array[float] = [0.0, 14.0, 14.0, 14.0]  ## Y por cada uno que se saca, por vuelta: hay que buscarle sitio
+const MUELLE_APARTAR: Array[float] = [16.0, 22.0, 22.0, 22.0]  ## Y por cada uno que se saca, por vuelta: hay que buscarle sitio
 const MUELLE_LLENO_FLEJES := 9.0  ## Más por palet nuestro: la mitad llega ya con flejes
 const CAMION_BASE := 40.0  ## Lo que espera un camión con prisa: esto, más lo de cada palet
 const CAMION_PALET := 26.0
@@ -396,7 +393,7 @@ const LADO_CADA := 5.0  ## Y entre palet y palet, por los lados
 ## En los demás pedidos: el camión que hay que vaciar para cargar el nuestro
 const PEDIDO_VACIAR := 3  ## Desde este puede tocar vaciar un camión: ver cortos.gd
 const VACIAR_ANTES: Array[int] = [4, 6]  ## Con traspaleta y con toro
-const VACIAR_SEGUNDOS := 5.0  ## Más por cada uno: hay que entrar a por él
+const VACIAR_SEGUNDOS := 22.0  ## Más por cada uno: hay que entrar a por él y dejarlo en el muelle
 const MUELLE_LLENO_EUROS := 12  ## Por cada palet sacado o metido para otro camión
 const PALETS_TRASPALETA := 6  ## Desde el segundo pedido. Más no caben sin apilar
 const PALETS_TORO_MIN := 7
@@ -411,7 +408,10 @@ const HOLGURA_VIAJE_MIN := 2.1
 
 # Límites para apilar
 const MAX_ALTURAS_CAJAS := 4  ## Cajas en un palet
-const MAX_CARGADOS_APILADOS := 2
+## Alturas: un palet bajo es 1 y uno de cajas altas, 2. Encima de uno de cajas altas, nada
+const ALTURA_SUELO := 4  ## En el almacén, para guardar
+const ALTURA_CAMION := 3
+const ALTURA_COMODA := 2  ## Palets que aconseja apilar el juego. Más, solo si no queda otro sitio
 const MAX_VACIOS_APILADOS := 5
 const MAX_CAIDAS := 3  ## Por pedido. A la tercera, despedido
 const PEDIDOS_CON_AVISO := 2  ## Los primeros con el toro avisan en verde o rojo de lo que se cae
@@ -439,6 +439,12 @@ const TORO_SACAR := 52.0  ## Px que hay que retroceder tras dejar un palet para 
 const EMPUJE_CHOQUE := 0.12  ## Extra por px/s al chocar
 const EMPUJE_BACHE := 42.0  ## Al pasar un bache a velocidad máxima
 const VELOCIDAD_BACHE := 100.0  ## Por debajo, el bache no afecta
+## Lo que se mueve la carga según su altura, de 1 a 4. Los palets bajos, como siempre
+const ALTURA_RECTO: Array[float] = [1.0, 1.6, 2.3, 4.2]  ## Al arrancar, frenar o chocar
+const ALTURA_GIRO: Array[float] = [1.0, 10.0, 14.0, 24.0]  ## Al girar
+const ALTURA_DESPACIO := 0.5  ## Y lo que queda de eso yendo muy despacio
+const ALTURA_ATADA := 0.6  ## Y si todo va con flejes o film
+const GIRO_AGIL := 0.6  ## El ágil y la traspaleta giran de golpe: esto lo compensa
 const RECUPERACION := 20.0  ## Por segundo, hacia el centro
 const INCLINAR := 75.0  ## Por segundo, con Q / E o el botón
 const EQUILIBRIO_CUIDADO := 40.0

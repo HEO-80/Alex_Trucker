@@ -60,6 +60,8 @@ func _ir(eje: int, hasta: float) -> bool:
 	var lado := 1.0 if _azar.randf() < 0.5 else -1.0
 	var parado := 0
 	var prisa := 0.75 if _t().palet and not _t().palet.precintado else 1.0  # suelto, con cuidado
+	if _t().palet and _t().palet.tipo.nada_encima:
+		prisa = 0.8 if _t().palet.precintado else 0.6  # y con cajas altas, más
 	for i in 1200:
 		if not sigue() or e.sala != sala:
 			return true
@@ -264,7 +266,7 @@ func _salir_del_camion() -> void:
 
 func coger(p: Palet) -> bool:
 	if p.casilla.x >= 0:
-		if not await a_sala(Nave.MUELLE) or not await _a_metas([[Vector2(p.position.x, 400), Vector2i.UP]]):
+		if not await a_sala(Nave.MUELLE) or not is_instance_valid(p) or not await _a_metas([[Vector2(p.position.x, 400), Vector2i.UP]]):
 			return false
 		await esperar()
 		for i in 500:

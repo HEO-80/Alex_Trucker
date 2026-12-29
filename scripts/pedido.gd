@@ -54,9 +54,9 @@ static func helado(n: int) -> bool:
 	return especial(n) in ["helada", "curling"]
 
 
-## El palet con las cajas elegidas para este pedido.
-static func tipo(id: String) -> TipoPalet:
-	var caja: String = Guardado.leer("caja")
+## El palet con las cajas elegidas para este pedido. Los que no son de Alex, siempre de cartón.
+static func tipo(id: String, ajeno := false) -> TipoPalet:
+	var caja: String = "carton" if ajeno else Guardado.leer("caja")
 	var clave := id + caja
 	if not _montados.has(clave):
 		_montados[clave] = TIPOS[id].con_caja(CAJAS[caja])

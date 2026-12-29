@@ -1,10 +1,13 @@
 class_name Camiones
 extends Node
 ## Los camiones que pasan por el muelle mientras Alex carga el suyo. En un pedido normal
-## llega uno que hay que vaciar, y con sus palets se carga el nuestro. En el muelle lleno
+## llega uno que hay que vaciar. Lo que se saca se queda en el muelle, y cada palet lleva escrito
+## a dónde va: 1, 2 o 3, su camión; M, el muelle. Los de Alex son los del 2. En el muelle lleno
 ## llegan varios, para vaciar o para llenar, cada uno con su tiempo y su prisa. Si no hay
 ## puerta libre, hacen cola. Por los pasos de los lados entran palets, y también esperan.
 ## Lo que toca en cada puerta está en `nivel.muelle`: negativo, sacar; positivo, meter.
+
+const NUESTRA := 1  ## La puerta del camión de Alex
 
 enum { LIBRE, VIENE, AQUI, SE_VA }
 
@@ -19,7 +22,7 @@ var fase: Array[int] = [LIBRE, LIBRE, LIBRE]
 var datos: Array[Dictionary] = [{}, {}, {}]  ## {palets, prisa, queda}. El nuestro, vacío
 var por_venir: Array[Dictionary] = []  ## Los que aún no han llegado
 var cola: Array[Dictionary] = []  ## Los que esperan puerta
-var por_lado: Array[TipoPalet] = []  ## Palets que esperan sitio para entrar por los lados
+var por_lado: Array[Array] = []  ## Palets que esperan sitio para entrar por los lados: [tipo, destino]
 var euros := 0.0
 var hechos := 0  ## Camiones terminados a tiempo
 var idos := 0  ## Los que se han marchado sin terminar
@@ -33,8 +36,7 @@ var _cada := 0.0  # segundos hasta el siguiente camión
 var _lado := 0.0  # segundos hasta el siguiente palet por los lados
 var _izquierda := true
 var _color := 0
-var trayendo: Array[TipoPalet] = []  ## Los que van por el paso ahora mismo
-var _entrando := 0  # palets que están pasando por un lado
+var trayendo: Array[Array] = []  ## Los que van por el paso ahora mismo
 
 
 ## Qué camiones llegan. "D": hay que vaciarlo. "C": hay que llenarlo. "!": con prisa.
@@ -57,7 +59,7 @@ func _init(p_nivel: Nivel, cuantos: int, semilla: int) -> void:
 	lleno = Pedido.especial(nivel.pedido) == "muelle"
 	_total = cuantos
 	if not lleno:
-		var trae: int = mini(Ajustes.VACIAR_ANTES[int(Partida.tiene("toro"))], cuantos)
+		var trae: int = Ajustes.VACIAR_ANTES[int(Partida.tiene("toro"))]
 		_total += trae
 		_poner(0, {"palets": -trae, "prisa": false, "queda": INF})
 		_poner(1, {})
@@ -123,39 +125,58 @@ func listo() -> bool:
 	return [0, 2].all(func(i: int) -> bool: return fase[i] in [LIBRE, SE_VA] or nivel.falta_en(i) == 0)
 
 
-## Se ha perdido un palet: uno menos en nuestro camión.
-func uno_menos() -> void:
-	if es_nuestro(1):
-		if nivel.falta_en(1) > 0:
-			nivel.muelle[1] -= 1
+## Se ha perdido un palet suelto. Si era nuestro, uno menos en nuestro camión.
+func uno_menos(destino: int) -> void:
+	if destino == NUESTRA:
+		if not es_nuestro(NUESTRA):
 			_total -= 1
-	else:
-		_total -= 1
-	nuestros -= 1
+		elif nivel.falta_en(NUESTRA) > 0:
+			nivel.muelle[NUESTRA] -= 1
+			_total -= 1
+		nuestros -= 1
 	equilibrar()
 
 
-## Que siempre haya palets para todos los que hay que llenar. Los que falten entran por los lados.
+## Los de Alex llevan las cajas que ha elegido; los demás, cartón.
+static func tipo(id: String, destino: int) -> TipoPalet:
+	return Pedido.tipo(id, destino not in [Palet.SIN_NUMERO, NUESTRA])
+
+
+## Si ahora se puede meter un palet en ese camión.
+func se_llena(i: int) -> bool:
+	return fase[i] == AQUI and nivel.muelle[i] > 0 and nivel.falta_en(i) > 0
+
+
+## Si a ese palet le falta algo: salir de su camión o entrar en el que pone.
+func pendiente(p: Palet) -> bool:
+	if p.casilla.x >= 0 and not nivel.traspaleta.lleva(p):
+		return nivel.muelle[p.puerta] < 0 and fase[p.puerta] == AQUI
+	return p.destino >= 0 and se_llena(p.destino)
+
+
+## Que cada camión que se llena tenga los suyos. Los que falten entran por los lados. Los que se
+## sacan de un camión nunca van a otro. Si uno se marcha sin terminar, los suyos se quedan en el muelle.
 func equilibrar() -> void:
-	var piden := 0
-	var hay := nivel._por_salir + por_lado.size() + _entrando
-	for c: Dictionary in cola + por_venir:
-		piden += maxi(0, c.palets)
-		hay += maxi(0, -c.palets)
 	for i in 3:
-		if fase[i] == VIENE:
-			var n: int = datos[i].get("palets", nuestros)
-			piden += maxi(0, n)
-			hay += maxi(0, -n)
+		var falta := 0
+		if i == NUESTRA:
+			falta = nuestros - nivel.palets.filter(func(p: Palet) -> bool: return p.destino == i and p.casilla.x >= 0 and not nivel.traspaleta.lleva(p)).size()
 		elif fase[i] == AQUI and nivel.muelle[i] > 0:
-			piden += nivel.falta_en(i)
-	if fase[1] != VIENE and not es_nuestro(1):
-		piden += nuestros
-	for p in nivel.palets:
-		if p.casilla.x < 0 or nivel.traspaleta.lleva(p) or (fase[p.puerta] == AQUI and nivel.muelle[p.puerta] < 0):
-			hay += 1
-	for k in piden - hay:
-		por_lado.append(Pedido.tipo("estandar"))
+			falta = nivel.falta_en(i)
+		var libres := nivel.palets.filter(func(p: Palet) -> bool: return p.destino == i and (p.casilla.x < 0 or nivel.traspaleta.lleva(p)))
+		while libres.size() > falta and i != NUESTRA:
+			libres.pop_back().numerar(Palet.AL_MUELLE)
+		var suyo := func(x: Array) -> bool: return x[1] == i
+		var hay: int = libres.size() + trayendo.filter(suyo).size() + nivel.por_volver(i)
+		var fuera := por_lado.filter(suyo)
+		while fuera.size() + hay > falta and fuera:
+			por_lado.erase(fuera.pop_back())
+		for k in falta - hay - fuera.size():
+			var nuevo := [tipo("estandar", i), i]
+			if i == NUESTRA:
+				por_lado.append(nuevo)
+			else:
+				por_lado.push_front(nuevo)  # el suyo tiene el tiempo contado
 
 
 func tic(delta: float) -> void:
@@ -203,6 +224,7 @@ func _marcharse(i: int) -> void:
 
 func _salir(i: int) -> void:
 	fase[i] = SE_VA
+	equilibrar()
 	Sonido.sonar("claxon", -6)
 	# Con Alex dentro no arranca
 	while nivel._dentro(i):
@@ -260,20 +282,21 @@ func _por_los_lados(delta: float) -> void:
 			return
 
 
-func _traer(tipo: TipoPalet, sitio: Vector2, izquierda: bool) -> void:
-	_entrando += 1
-	trayendo.append(tipo)
-	var p := Palet.crear(tipo, Vector2(320 if izquierda else 971, 900), false, 0)
+func _traer(cual: Array, sitio: Vector2, izquierda: bool) -> void:
+	trayendo.append(cual)
+	var p := Palet.crear(cual[0], Vector2(320 if izquierda else 971, 900), false, 0)
+	p.numerar(cual[1])
 	nivel._mundo.add_child(p)
 	var t := create_tween()
 	t.tween_property(p, "position", sitio, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await t.finished
 	p.queue_free()
-	_entrando -= 1
-	trayendo.erase(tipo)
+	trayendo.erase(cual)
 	var zona := Rect2(sitio - Palet.HUELLA / 2, Palet.HUELLA)
 	if nivel.cabe(zona, []) and not nivel.traspaleta.pisa(zona):
-		nivel._poner_palet(tipo, sitio)
+		nivel._poner_palet(cual[0], sitio)
+		nivel.palets[-1].numerar(cual[1])
 		Sonido.sonar("palet_suelto", -8)
 	else:
-		por_lado.push_front(tipo)  # Alex se ha puesto en medio
+		por_lado.push_front(cual)  # Alex se ha puesto en medio
+	equilibrar()  # su camión puede haberse ido mientras

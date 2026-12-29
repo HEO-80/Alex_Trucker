@@ -3,7 +3,7 @@ class_name Mando
 ## pantalla.gd al arrancar. Los nombres son los de un mando de Xbox.
 
 const BOTONES := {
-	"horquilla": JOY_BUTTON_A, "girar": JOY_BUTTON_X, "pausa": JOY_BUTTON_START,
+	"horquilla": JOY_BUTTON_A, "girar": JOY_BUTTON_X, "pausa": JOY_BUTTON_START, "info": JOY_BUTTON_BACK,
 	"inclinar_izquierda": JOY_BUTTON_LEFT_SHOULDER, "inclinar_derecha": JOY_BUTTON_RIGHT_SHOULDER,
 	"izquierda": JOY_BUTTON_DPAD_LEFT, "derecha": JOY_BUTTON_DPAD_RIGHT, "arriba": JOY_BUTTON_DPAD_UP, "abajo": JOY_BUTTON_DPAD_DOWN,
 	"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B,
@@ -16,7 +16,7 @@ const RESPUESTAS := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B]
 const PLANTARSE := JOY_BUTTON_Y
 const NOMBRES := {  ## Con teclado y con mando
 	"acelerar": ["FLECHA ARRIBA", "RT"], "atras": ["FLECHA ABAJO", "LT"], "volante": ["FLECHAS", "PALANCA"], "freno": ["ESPACIO", "LT"],
-	"horquilla": ["ESPACIO", "A"], "girar": ["R", "X"], "pausa": ["ESC", "START"],
+	"horquilla": ["ESPACIO", "A"], "girar": ["R", "X"], "pausa": ["ESC", "START"], "info": ["I", "SELECT"],
 	"inclinar_izquierda": ["Q", "LB"], "inclinar_derecha": ["E", "RB"], "inclinar": ["Q / E", "LB / RB"],
 	"moverse": ["WASD", "PALANCA"], "plantarse": ["INTRO", "Y"], "0": ["1", "X"], "1": ["2", "Y"], "2": ["3", "B"],
 }
@@ -26,6 +26,11 @@ static var activo := false  ## Lo último que se ha tocado es el mando
 
 
 static func preparar() -> void:
+	if not InputMap.has_action("info"):
+		var i := InputEventKey.new()
+		i.physical_keycode = KEY_I
+		InputMap.add_action("info")
+		InputMap.action_add_event("info", i)
 	for accion: String in BOTONES:
 		var b := InputEventJoypadButton.new()
 		b.device = -1

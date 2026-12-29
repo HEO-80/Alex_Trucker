@@ -60,6 +60,7 @@ const POR_DEFECTO := {
 	"cobro_explicado": false,
 	"conducir_explicado": false,
 	"film_explicado": false,
+	"explicado": [],  # lo que ya ha contado el jefe en el almacén: ver PRIMERA_VEZ en pantalla_1.gd
 	"tienda_presentada": false,  # el jefe ya la ha enseñado, al empezar el pedido 3
 	## Multiplica la inestabilidad de la carga. Menos de 1: se mueve menos.
 	"habilidad": 1.0,

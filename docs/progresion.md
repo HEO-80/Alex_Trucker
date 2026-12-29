@@ -31,7 +31,7 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Dejar al jefe y comprar el almacén pequeño | Hecho |
 | Puertas del muelle con otros camiones | Hecho |
 | Palets cruzados que hay que enderezar | Hecho |
-| Habilidad de equilibrio: 2 y 3 palets juntos con el toro | Hecho |
+| Habilidad de equilibrio: 2, 3 y 4 palets juntos con el toro | Hecho |
 | Muelle lleno: vaciar y llenar varios camiones | Hecho |
 | La nave: antesala, sala de máquinas y almacén mediano | Hecho. Falta que Héctor la pruebe |
 | Trabajos en las estanterías del almacén mediano | Pendiente |
@@ -99,7 +99,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 - **La lista** (`CORTOS` en `ajustes.gd`): tubería, La Torre, batería (con toro), marcha atrás, descargar un camión, la moto y el almacén de estanterías.
 - **Por rondas:** sale uno detrás de otro y ninguno se repite hasta que han salido todos.
-- **La primera ronda sale en orden. Desde la segunda, se elige** en un cartel con los que faltan, con su dibujo y su nombre.
+- **La primera ronda sale en orden. Desde la segunda, se elige** en un cartel con los que faltan, con su dibujo y su nombre. Con mando o teclado, izquierda y derecha pasan por los trabajos; SALTAR está abajo.
 - Si uno no se puede jugar todavía, se salta y entra en cuanto se pueda.
 - Si el pedido ya trae uno propio, cuenta como jugado. Los que traen los dos pedidos siguientes se guardan para entonces. El de un pedido sí puede haber salido ya en la ronda.
 - Nunca dos iguales seguidos.
@@ -127,14 +127,17 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Material de cada pedido:** 5 flejes, 4 de film desde el pedido 5, 2 tablas de madera y 1 placa de metal. Se repone al volver al almacén. Lo que sobra no se acumula. En cada camión se puede comprar un paquete de 3 flejes más y otro de 2 de film más, a 20 € cada uno. Al empezar sale un aviso corto: "6 palets, 5 flejes".
 - **Placas:** se ponen, se vuelven a coger y se cambian de sitio las veces que haga falta. La madera se rompe si pasa el toro, y no hay otra hasta el siguiente pedido.
 - **Film:** zona a la izquierda, con candado hasta el pedido 5.
-- **Un pedido, un cobro:** se carga, se lleva y se descarga. Cuando toca como minijuego, antes hay que vaciar un camión que llega (4 palets con traspaleta, 6 con toro) y cargar el de Alex con esos y los del suelo. Es `camiones.gd`.
+- **Un pedido, un cobro:** se carga, se lleva y se descarga. Cuando toca como minijuego, antes hay que vaciar un camión que llega (4 palets con traspaleta, 6 con toro) y dejar lo suyo en el muelle. El de Alex se carga con los que ya hay en el suelo. Es `camiones.gd`.
 - **Muelle lleno:** una vez por vuelta. Van llegando camiones, unos para vaciar y otros para llenar, y puede haber tres a la vez: todos de descarga, todos de carga o mezclados (`MUELLE_CAMIONES`). Los que no tienen puerta hacen cola.
   - Cada uno tiene su tiempo, escrito en la rampa. Los que ponen "¡PRISA!" esperan menos de la mitad y pagan el doble: 24 € por palet en vez de 12.
   - Si se acaba su tiempo, se va y no se cobra. No es perder: el pedido solo pide terminar el camión de Alex, que está en el centro y no se va. A veces antes hay que vaciar otro en esa puerta.
   - Desde la segunda vuelta empieza con 5 o 6 palets en el suelo y primero hay que vaciar: sin apartar no caben. Ver La nave.
   - Por los pasos de abajo entran palets, uno cada 5 segundos si hay sitio. Si no, se acumulan fuera y lo pone: "FUERA, 4 PALETS".
-  - Vale cualquier palet y se deja donde se quiera. Los flejes vuelven a 5 con cada camión terminado.
-- **Explicaciones:** cuatro carteles la primera vez. Se pueden saltar y volver a ver.
+  - Los flejes vuelven a 5 con cada camión terminado.
+- **Palets numerados:** si hay más de un camión, cada palet lleva escrito a dónde va: 1, 2 o 3, su camión; M, se queda en el muelle. El 2 es el de Alex, en amarillo. La rampa dice el número del camión y un palet solo entra en el suyo. Lo que se saca de un camión nunca va a otro.
+  - Las cajas elegidas son solo las de Alex. Las de los demás camiones son de cartón.
+  - Si un camión se va sin terminar, los suyos que queden fuera pasan a llevar una M.
+- **Explicaciones:** salen una sola vez, en la barra de abajo, sin tapar los camiones. Después se leen con el botón "!", junto a la pausa (I en el teclado, SELECT en el mando), que para el juego. Ahí también se saltan. Desde Opciones se vuelven a ver.
 
 ## La nave
 
@@ -147,23 +150,25 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | Sala de máquinas | Derecha | Cambiar de máquina y cambiar la batería |
 | Almacén mediano | Abajo, con dos entradas | 12 estanterías, de la A a la L. De momento solo se recorre: guardar y preparar pedidos ahí está pendiente |
 
+- La primera vez que hay varios camiones, y al entrar por primera vez en el almacén pequeño y en la sala de máquinas, el jefe lo explica con el juego parado. Sin jefe, sale abajo.
 - El tiempo corre en todas las salas. La cámara sigue a Alex.
-- La antesala nunca es obligatoria. Un número en su paso dice cuántos palets hay.
+- La antesala no hace falta en un pedido normal ni en el primer muelle lleno. En los siguientes, en la práctica, sí. Un número en su paso dice cuántos palets hay.
 - Fuera del muelle, un marcador dice qué piden los camiones. La pausa enseña un plano con los palets y con Alex.
 - Al salir del juego se guarda todo, en la sala que sea (`nave_guardada.gd`). Al acabar el pedido se recogen los palets que sobren, sin perder dinero.
 - No se puede dejar un palet delante de un paso ni en el pasillo de abajo del muelle.
 
-**Muelle lleno, con y sin apartar.** Segundos hasta tener listo el camión de Alex. Lo juega un bot torpe, que reacciona medio segundo tarde y roza a menudo (`pruebas/comparar_muelle.tscn`). Dos partidas de cada; en la vuelta 2 con traspaleta, cuatro, y con toro apartando, tres:
+**Muelle lleno, con los palets numerados.** Segundos hasta tener listo el camión de Alex. Lo juega un bot torpe, que reacciona medio segundo tarde y roza a menudo (`pruebas/comparar_muelle.tscn`). Una o dos partidas de cada:
 
-| Vuelta | Máquina | Todo en el muelle | Apartando | Tiempo que da |
+| Vuelta | Máquina | Cómo | Tarda | Tiempo que da |
 |---|---|---|---|---|
-| 1 | Traspaleta | 169 a 177 | 176 a 183 | 327 |
-| 2 | Traspaleta | 537 a 550, con 3 camiones perdidos | 452 a 483, ninguno perdido | 621 |
-| 2 | Toro ágil | 668 a 674, con 2 o 3 perdidos | 537 a 585, uno perdido | 829 |
-| 3 | Traspaleta | 560 a 628, con 2 o 3 perdidos | 402 a 470, ninguno perdido | 725 |
-| 4 | Traspaleta | 682 a 700, con 3 perdidos | 435 a 498, ninguno perdido | 803 |
+| 1 | Traspaleta | Todo en el muelle | 313 a 315 | 455 |
+| 1 | Traspaleta | Apartando | 376 | 455 |
+| 2 | Traspaleta | Apartando | 557 a 579, ningún camión perdido | 717 |
+| 2 | Toro ágil | Apartando | 589 a 684, ninguno o uno perdido | 949 |
+| 3 | Traspaleta | Apartando | 575, con 2 perdidos | 853 |
+| 4 | Traspaleta | Apartando | 613 a 653, con 2 perdidos | 931 |
 
-Con toro en la vuelta 2 y sin apartar, una de tres partidas acabó en despido a los 423 s.
+Desde la segunda vuelta, el bot que no usa la antesala se queda sin sitio y no acaba: lo que se descarga ya no se carga en otro camión y no cabe todo en el muelle.
 
 **Más adelante, sin construir:** una parte de la antesala podría ser para material.
 
@@ -178,7 +183,8 @@ Con toro en la vuelta 2 y sin apartar, una de tres partidas acabó en despido a 
 | Pesado | Estable y lento. No puede ir encima de cajas. Viene ya precintado |
 
 - **Equilibrio:** acelerones, giros y baches mueven la carga. Se corrige inclinando.
-- **Apilar:** con la traspaleta normal, nunca. Con el toro, dos de alto. En la parte 2 también podrán la elevadora, la retráctil y, en los pasillos, la trilateral.
+- **Carga alta:** cuanto más alta, más se mueve, sobre todo al girar. Con el mando a tope, un giro tira unas cajas altas o dos o más palets sin flejes; a medias, aguantan. En recto se aguanta siempre, y con cuatro hay que frenar suave. Con flejes o film se mueve un 40 % menos. Un palet bajo va como siempre. Los valores son `ALTURA_RECTO` y `ALTURA_GIRO`, y se miden con `pruebas/medir_equilibrio.tscn`.
+- **Apilar:** con la traspaleta normal, nunca. Con el toro, en el camión caben tres bajos, o uno bajo y uno de cajas altas. En el almacén, hasta cuatro bajos, o dos y uno de cajas altas, para cuando falta sitio. Encima de unas cajas altas, nada. En la parte 2 también podrán la elevadora, la retráctil y, en los pasillos, la trilateral.
 - **Varios palets juntos:** ver Habilidad.
 - **Cajas desordenadas:** los palets salen con las cajas sueltas y mal puestas. Se queda así: es parte del trabajo.
 - **Toro ágil:** cuesta más, carga lo mismo y es más fácil. Va hacia donde se pulsa, también de lado, y derrapa si se gira lanzado, como el primero que tuvo el juego. Se puede comprar sin tener el barato. Con los dos, se usa el ágil.
@@ -501,7 +507,7 @@ Camión y muelle no se venden: el camión lo regala el jefe y cada almacén trae
 **Hecho.** Es el equilibrio de Alex, y se ve en estadísticas.
 
 - Sube 1 por cada palet cargado y por cada palet descargado. Baja 3 con cada caída.
-- **Con 30 puntos** lleva 2 palets juntos; **con 90**, 3. Cada nivel quita un 10 % del balanceo.
+- **Con 30 puntos** lleva 2 palets juntos; **con 90**, 3; **con 180**, 4. Cada nivel quita un 10 % del balanceo.
 - Solo con máquinas que suben la carga: ahora, el toro. Con la traspaleta normal, siempre de uno en uno, aunque los puntos también suben.
 - Con un palet cogido, se pulsa delante de otro y se suma. Se dejan de uno en uno, empezando por arriba.
 - Varios juntos se mueven más, y bastante más si van sin flejes ni film. Si se caen, caen todos, pero cuenta como una caída.

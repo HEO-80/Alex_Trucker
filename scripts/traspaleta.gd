@@ -116,24 +116,46 @@ func _punto_apoyo() -> Vector2:
 	return palet.position if palet and not palet.tipo.placa else position
 
 
-## Cambio de velocidad -> desequilibrio. La carga se va al lado contrario.
+## Cambio de velocidad -> desequilibrio. La carga se va al lado contrario. Lo que cambia hacia los
+## lados es un giro, y con la carga alta es mucho peor que arrancar o frenar en recto.
 func _empujar(cambio: Vector2) -> void:
 	if palet:
-		_desequilibrar(-(cambio.x + cambio.y * Ajustes.EMPUJE_VERTICAL) * Ajustes.EMPUJE)
+		var recto := cambio.project(_mira())
+		_desequilibrar(_lado(recto))
+		_desequilibrar(_lado(cambio - recto), true)
 
 
-## Todo lo que mueve la carga pasa por aquí: tipo de palet y habilidad de Alex.
-func _desequilibrar(cantidad: float) -> void:
+func _lado(cambio: Vector2) -> float:
+	return -(cambio.x + cambio.y * Ajustes.EMPUJE_VERTICAL) * Ajustes.EMPUJE
+
+
+## Hacia dónde apunta la máquina.
+func _mira() -> Vector2:
+	return Vector2(dir)
+
+
+## Todo lo que mueve la carga pasa por aquí: lo que lleva, cómo va y la habilidad de Alex.
+func _desequilibrar(cantidad: float, girando := false) -> void:
 	if palet:
-		equilibrio += cantidad * palet.tipo.inestabilidad * _meneo_juntos() * Partida.calma() * Partida.meneo()
+		equilibrio += cantidad * _meneo_carga(girando) * Partida.calma() * Partida.meneo()
 
 
-## Varios palets se mueven más, y más aún los que van sin flejes ni film.
-func _meneo_juntos() -> float:
-	if juntos.is_empty():
-		return 1.0
-	var sueltos := todos().filter(func(p: Palet) -> bool: return not p.precintado).size()
-	return 1.0 + juntos.size() * Ajustes.JUNTOS_MENEO + sueltos * Ajustes.JUNTOS_SUELTO
+## Uno bajo se mueve según su tipo. Desde ahí cuenta la altura de todo lo que lleva, la velocidad y
+## si va atado.
+func _meneo_carga(girando: bool) -> float:
+	var carga := todos()
+	var altura: int = carga.reduce(func(a: int, p: Palet) -> int: return a + p.tipo.altura(), 0)
+	if altura < 2:
+		return palet.tipo.inestabilidad
+	var tipos: float = carga.reduce(func(a: float, p: Palet) -> float: return a + (1.0 if p.tipo.nada_encima else p.tipo.inestabilidad), 0.0) / carga.size()
+	var atados: float = carga.filter(func(p: Palet) -> bool: return p.precintado).size() / float(carga.size())
+	var tabla := Ajustes.ALTURA_GIRO if girando else Ajustes.ALTURA_RECTO
+	return tipos * tabla[mini(altura, tabla.size()) - 1] * (_giro_propio() if girando else 1.0) \
+		* lerpf(Ajustes.ALTURA_DESPACIO, 1.0, minf(1.0, vel.length() / tipo.velocidad)) * lerpf(1.0, Ajustes.ALTURA_ATADA, atados)
+
+
+func _giro_propio() -> float:
+	return Ajustes.GIRO_AGIL
 
 
 func _girar(entrada: Vector2, _delta: float) -> void:
@@ -160,7 +182,7 @@ func _girar(entrada: Vector2, _delta: float) -> void:
 	dir = nueva
 	if palet:
 		_desvio_palet = antes - punto_horquilla()
-		_desequilibrar(Ajustes.EMPUJE_GIRO * vel.length() / tipo.velocidad * (dir.x if dir.x != 0 else -dir.y))
+		_desequilibrar(Ajustes.EMPUJE_GIRO * vel.length() / tipo.velocidad * (dir.x if dir.x != 0 else -dir.y), true)
 	_dibujar()
 
 
