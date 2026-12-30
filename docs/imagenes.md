@@ -90,8 +90,17 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 
 | Imagen | ¿Se usa? | Dónde |
 |---|---|---|
-| `64_toro_auxiliar.png,.jpeg` | En parte | Cambio de batería: toro amarillo de lado, su horquilla, baterías y soporte con cargador. El toro de frente y Alex de pie, no |
+| `64_toro_auxiliar.png,.jpeg` | En parte | Las dos baterías, en la sala de máquinas. El toro amarillo, el soporte y Alex de pie, no |
 | `64_cambio_bateria.png,.jpeg` | No | Alex con la traspaleta normal y con la eléctrica, y el toro rojo de lado. La fila de abajo es la misma que la de la otra |
+
+## De Alex a pie
+
+| Imagen | ¿Se usa? | Dónde |
+|---|---|---|
+| `65_alex_andando_con_barba.png,.jpeg` | Sí | Alex andando por la nave. Lleva barba de unos días, como en su ficha |
+| `65_alex_andando.png,.jpeg` | No | La misma hoja sin barba |
+
+`toro_lado_vacio` y `toro_arriba_vacio` salen de dibujos que ya había. `toro_abajo_vacio` está compuesto con el toro de frente y el asiento del de espaldas.
 
 ## Faltan
 
@@ -102,12 +111,13 @@ El texto para Leonardo está en `docs/prompts_leonardo.md`.
 | `44_tuberias.png` como se pidió: pieza tapada, bloqueada, tubo rápido con rayo, lento con copo, tubo roto, placa vacía y placa con llave | La avería | No: se usan la placa de metal, la barrera de la 47, los tubos amarillo y azul y el charco de la 45 |
 | Caras de reacción de la novia y del policía | Que se note con la cara si la excusa ha colado. Sin nombre ni texto todavía | No: ahora se nota por la frase |
 | `51_piezas_camion_2.png`: barra estabilizadora y equipo de frío | Fichas de estabilidad y refrigeración | No: se ven la rueda de la moto y una nevera |
-| `57_bateria_toro.png`: el toro desde atrás, cerrado y con el lateral derecho abierto y vacío | Que se vea el hueco al cambiar la batería | No: el toro se ve siempre cerrado. Al ponerla y pasar `bateria()`, el juego la usa sola |
+| `57_bateria_toro.png`: el toro desde atrás, cerrado y con el lateral derecho abierto y vacío | Que se vea la puerta abierta al cambiar la batería | No: el toro se ve siempre cerrado |
+| El toro sin nadie, de frente y en las dos diagonales | Cuando Alex se baja | No: el de frente es un arreglo y en diagonal se endereza al bajarse |
 | `52_trafico_diagonal.png`: los coches y la policía en diagonal | Que el tráfico y la patrulla giren tan bien como el camión | No: solo hay de lado, de frente y de espaldas, inclinados hasta 22 grados |
 
 ## Preparadas que no usa nadie
 
-En `assets/sprites/`: `estanteria`, `palet_gris_deco`, `alex_cara_tranquilo`, `icono_brazo`, `icono_derecha`, `icono_izquierda`, `icono_mudo`, `icono_sonido` y `trafico_rival_*`.
+En `assets/sprites/`: las de la pantalla antigua de la batería (`bateria_*`, `enchufe*`, menos `bateria_verde`), `estanteria`, `palet_gris_deco`, `alex_cara_tranquilo`, `icono_derecha`, `icono_izquierda`, `icono_mudo`, `icono_sonido` y `trafico_rival_*`.
 
 ## Otras carpetas
 

@@ -23,7 +23,7 @@ func _ready() -> void:
 		Guardado.ruta = "user://comparar_p%d_%d_%d.json" % [n, a.semilla, a.toro]
 		Guardado.escribir("corto", {"pedido": float(n), "cual": "camion" if a.get("vaciar", 0) else "", "hecho": true, "previo": ""})
 	for d: Array in [["pedido", float(n)], ["fase", "carga"], ["semilla", float(a.semilla)], ["suelo_pedido", float(n - 1)], ["suelo_semilla", float(a.semilla)],
-			["explicacion", 4.0], ["film_explicado", true], ["explicado", ["camiones", "antesala", "maquinas", "no_cabe"]], ["antesala_explicada", true], ["tienda_presentada", true]]:
+			["explicacion", 4.0], ["film_explicado", true], ["explicado", ["almacen", "camiones", "antesala", "maquinas", "no_cabe"]], ["antesala_explicada", true], ["tienda_presentada", true]]:
 		Guardado.escribir(d[0], d[1])
 	var e: Node2D = load("res://escenas/pantalla_1.tscn").instantiate()
 	add_child(e)

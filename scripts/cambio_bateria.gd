@@ -1,161 +1,114 @@
 class_name CambioBateria
 extends RefCounted
-## El cambio de batería del toro, sin gráficos: qué se puede hacer en cada momento, lo que
-## pesa el otro toro, que la saca y la mete, los fallos y las estrellas. Lo dibuja bateria.gd.
+## El cambio de batería del toro, sin gráficos: la llave, la puerta y el enchufe, si la batería ha
+## quedado encajada, los fallos y las estrellas. Lo pone en el almacén bateria.gd.
 
-signal fallo(cual: String)  ## "chispazo", "golpe", "roja", "sin_enchufar" o "sin_cargar"
-
-enum Donde { TORO, SACAR, ELEGIR, METER }  ## En su toro, en las palas del otro, o a elegir
+signal fallo(cual: String)  ## "chispazo", "corta", "pasada", "torcida", "roja", "sin_enchufar", "puerta" o "sin_cargar"
 
 var tiempo := 0.0
 var fallos := 0
 var chispazos := 0
+var empezado := false  ## Ya se ha apagado
+var hecho := false
 var llave := true  ## El contacto está dado
 var puerta := false  ## Abierta
 var enchufada := true
-var donde := Donde.TORO
-var verde := false  ## La que está en juego, cargada
-var nueva := false  ## La del toro ya no es la gastada
-var elegida := -1
-var fuera := false  ## La gastada ya está junto a su cargador
-var cargando := false  ## Y enchufada a él
-var baterias: Array[bool] = []  ## Las tres para elegir: true, la de la luz verde
-var x := 1.0  ## Por dónde va el otro toro: 0, con las palas dentro. 1, fuera
-var v := 0.0
-var hecho := false
-
-var _carga := -1  # la que se está cargando, si al llegar no hay ninguna llena
-var _olvidada := false
-var _pasada := false  # ya se ha contado el golpe de este empujón
+var encajada := true  ## Hay una batería en su sitio exacto
+var carga := 0.0  ## La de la que está dentro
+var cambiada := false  ## Desde que se abrió la puerta, ya se ha enchufado una: toca cerrar
 
 
-## `hay_llena`: la última vez se dejó la gastada cargando.
-func _init(semilla: int, hay_llena := true) -> void:
-	var d := RandomNumberGenerator.new()
-	d.seed = semilla
-	var cual := d.randi() % 3
-	for i in 3:
-		baterias.append(i == cual and hay_llena)
-	if not hay_llena:
-		_carga = cual
+func en_marcha() -> bool:
+	return empezado and not hecho
 
 
-## Hay que mover el otro toro.
-func empujando() -> bool:
-	return puerta and not enchufada and not hecho and donde != Donde.ELEGIR and not (donde == Donde.TORO and nueva)
+## Se puede conducir.
+func listo() -> bool:
+	return llave and not puerta and enchufada and encajada
 
 
-## La nueva, dentro, y el otro toro, fuera.
-func _en_su_sitio() -> bool:
-	return donde == Donde.TORO and nueva and x == 1.0
-
-
-## Dónde tiene que parar el otro toro.
-func meta() -> float:
-	return 1.0 if donde == Donde.SACAR else 0.0
-
-
-## Quita o da el contacto.
+## La mano en la cabina: quita el contacto o lo da.
 func tocar_llave() -> void:
-	if hecho or v != 0.0:
+	if hecho:
 		return
 	if llave:
 		llave = false
-		return
-	if puerta or donde != Donde.TORO:
-		return  # con la puerta abierta no se arranca
-	llave = true
-	if not enchufada:
-		llave = false
+		empezado = true
+	elif puerta:
+		_fallar("puerta")
+	elif not encajada or not enchufada:
 		_fallar("sin_enchufar")
-	elif nueva and not verde:
-		# Arranca y se apaga: hay que volver a cambiarla
-		llave = false
+	elif carga <= Ajustes.BATERIA_AVISO:
 		_fallar("roja")
-		nueva = false
-	elif nueva:
+	else:
+		llave = true
 		hecho = true
 
 
-func mover_puerta(abrir: bool) -> void:
-	if not hecho and (abrir or donde == Donde.TORO and (enchufada or _en_su_sitio())):
-		puerta = abrir
+## Lo que toca en el lado de la batería: "abrir", "desenchufar", "enchufar", "cerrar" o nada.
+func toca_lado() -> String:
+	if not puerta:
+		return "abrir"
+	if not encajada:
+		return ""
+	if not enchufada:
+		return "enchufar"
+	return "cerrar" if cambiada else "desenchufar"
 
 
-## Separa los enchufes, o los une si la batería está en su sitio.
-func mover_enchufe(unir: bool) -> void:
-	if hecho or not puerta or unir == enchufada:
-		return
-	if unir:
-		enchufada = _en_su_sitio()
-	elif llave:
-		chispazos += 1
-		tiempo += Ajustes.BATERIA_CHISPAZO
-		_fallar("chispazo")
+func tocar_lado() -> void:
+	match toca_lado():
+		"abrir":
+			puerta = true
+			cambiada = false
+			empezado = true
+		"desenchufar":
+			if llave:
+				_chispazo()
+			else:
+				enchufada = false
+		"enchufar":
+			enchufada = true
+			cambiada = true
+		"cerrar":
+			puerta = false
+
+
+## Si la batería del toro se puede levantar. Enchufada, salta.
+func levantar() -> bool:
+	if not puerta:
+		return false
+	if enchufada and encajada:
+		_chispazo()
+		return false
+	encajada = false
+	return true
+
+
+## Levantar del cargador una que sigue enchufada.
+func tirar_del_cable() -> void:
+	_chispazo()
+
+
+## Dejada dentro, a esa distancia de su sitio. `x`: hacia fuera. Devuelve si encaja.
+func encajar(lejos: Vector2, p_carga: float) -> bool:
+	carga = p_carga
+	encajada = false
+	if lejos.x > Ajustes.BATERIA_ENCAJA.x:
+		_fallar("corta")
+	elif lejos.x < -Ajustes.BATERIA_ENCAJA.x:
+		_fallar("pasada")
+	elif absf(lejos.y) > Ajustes.BATERIA_ENCAJA.y:
+		_fallar("torcida")
 	else:
-		enchufada = false
+		encajada = true
+	return encajada
 
 
-## Conecta la gastada a su cargador.
-func enchufar_gastada() -> void:
-	if donde == Donde.ELEGIR:
-		cargando = true
-
-
-func elegir(cual: int) -> void:
-	if donde != Donde.ELEGIR:
-		return
-	if not cargando and not _olvidada:
-		_olvidada = true
-		_fallar("sin_cargar")
-	elegida = cual
-	verde = baterias[cual]
-	donde = Donde.METER
-	x = 1.0
-	v = 0.0
-	_pasada = false
-
-
-## Un paso. `empuja`: se mantiene pulsado.
-func mover(empuja: bool, delta: float) -> void:
-	if hecho:
-		return
-	tiempo += delta
-	if _carga >= 0 and tiempo >= Ajustes.BATERIA_CARGA and elegida != _carga:
-		baterias[_carga] = true
-		_carga = -1
-	if not empujando():
-		if nueva:
-			x = move_toward(x, 1.0, Ajustes.BATERIA_SE_VA * delta)  # la ha dejado y se retira
-		return
-	var hacia := signf(meta() - x)
-	if empuja and absf(meta() - x) > Ajustes.BATERIA_MARCA * 0.5:
-		v = move_toward(v, hacia * Ajustes.BATERIA_CORRE, Ajustes.BATERIA_ARRANCA * delta)
-	else:
-		v = move_toward(v, 0.0, Ajustes.BATERIA_FRENA * delta)
-	x += v * delta
-	var sale := 1.0 if meta() == 1.0 else -1.0  # hacia dónde se pasa de largo
-	var de_mas := (x - meta()) * sale
-	if de_mas > Ajustes.BATERIA_MARCA and v * sale > 0.0:
-		if not _pasada:
-			_pasada = true
-			_fallar("golpe")
-		if de_mas > Ajustes.BATERIA_TOPE:
-			x = meta() + Ajustes.BATERIA_TOPE * sale
-			v = 0.0
-	if v == 0.0 and absf(x - meta()) <= Ajustes.BATERIA_MARCA:
-		x = meta()
-		_pasada = false
-		match donde:
-			Donde.TORO:
-				donde = Donde.SACAR
-			Donde.SACAR:
-				donde = Donde.ELEGIR
-				fuera = true
-				elegida = -1  # si era una sin carga, vuelve a su cargador
-			Donde.METER:
-				donde = Donde.TORO
-				nueva = true
+func _chispazo() -> void:
+	chispazos += 1
+	tiempo += Ajustes.BATERIA_CHISPAZO
+	_fallar("chispazo")
 
 
 func _fallar(cual: String) -> void:
@@ -168,3 +121,18 @@ func estrellas() -> int:
 		if fallos <= Ajustes.BATERIA_FALLOS[e] and tiempo <= Ajustes.BATERIA_SEGUNDOS[e]:
 			return e
 	return 1
+
+
+const DATOS: Array[String] = ["tiempo", "fallos", "chispazos", "empezado", "llave", "puerta", "enchufada", "encajada", "carga", "cambiada"]
+
+
+func guardar() -> Dictionary:
+	var d := {}
+	for c in DATOS:
+		d[c] = get(c)
+	return d
+
+
+func seguir(d: Dictionary) -> void:
+	for c in DATOS:
+		set(c, d[c])

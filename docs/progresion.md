@@ -21,7 +21,8 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | El paquete urgente, en moto | Hecho |
 | Marcha atrás, aparcar en el muelle | Hecho |
 | Mejoras del camión en la tienda | Hecho |
-| Cambio de batería del toro | Hecho. Falta que Héctor lo pruebe |
+| Alex a pie: bajarse, andar y cambiar de máquina | Hecho. Falta que Héctor lo pruebe |
+| Cambio de batería del toro, a pie y con cualquier máquina | Hecho. Falta que Héctor lo pruebe |
 | El almacén de las estanterías, niveles 1 y 2 | Hecho, solo en PRUEBAS y RETOS. Falta que Héctor lo pruebe |
 | El almacén de las estanterías, niveles 3 y 4 | Pendiente, parte 2 |
 | Árboles, matorrales y caminos de tierra | Hecho. Falta que Héctor lo pruebe |
@@ -371,27 +372,36 @@ Una vez por vuelta, al llegar al destino, hay que meter el camión de culo en el
 - Desde la quinta maniobra los obreros se ríen.
 - Si se sale a medias, se vuelve a la entrada, pero siguen los golpes y las maniobras.
 
+## Alex a pie
+
+Alex se baja de la máquina y anda por la nave. Va más rápido que cualquier traspaleta.
+
+- **Subirse y bajarse:** A en el mando, E en el teclado y, en el móvil, un botón que sale solo. Solo se baja con la máquina parada, fuera del camión y con sitio al lado. Con carga: en el mando, la A mantenida; en el teclado, un toque corto de la E, porque mantenida inclina.
+- **Usar:** X en el mando, C en el teclado. Lo que se puede usar lleva un borde amarillo.
+- **Las máquinas se quedan donde se dejan**, con su carga y su horquilla, también al cambiar de sala o salir de la partida. Estorban. En la rampa, el camión no sale hasta que se quitan.
+- **A pie se hace:** cambiar la batería, precintar con flejes o film (en la mitad de tiempo que solo) y arreglar baches y huecos con las herramientas. Los palets y las placas, solo con máquina.
+- **Nunca se queda encerrado:** si una máquina tapa un paso, Alex pasa por donde quepa y se puede subir a ella.
+- **Cada pedido empieza** con la última máquina usada, y las demás, en su plaza. Si hay toro y no se empieza con él, hay 15 segundos más; si además su batería está baja, otros 15.
+- **La primera vez de todas** empieza a pie: el jefe le manda a la sala de máquinas a por la traspaleta y el tiempo espera. Al comprar un toro o la eléctrica, un cartel le manda a por ellos.
+- La eléctrica solo se carga si se deja en su plaza.
+- En el almacén de las estanterías y en La Torre todavía no se baja.
+
 ## El cambio de batería
 
-La batería del toro dura unos dos pedidos moviéndose y avisa al 20 %. Se cambia en la zona de baterías del muelle, y el tiempo del pedido se para. A cero, el toro va al 30 %, pero nunca se bloquea nada. La primera vez toca en el pedido siguiente a comprar el toro, con carteles.
+La batería del toro dura unos dos pedidos moviéndose y avisa al 20 %. Se cambia en la sala de máquinas, a pie y con otra máquina, maniobrando igual que al cargar un camión. Mientras se cambia, el tiempo del pedido se para si Alex está en esa sala. A cero, el toro va al 30 %, pero nunca se bloquea nada. La primera vez toca en el pedido siguiente a comprar el toro.
 
-Se cambia por el lateral con **otro toro**, amarillo para no confundirlo, que lleva Alex:
+1. Se deja el toro en su recuadro, mirando hacia arriba, y Alex se baja.
+2. A pie, con X (C en teclado): apagar el toro, abrir la puerta y desenchufar la batería.
+3. Con otra máquina, se levanta la batería por la derecha del toro y se baja en el sitio libre, debajo de un cargador.
+4. A pie: enchufar la gastada a su cargador y desenchufar la cargada, la de la luz verde.
+5. Con la máquina, se levanta la cargada y se mete en el toro. Tiene que quedar encajada: corta, pasada o torcida, hay que levantarla otra vez.
+6. A pie: enchufarla, cerrar la puerta y encender el toro.
 
-1. Quitar la llave, abrir la puerta lateral y desenchufar.
-2. Entrar con el otro toro hasta la marca, sacar la gastada y dejarla en su cargador. Pesa: tarda en arrancar y en frenar.
-3. **Enchufar la gastada al cargador.**
-4. Elegir la de luz verde, meterla y parar en la marca.
-5. Enchufar, cerrar y dar el contacto.
-
-| Fallo | Qué pasa |
-|---|---|
-| Desenchufar con la llave puesta | Chispazo y 5 segundos perdidos |
-| Pasarse de la marca | Golpe, y hay que recolocar el toro |
-| Meter una de luz roja | Arranca y se apaga. Se repite |
-| Cerrar sin enchufar | No arranca |
-| No enchufar la gastada al cargador | La próxima vez no hay ninguna cargada: a los 30 s de llegar hay una |
-
-Qué se ha hecho mal se explica después, no antes. Tres estrellas: sin fallos y en menos de 40 segundos; la batería dura entonces un 50 % más. Se cobran 10, 20 o 30 € y 1 mérito. No cuenta en la vuelta de 12.
+- **Con qué:** la traspaleta normal, la eléctrica u otro toro, si se tiene. La mecánica es la de cada una: la normal y la eléctrica maniobran en poco sitio; el toro es largo y cuesta más encajarla.
+- **Fallos:** desenchufar o levantar con algo conectado (chispazo, 5 segundos), no encajarla, encender sin enchufar, con la puerta abierta o con una sin carga, y acabar sin dejar la gastada cargando. Si no se deja cargando, la próxima vez no hay ninguna llena y hay que esperar 30 segundos.
+- **Estrellas:** tres, sin fallos y en 60 segundos; la batería dura entonces un 50 % más. Dos, con un fallo y en 90. Se cobran 10, 20 o 30 € y 1 mérito. No cuenta en la vuelta de 12.
+- Se puede dejar a medias y salir de la partida: todo sigue donde estaba.
+- Suelto, entre pedidos, en RETOS y en PRUEBAS, se juega en la misma sala, sin palets.
 
 ## El almacén de las estanterías
 

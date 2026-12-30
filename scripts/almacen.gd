@@ -382,6 +382,10 @@ func por_cargar() -> int:
 	return tipos.size() - perdidos
 
 
+func pisa_alguna(zona: Rect2) -> bool:
+	return traspaleta.pisa(zona)
+
+
 func factor_suelo(p: Vector2) -> float:
 	for h in huecos:
 		if _pisa(p, h) and not _tapado(h):
@@ -442,7 +446,9 @@ func _physics_process(delta: float) -> void:
 	if _quieto():
 		entrada = Vector2.ZERO
 	var inclinar := Input.get_axis("inclinar_izquierda", "inclinar_derecha") + _inclinar_tactil
-	_ritmo = move_toward(_ritmo, Ajustes.DESPACIO if Input.is_action_pressed("despacio") else 1.0, (1.0 - Ajustes.DESPACIO) / Ajustes.DESPACIO_CAMBIO * delta)
+	if traspaleta.palet and traspaleta.palet.tipo.placa:
+		inclinar = 0.0  # no se cae
+	_ritmo = move_toward(_ritmo, Ajustes.DESPACIO if Input.is_action_pressed("despacio") and not traspaleta is AlexAPie else 1.0, (1.0 - Ajustes.DESPACIO) / Ajustes.DESPACIO_CAMBIO * delta)
 	traspaleta.mover(entrada.limit_length() * _ritmo, clampf(inclinar, -1, 1), delta)
 	_marcar_casilla()
 	if traspaleta.palet and not traspaleta.palet.tipo.placa:
@@ -508,7 +514,7 @@ func _reponer(tipo: TipoPalet, pos: Vector2, precintado: bool, rotas: int, film:
 	while true:
 		for sitio in sitios_para_reponer(pos):
 			var zona := Rect2(sitio - Palet.HUELLA / 2, Palet.HUELLA).grow(6)
-			if cabe(zona, []) and not traspaleta.pisa(zona):
+			if cabe(zona, []) and not pisa_alguna(zona):
 				_por_salir -= 1
 				_poner_palet(tipo, sitio, precintado, rotas, film)
 				palets[-1].numerar(destino)
@@ -614,11 +620,11 @@ func _poner_dedo(dedo: int, pos: Vector2) -> void:
 	for b: BotonTactil in _cruz.values():
 		if b.get_global_rect().has_point(pos):
 			return
-	if _btn_horquilla.get_global_rect().has_point(pos):
+	if _btn_horquilla.visible and _btn_horquilla.get_global_rect().has_point(pos):
 		_toques[dedo] = "horquilla"
 		_btn_horquilla.modulate = BotonTactil.tono(true)
 		_pulsar_accion()
-	elif _btn_inclinar.get_global_rect().has_point(pos):
+	elif _btn_inclinar.visible and _btn_inclinar.get_global_rect().has_point(pos):
 		_toques[dedo] = "inclinar"
 		_btn_inclinar.modulate = BotonTactil.tono(true)
 		_inicio_inclinar = pos.x

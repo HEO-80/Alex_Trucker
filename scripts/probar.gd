@@ -41,7 +41,7 @@ const LISTA: Array[Dictionary] = [
 	{"id": "averia", "nombre": "LA AVERÍA", "estado": HECHO, "escena": "viaje", "fase": "viaje",
 		"elige": ["¿QUÉ FALLA?", [["HIDRÁULICO DEL TORO", "hidraulico"], ["MOTOR DEL CAMIÓN", "motor"], ["FRÍO DEL CAMIÓN", "frio"]]],
 		"elige2": ["¿CÓMO DE DIFÍCIL?", [["FÁCIL", 0], ["MEDIA", 1], ["DIFÍCIL", 2]]]},
-	{"id": "bateria", "nombre": "CAMBIO DE BATERÍA", "estado": HECHO, "escena": "bateria", "fase": "carga",
+	{"id": "bateria", "nombre": "CAMBIO DE BATERÍA", "estado": HECHO, "escena": "trabajo", "fase": "carga",
 		"elige": ["¿CÓMO?", [["SOLO EL CAMBIO", "reto"], ["QUEDA POCA", "poca"], ["SIN BATERÍA", "cero"]]]},
 	{"id": "estanterias", "nombre": "EL ALMACÉN: ESTANTERÍAS", "estado": HECHO, "escena": "estanterias", "fase": "carga",
 		"elige": ["¿QUÉ TRABAJO?", [["PREPARAR", "preparar"], ["GUARDAR", "guardar"]]],

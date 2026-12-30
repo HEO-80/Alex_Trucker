@@ -23,6 +23,8 @@ var palet: Palet
 var juntos: Array[Palet] = []  ## Los que lleva debajo de `palet`, de abajo arriba
 var equilibrio := 0.0
 
+var vacia := false  ## Alex se ha bajado: está parada donde la dejó
+
 var _vista := 0.0  # hacia dónde mira el dibujo
 var _octavo := 0  # el dibujo que toca, en octavos de vuelta
 var _giro := 0.0  # lo que se inclina ese dibujo para llegar al ángulo de verdad
@@ -85,6 +87,26 @@ func mover(entrada: Vector2, inclinar: float, delta: float) -> void:
 		if absf(equilibrio) >= 100.0 and not nivel.aguanta(equilibrio):
 			_volcar()
 	_animar(delta)
+
+
+## Se queda sin Alex, con la horquilla y la carga como estén, o vuelve a llevarla él.
+func dejar(sola: bool) -> void:
+	vacia = sola
+	vel = Vector2.ZERO
+	_desvio = Vector2.ZERO
+	_desvio_palet = Vector2.ZERO
+	_vista = _mira().angle()
+	_pies = Vector2.INF
+	_ver_alex()
+	for s in _antes:
+		s.modulate.a = 0.0
+	_animar(0.0)
+	_giro_carga = _giro
+	_animar(0.0)
+
+
+func _ver_alex() -> void:
+	_alex.visible = not vacia
 
 
 ## Hacia dónde puede ir la máquina con lo que se pulsa.
@@ -441,7 +463,8 @@ func _fundir() -> void:
 
 func _animar(delta: float) -> void:
 	_girar_vista(delta)
-	_alzado = move_toward(_alzado, _altura_horquilla(), _velocidad_horquilla() * delta)
+	if not vacia:
+		_alzado = move_toward(_alzado, _altura_horquilla(), _velocidad_horquilla() * delta)
 	_desvio = _desvio.move_toward(Vector2.ZERO, 260.0 * delta)
 	for s in _antes:
 		s.modulate.a = move_toward(s.modulate.a, 0.0, delta / Vista.SEGUNDOS)

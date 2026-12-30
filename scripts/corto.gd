@@ -142,7 +142,7 @@ func _jugar(cual: String) -> void:
 			add_child(a)
 			await a.acabada
 			Cortos.acabar(get_tree())
-		"descargar", "guardar", "preparar":
+		"descargar", "guardar", "preparar", "bateria":
 			get_tree().change_scene_to_file("res://escenas/trabajo.tscn")
 		"traer":
 			match Guardado.leer("corto").get("paso", ""):
@@ -162,9 +162,6 @@ func _jugar(cual: String) -> void:
 			e.guardar = false
 			e.con_premio = false
 			get_tree().change_scene_to_file("res://escenas/estanterias.tscn")
-		"bateria":
-			await Bateria.abrir(self)
-			Cortos.acabar(get_tree())
 		"torre":
 			Torre.desde_menu = true
 			Torre.maquina = ""

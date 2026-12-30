@@ -370,9 +370,10 @@ func _sitio_para_dejar() -> Vector2:
 func _dejar_electrica() -> void:
 	if not await a_sala(Nave.MAQUINAS):
 		return
-	var plaza := Nave.punto(Nave.MAQUINAS, Nave.PLAZAS.traspaleta)
-	if await _a_metas([[plaza + Vector2(125, 0), Vector2i.LEFT], [plaza + Vector2(125, 20), Vector2i.LEFT]]):
-		await _pulsar()
+	var plaza: Vector2 = e._plaza("electrica")
+	if await _a_metas([[plaza, Vector2i.RIGHT], [plaza, Vector2i.LEFT]]):
+		e._bajarse()
+		e._subir("traspaleta")
 	if diario:
 		print("   %d s, cambia: lleva %s" % [tics / 60.0, e.maquina])
 
@@ -380,6 +381,8 @@ func _dejar_electrica() -> void:
 func jugar(limite := 60 * 60 * 25) -> void:
 	var fallos := 0
 	var con_flejes: Palet = null
+	if e.maquina == "":
+		e._subir("traspaleta")
 	while sigue() and tics < limite:
 		var t := _t()
 		if t.palet == null and e.maquina == "electrica" and Electrica.avisa():

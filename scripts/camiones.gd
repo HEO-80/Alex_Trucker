@@ -164,6 +164,7 @@ func equilibrar() -> void:
 		elif fase[i] == AQUI and nivel.muelle[i] > 0:
 			falta = nivel.falta_en(i)
 		var libres := nivel.palets.filter(func(p: Palet) -> bool: return p.destino == i and (p.casilla.x < 0 or nivel.traspaleta.lleva(p)))
+		libres.append_array(nivel.en_paradas().filter(func(p: Palet) -> bool: return p.destino == i))
 		while libres.size() > falta and i != NUESTRA:
 			libres.pop_back().numerar(Palet.AL_MUELLE)
 		var suyo := func(x: Array) -> bool: return x[1] == i
@@ -228,6 +229,8 @@ func _salir(i: int) -> void:
 	Sonido.sonar("claxon", -6)
 	# Con Alex dentro no arranca
 	while nivel._dentro(i):
+		if nivel.parada_en(i):
+			_decir("EL CAMIÓN %d NO PUEDE SALIR: QUITA LA MÁQUINA DE LA RAMPA" % (i + 1))
 		await get_tree().create_timer(0.2, false).timeout
 	nivel._cerrar_puerta(i)
 	nivel.vestir_puerta(i, COLORES[_color % 2], -ENTRA)

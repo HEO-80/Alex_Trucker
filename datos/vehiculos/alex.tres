@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TipoVehiculo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/tipo_vehiculo.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"alex"
+nombre = "Alex a pie"
+velocidad = 250.0
+aceleracion = 1500.0
+frenada = 2200.0

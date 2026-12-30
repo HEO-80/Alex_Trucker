@@ -927,6 +927,57 @@ def bateria():
         guardar(reducir(abierto, 270 * DOBLE / cerrado.shape[1]), "bateria_toro_abierto")
 
 
+def toro_vacio():
+    """El toro sin Alex, para cuando se baja, del mismo tamaño que los otros: de lado, el aparcado;
+    de espaldas, el del cambio de batería. De frente no hay imagen: es el de siempre, con el
+    asiento y el volante del de espaldas en el sitio de Alex."""
+    print("Toro sin nadie")
+    im = lambda n: Image.open(SPRITES / f"{n}.png").convert("RGBA")
+    guardar(im("toro_aparcado").resize(im("toro_lado").size, Image.LANCZOS), "toro_lado_vacio")
+    detras, lleno = im("bateria_toro"), im("toro_arriba")
+    vacio = lleno.crop((0, 0, lleno.width, 42))
+    lienzo = Image.new("RGBA", lleno.size)
+    lienzo.alpha_composite(vacio)
+    lienzo.paste(detras.resize((lleno.width, lleno.height - 37), Image.LANCZOS), (0, 37))
+    lienzo.alpha_composite(lleno.crop((0, 0, lleno.width, 38)))
+    guardar(lienzo, "toro_arriba_vacio")
+    a = np.asarray(im("toro_abajo")).copy()
+    columna = a[151:176, 75:102].copy()
+    a[65:89, 68:102] = a[65:89, 62:63]  # la barra de arriba, sin la gorra
+    a[89:105, 56:110] = 0
+    a[105:128, 56:110] = a[108, 57]
+    a[128:151, 56:110] = a[172, 59]
+    a[151:172, 56:110] = a[172, 59]
+    f = Image.fromarray(a)
+    f.alpha_composite(detras.crop((166, 465, 361, 617)).resize((48, 66), Image.LANCZOS), (59, 96))
+    f.alpha_composite(detras.crop((172, 374, 308, 468)).resize((36, 25), Image.LANCZOS), (65, 132))
+    f.alpha_composite(Image.fromarray(columna), (75, 151))
+    guardar(f, "toro_abajo_vacio")
+
+
+def alex_andando():
+    """Alex a pie. La hoja con barba de unos días, como en su ficha."""
+    print("Alex andando (65)")
+    h = quitar_magenta(abrir("65_alex_andando_con_barba.png,.jpeg"))
+    alto, ancho = h.shape[0] // 2, h.shape[1] // 4
+    figs = [limpiar(h[f * alto:(f + 1) * alto, c * ancho:(c + 1) * ancho], solo_mayor=True) for f in range(2) for c in range(4)]
+    for i, nombre in enumerate(["lado_1", "lado_2", "lado_3", "lado_4", "arriba_1", "arriba_2", "abajo_1", "abajo_2"]):
+        base = figs[1 if i < 4 else 5 if i < 6 else 7]
+        fotograma(figs[i], ALEX_ALTO * DOBLE / base.shape[0], medidas_alex(figs[i])[1], f"alex_pie_{nombre}")
+
+
+def bateria_nave():
+    """Lo del cambio de batería, al tamaño que tiene en la sala de máquinas."""
+    print("Batería en la nave (57 y 64)")
+    h = quitar_magenta(abrir("64_toro_auxiliar.png,.jpeg"))
+    pieza(h, (670, 1065, 1180, 1450), 68, "nave_bateria_verde")
+    pieza(h, (1225, 1065, 1735, 1450), 68, "nave_bateria_roja")
+    h = quitar_magenta(abrir("57_bateria_toro_2.jpeg"))
+    pieza(h, (1600, 1180, 1830, 1300), 34, "nave_enchufes")
+    pieza(h, (1850, 1150, 2135, 1330), 64, "nave_chispas")
+    pieza(h, (2150, 1150, 2370, 1330), 34, "nave_llave")
+
+
 def estanteria():
     """Una estantería de un hueco de ancho, de la hoja de pisos sueltos: los dos extremos
     juntos, y las patas más largas para que debajo quepa un palet cargado."""
@@ -972,6 +1023,9 @@ if __name__ == "__main__":
     a_pie_diagonal()
     palanca()
     bateria()
+    toro_vacio()
+    alex_andando()
+    bateria_nave()
     estanteria()
     campo_y_mejoras()
     interfaz()

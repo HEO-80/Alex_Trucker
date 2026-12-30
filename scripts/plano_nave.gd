@@ -42,6 +42,8 @@ func _draw() -> void:
 	for p in _nivel.palets + _nivel.quietos:
 		if not _nivel.traspaleta.lleva(p):
 			draw_rect(Rect2(_en_plano(p.position) - Vector2(4, 3), Vector2(8, 6)), Color("d9a05a"))
+	for m: Traspaleta in _nivel._aparcadas.values():
+		draw_rect(Rect2(_en_plano(m.position) - Vector2(5, 4), Vector2(10, 8)), Ui.AMARILLO)
 	var alex := _en_plano(_nivel.traspaleta.position)
 	draw_circle(alex, 8, Color.BLACK)
 	draw_circle(alex, 6, Ui.ROJO)

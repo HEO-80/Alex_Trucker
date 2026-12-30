@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TipoPalet" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/tipo_palet.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nave_bateria_roja.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bateria"
+nombre = "Batería del toro"
+textura = ExtResource("2")
+alturas = 0
+placa = true
+aguanta_toro = true
+inestabilidad = 0.0
+velocidad = 0.7

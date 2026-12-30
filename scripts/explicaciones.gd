@@ -37,7 +37,7 @@ func paso() -> int:
 
 
 func tic(delta: float) -> void:
-	if paso() < 0:
+	if paso() < 0 or nivel.por_estrenar():
 		return
 	if texto == "":
 		_espera -= delta

@@ -20,7 +20,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - La parte 1 (empleado) se juega entera. De la parte 2 solo están el camión nuevo y la sala pequeña vacía.
 - No construyas nada más de la parte 2, ni online, hasta que Héctor lo pida.
 - Llamadas, policía, excusas, muelles nuevos, muelle lleno, film, varios palets juntos, La Torre y las versiones web y Android están hechos y esperan a que Héctor los pruebe.
-- También esperan su prueba: el cambio de batería, el almacén de las estanterías (niveles 1 y 2, solo en PRUEBAS y RETOS), los matorrales y los caminos de tierra. Y además: el camión hacia donde se pulsa, el cliente que llama, las vueltas de 12 pedidos, neveras, carretera helada, curling, camiones de la competencia y palets cruzados.
+- También esperan su prueba: Alex a pie, el cambio de batería, el almacén de las estanterías (niveles 1 y 2, solo en PRUEBAS y RETOS), los matorrales y los caminos de tierra. Y además: el camión hacia donde se pulsa, el cliente que llama, las vueltas de 12 pedidos, neveras, carretera helada, curling, camiones de la competencia y palets cruzados.
 
 ## Decisiones vigentes
 
@@ -43,7 +43,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Las piezas del camión tienen 3 niveles: en `compras` salen una vez por nivel y se leen con `Partida.pieza()`.
 - Se descarga donde el cliente y se carga siempre en el taller, o en el almacén propio. La vuelta es automática, salvo si se traen palets.
 - Los trabajos del almacén salen poco a poco: descargar, guardar en las estanterías, preparar con el visto bueno del jefe, y traer palets. Se recuerda dónde queda cada palet.
-- La batería y las máquinas se cambian en la sala de máquinas.
+- La batería se cambia en la sala de máquinas. Alex se baja de las máquinas y anda: A (E en teclado) sube y baja; X (C) usa. Las máquinas se quedan donde se dejan, con su carga, y estorban. Cada pedido empieza con la última que usó; la partida, a pie.
 - Las puertas junto al camión son de otros camiones, que están fuera. No son pasos.
 - El palet se precinta solo al dejarlo en los flejes. Con el muelle lleno, los flejes vuelven a 5 con cada camión.
 - El material se repone en cada pedido (`Ajustes.MATERIAL`) y no se acumula. Se compra un paquete de flejes y otro de film por camión (`Ajustes.PAQUETE`).
@@ -55,7 +55,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Si se choca con la policía, persigue y multa.
 - Los atajos son opcionales: caminos de tierra, más cortos, más lentos y con hoyos.
 - Personas y animales salen de detrás de un matorral.
-- La batería del toro se saca y se mete con otro toro, nunca con rodillos. Primero se desenchufa y al final se enchufa. La gastada se deja enchufada a su cargador: si no, la próxima vez no hay ninguna cargada.
+- La batería del toro se cambia en la sala de máquinas, maniobrando como con un palet, con la traspaleta normal, la eléctrica u otro toro, nunca con rodillos. A pie se apaga, se abre la puerta y se desenchufa; al final se enchufa, se cierra y se enciende. Tiene que quedar encajada. La gastada se deja enchufada a su cargador: si no, la próxima vez no hay ninguna cargada.
 - En las estanterías, coger un palet equivocado no avisa: se ve al entregarlo.
 - Todo el almacén lo pide en `Partida.material()`.
 - Las placas y las tablas se recogen y se cambian de sitio. El toro rompe las de madera.
@@ -138,7 +138,8 @@ Scripts que hay que conocer:
 - `camiones.gd`: los camiones que llegan al muelle, sus tiempos, la cola y los palets de los lados.
 - `cinta.gd`: las neveras que llegan. `curling.gd`: la descarga del 12. `cobro.gd`: bronca, recibo y paso a la tienda, para los dos.
 - `tuberias.gd`: el puzle de la avería, sin gráficos. `averia.gd`: se abre encima y para la escena. `Averia.toca()` dice si hay una en el pedido. `retos.gd`: los retos sueltos del menú.
-- `cambio_bateria.gd` (las reglas, sin gráficos) y `bateria.gd`: el cambio de batería. `Bateria.gastar()` y `Bateria.avisa()`, para el muelle.
+- `cambio_bateria.gd` (las reglas, sin gráficos) y `bateria.gd`: el cambio de batería, dentro del almacén. Suelto es el trabajo "bateria" de `trabajo.gd`; con `suelto` no toca la partida. `Bateria.gastar()` y `Bateria.avisa()`, para el muelle.
+- `alex_a_pie.gd`, que hereda de `traspaleta.gd`: Alex sin máquina ocupa `traspaleta`, con `maquina` vacío. Las paradas están en `_aparcadas` y lo que ocupan, en `_ocupan`; los palets que llevan no están en `palets`. `borde.gd` marca lo que se puede usar. Los bots, en `pruebas/bot_bateria.gd`.
 - `estanterias.gd`, que hereda de `almacen.gd`, `estante_frontal.gd` (la vista de frente) y `pedido_estanterias.gd` (la hoja, los fallos y la paga). El bot está en `pruebas/bot_estanterias.gd`.
 - `camion_reparto.gd`: `apuntar()` es el control normal y `conducir()`, el de volante, que además hace la física de los dos. `palanca.gd` es la del móvil.
 - `medidor_camion.gd`: cuánto se puede girar y frenar sin que la carga sufra. Usa los mismos valores que el daño.
@@ -161,7 +162,7 @@ Un producto se puede comprar con `disponible = true`, que se pone cuando ya hace
 
 - Renderizador Compatibility. Base de 1280x720, `canvas_items`, `expand`. Filtro de texturas Linear.
 - Interfaz anclada a los bordes, respetando la zona segura del móvil. Botones táctiles de 96x96 px como mínimo.
-- Pruebas: `godot --headless --path . res://pruebas/pruebas.tscn`. Pásalas al tocar guardado, dinero, cobro, pedidos, apilar o la nave. Con `-- parte=1` (hasta 4) corre solo un grupo, y se pueden lanzar a la vez.
+- Pruebas: `godot --headless --path . res://pruebas/pruebas.tscn`. Pásalas al tocar guardado, dinero, cobro, pedidos, apilar o la nave. Con `-- parte=1` (hasta 6) corre solo un grupo, y se pueden lanzar a la vez.
 - El bot torpe es `pruebas/bot_muelle.gd`; `comparar_muelle.tscn` mide el muelle lleno o, con `pedido=N`, una carga normal; con `teclas=1` juega con teclado y la C, y con `teclas=2`, sin ella. Hay que lanzarlo con `--fixed-fps 60`.
 - Al cambiar una pieza de carretera, compruébala en `escenas/prueba_carretera.tscn`. La leyenda de los mapas está en `scripts/recorrido.gd`.
 

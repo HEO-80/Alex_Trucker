@@ -50,11 +50,14 @@ static func guardar(n: Nivel) -> void:
 	var t := n.traspaleta
 	var d := {
 		"pedido": n.pedido, "descarga": n.descarga, "trabajo": n.trabajo, "semilla": Guardado.leer("semilla"), "tiene_toro": n.tiene_toro,
-		"maquina": n.maquina, "pos": [t.position.x, t.position.y], "dir": [t.dir.x, t.dir.y], "lleva": t.todos().map(_palet),
+		"maquina": n.maquina, "pos": [t.position.x, t.position.y], "dir": [t.dir.x, t.dir.y], "lleva": _carga(t),
+		"aparcadas": _paradas(n),
 		"palets": n.palets.filter(func(p: Palet) -> bool: return not t.lleva(p)).map(_palet), "reponer": n._por_reponer.duplicate(true),
 		"tiempo": n.tiempo, "tiempo_total": n.tiempo_total, "rotas": n.cajas_rotas, "perdidos": n.perdidos, "segundos_lleno": n._segundos_lleno, "flejes": n.flejes, "film": n.film,
-		"placas": n.placas.map(func(p: Palet) -> Array: return [String(p.tipo.id), p.zona, p.position.x, p.position.y]),
+		"placas": n.placas.map(func(p: Palet) -> Array: return [String(p.tipo.id), p.zona, p.position.x, p.position.y, _quien(n, p)]),
 	}
+	if n.bateria:
+		d["bateria"] = n.bateria.guardar()
 	var c := n.camiones
 	if c:
 		d["camiones"] = {
@@ -65,6 +68,44 @@ static func guardar(n: Nivel) -> void:
 	if n.cinta:
 		d["cinta"] = [n.cinta.por_llegar, n.cinta._falta]
 	Guardado.escribir("nave", d)
+
+
+## Los palets que lleva. Las placas y la batería se guardan aparte.
+static func _carga(t: Traspaleta) -> Array:
+	return t.todos().filter(func(p: Palet) -> bool: return not p.tipo.placa).map(_palet)
+
+
+## La máquina que lleva esa placa, o "".
+static func _quien(n: Nivel, p: Palet) -> String:
+	if n.traspaleta.lleva(p):
+		return n.maquina
+	for id: String in n._aparcadas:
+		if n._aparcadas[id].lleva(p):
+			return id
+	return ""
+
+
+## Las que no lleva, estén donde estén, con su carga y su horquilla.
+static func _paradas(n: Nivel) -> Dictionary:
+	var r := {}
+	for id: String in n._aparcadas:
+		var m: Traspaleta = n._aparcadas[id]
+		r[id] = {"pos": [m.position.x, m.position.y], "dir": [m.dir.x, m.dir.y], "rumbo": m._mira().angle(), "alzado": m._alzado, "equilibrio": m.equilibrio, "lleva": _carga(m)}
+	return r
+
+
+static func _colocar(n: Nivel, t: Traspaleta, d: Dictionary) -> void:
+	t.position = Vector2(d.pos[0], d.pos[1])
+	t.dir = Vector2i(int(d.dir[0]), int(d.dir[1]))
+	if t is ToroBarato:
+		t.rumbo = d.get("rumbo", Vector2(t.dir).angle())
+	t._vista = t._mira().angle()
+	for x: Dictionary in d.lleva:
+		var p := _poner(n, x)
+		if t.palet:
+			t.juntos.append(t.palet)
+		t.palet = p
+		t._ignorados.append(p)
 
 
 static func _poner(n: Nivel, d: Dictionary) -> Palet:
@@ -115,7 +156,6 @@ static func seguir(n: Nivel, d: Dictionary) -> void:
 				p.position = Vector2(a[2], a[3])
 				if p.zona == n.PARTIDA:
 					p.partir()
-	n._contar_placas()
 	if d.has("camiones") and n.camiones:
 		_seguir_camiones(n, d.camiones)
 	if d.has("cinta") and n.cinta:
@@ -126,23 +166,45 @@ static func seguir(n: Nivel, d: Dictionary) -> void:
 		if x.casilla[0] >= 0 and n.camiones and n.camiones.fase[puerta] != Camiones.AQUI:
 			continue  # se fue con su camión
 		_poner(n, x)
-	# La máquina, con lo que llevara
-	if d.maquina != n.maquina and d.maquina in n._maquinas():
-		n._aparcar(n.maquina)
-		n._subirse(d.maquina)
+	# Las máquinas, cada una donde se dejó y con lo que llevara. Las partidas de antes no las traen:
+	# están en sus plazas, menos la que lleva Alex
+	n.dejar_en_su_plaza()
+	var paradas: Dictionary = d.get("aparcadas", {})
+	for id: String in paradas:
+		if id != d.maquina and n._aparcadas.has(id):
+			var m: Traspaleta = n._aparcadas[id]
+			_colocar(n, m, paradas[id])
+			m.equilibrio = paradas[id].equilibrio
+			m._alzado = paradas[id].alzado
+			n._parar(id, m)
+	if d.maquina in n._aparcadas:
+		n._subir(d.maquina)
+	elif d.maquina != "":  # ya no la tiene
+		n._subir(n._primera_maquina())
 	var t := n.traspaleta
-	t.position = Vector2(d.pos[0], d.pos[1])
-	t.dir = Vector2i(int(d.dir[0]), int(d.dir[1]))
-	if t is ToroBarato:
-		t.rumbo = Vector2(t.dir).angle()
-	t._vista = Vector2(t.dir).angle()
-	for x: Dictionary in d.lleva:
-		var p := _poner(n, x)
-		if t.palet:
-			t.juntos.append(t.palet)
-		t.palet = p
-		t._ignorados.append(p)
+	_colocar(n, t, d)
 	n.sala = Nave.sala_de(t.position)
+	for i: int in d.placas.size():
+		var a: Array = d.placas[i]
+		var p: Palet = n.placas[i]
+		if p.zona >= 0:
+			continue
+		var m: Traspaleta = null if a.size() < 5 or a[4] == "" else (t if a[4] == n.maquina else n._aparcadas.get(a[4]))
+		if m:
+			p.reparent(n._mundo)
+			m.palet = p
+			m._ignorados.append(p)
+			m._animar(0.0)
+			if m != t:
+				n._parar(a[4], m)
+		else:
+			p.zona = n.EN_ESTANTE
+			p.position = n._sitio_estante(p.tipo)
+	n._contar_placas()
+	if n.bateria and d.has("bateria"):
+		n.bateria.seguir(d.bateria)
+		for id: String in n._aparcadas:
+			n._ocupan[id] = n._ocupa(n._aparcadas[id])
 	t._animar(0.0)
 	for r: Array in d.reponer:
 		n._por_salir += 1

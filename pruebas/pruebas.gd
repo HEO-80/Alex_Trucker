@@ -19,9 +19,11 @@ func _grupos() -> Array:
 			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["TRABAJOS DEL ALMACÉN", _trabajos], ["DE VUELTA CON PALETS", _de_vuelta], ["ELEGIR TRABAJO SIN RATÓN", _elegir_trabajo], ["INFORMACIÓN DEL MUELLE", _info_muelle], ["LA PRIMERA VEZ", _primera_vez], ["TECLA C", _tecla_c], ["LA ELÉCTRICA", _electrica], ["MUELLE CASI LLENO", _casi_lleno], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
 		[["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["CONDUCIR HACIA DONDE SE PULSA", _apuntar], ["CONDUCIR CON VOLANTE", _conducir_volante],
 			["CAMINOS DE TIERRA Y PLANTAS", _campo]],
-		[["EL TORO", _toro], ["BATERÍA DEL TORO", _bateria], ["ESTANTERÍAS", _estanterias], ["MUELLE LLENO", _camiones],
+		[["EL TORO", _toro], ["ESTANTERÍAS", _estanterias], ["MUELLE LLENO", _camiones],
 			["CHOCAR CON LA POLICÍA", _choque_policia], ["BOTÓN COBRAR", _boton_cobrar], ["EL JEFE EXPLICA EL COBRO", _explica_cobro]],
 		[["LAS SALAS", _salas], ["LA ANTESALA", _antesala], ["LO QUE ROMPE CAJAS", _romper_cajas], ["SEGUIR EN CADA SALA", _seguir_en_sala]],
+		[["BATERÍA DEL TORO", _bateria]],
+		[["ALEX A PIE", _a_pie]],
 	]
 
 
@@ -54,15 +56,6 @@ func _conducir_volante() -> void:
 	Guardado.escribir("conducir", "volante")
 	await _conducir()
 	Guardado.escribir("conducir", "apuntar")
-
-
-## Lleva el otro toro soltando a tiempo para que pare en la marca. Con `mal`, se pasa.
-func _empujar_bateria(c: CambioBateria, mal := false) -> void:
-	for i in 3000:
-		if not c.empujando() and c.x == 1.0:
-			return
-		var frena := c.v * c.v / (2.0 * Ajustes.BATERIA_FRENA)
-		c.mover((c.meta() - c.x) * signf(c.v if c.v else c.meta() - c.x) > (-0.2 if mal and c.fallos == 0 else frena), 1 / 60.0)
 
 
 ## Cinco vueltas: antes de cada pedido hay siempre un minijuego y no se repiten seguidos.
@@ -394,14 +387,14 @@ func _electrica() -> void:
 	_es("y coge el de arriba", t.palet, bajos[2])
 	t.palet = null
 	bajos[2].position = Vector2(5000, 1300)
-	n._cambiar_maquina("traspaleta")
+	n._subir("traspaleta")
 	_es("la normal no llega arriba", n.palet_en(sitio), null)
 	_es("al dejarla se enchufa", [n.maquina, Guardado.leer("electrica_enchufada"), n._aparcadas.has("electrica")], ["traspaleta", true, true])
 	Guardado.escribir("electrica", 0.0)
 	n._trabajar(Ajustes.ELECTRICA_CARGA / 2)
 	_es("y se carga", is_equal_approx(Electrica.queda(), 0.5), true)
 	Guardado.escribir("electrica", 0.0)
-	n._cambiar_maquina("electrica")
+	n._subir("electrica")
 	_es("vacía, va lenta", n.factor_maquina(), Ajustes.BATERIA_LENTO)
 	n.free()
 	NaveGuardada.borrar()  # otro pedido, sin partida nueva
@@ -617,7 +610,7 @@ func _salas() -> void:
 			p.position = Vector2(5000, 500)
 	for id: String in ["traspaleta", "toro", "toro_agil"]:
 		if e.maquina != id:
-			e._cambiar_maquina(id)
+			e._subir(id)
 			await get_tree().process_frame
 		for modo: String in ["vacía", "con palet", "marcha atrás"]:
 			var mal := []
@@ -817,58 +810,13 @@ func _campo() -> void:
 func _bateria() -> void:
 	_nueva()
 	_es("partida nueva, llena", Bateria.queda(), 1.0)
-	for falla: String in ["", "chispazo", "golpe", "roja", "sin_enchufar", "sin_cargar"]:
-		var c := CambioBateria.new(4)
-		var dados := []
-		c.fallo.connect(func(cual: String) -> void: dados.append(cual))
-		if falla == "chispazo":
-			c.mover_puerta(true)
-			c.mover_enchufe(false)
-			_es("con la llave puesta no se suelta", c.enchufada, true)
-		c.tocar_llave()
-		c.mover_puerta(true)
-		c.mover_enchufe(false)
-		_empujar_bateria(c, falla == "golpe")
-		_es("el otro toro la saca", c.donde, CambioBateria.Donde.ELEGIR)
-		if falla != "sin_cargar":
-			c.enchufar_gastada()
-		c.elegir(c.baterias.find(falla != "roja"))
-		_empujar_bateria(c)
-		if falla == "sin_enchufar":
-			c.mover_puerta(false)
-			c.tocar_llave()
-			_es("sin enchufar no arranca", c.hecho, false)
-			c.mover_puerta(true)
-		c.mover_enchufe(true)
-		c.mover_puerta(false)
-		c.tocar_llave()
-		if falla == "roja":
-			_es("con la roja se apaga", [c.hecho, c.nueva, c.llave], [false, false, false])
-			c.mover_puerta(true)
-			c.mover_enchufe(false)
-			_empujar_bateria(c)
-			c.elegir(c.baterias.find(true))
-			_empujar_bateria(c)
-			c.mover_enchufe(true)
-			c.mover_puerta(false)
-			c.tocar_llave()
-		_es("acaba: " + (falla if falla else "perfecto"), [c.hecho, dados], [true, [falla] if falla else []])
-		_es("estrellas: " + (falla if falla else "perfecto"), c.estrellas(), 2 if falla else 3)
-		print("    batería, %s: %.1f s" % [falla if falla else "perfecto", c.tiempo])
-	# Si la última se quedó sin enchufar: ninguna cargada, pero al rato hay una
-	var vacias := CambioBateria.new(4, false)
-	_es("sin enchufar la última, no hay cargadas", vacias.baterias.count(true), 0)
-	vacias.mover(false, Ajustes.BATERIA_CARGA)
-	_es("esperando se carga una", vacias.baterias.count(true), 1)
 	# El primer toro viene con poca; se gasta al moverse y a cero va lento, pero va
 	Guardado.escribir("por_montar", ["toro"])
 	Partida._montar_compras()
 	_es("al estrenar el toro, avisa", Bateria.avisa(), true)
 	var e: Node = await _almacen(["toro"])
-	await get_tree().process_frame
 	e.set_physics_process(false)
 	Guardado.escribir("bateria", 0.5)
-	e.traspaleta.position = Vector2(640, 540)
 	var corre := func() -> float:
 		e.traspaleta.position = Vector2(500, 540)
 		e.traspaleta.vel = Vector2.ZERO
@@ -881,44 +829,474 @@ func _bateria() -> void:
 	Guardado.escribir("bateria", 0.0)
 	var vacia: float = corre.call()
 	_es("a cero va lento", [vacia > 30, vacia < llena * 0.4], [true, true])
-	# Con ella a cero, un palet del suelo se coge y se lleva
-	e._arrastre = Vector2.ZERO
-	e.traspaleta.position = e._zona_baterias().get_center()
-	e.sala = Nave.MAQUINAS
-	_es("delante del cargador", e._para_bateria(), true)
-	var antes: float = e.tiempo
-	e._pulsar_accion()
-	_es("el almacén se para", e.process_mode, Node.PROCESS_MODE_DISABLED)
-	var b: Bateria = e.get_children().filter(func(n: Node) -> bool: return n is Bateria)[0]
-	var palanca := func(valores: Array) -> void:
-		for a: float in valores:
-			var m := InputEventJoypadMotion.new()
-			m.axis = JOY_AXIS_LEFT_X
-			m.axis_value = a
-			b._input(m)
-	b._jugando = true
-	b.cambio.mover_puerta(true)
-	palanca.call([0.25, 0.38, 0.28])
-	_es("una palanca descentrada no hace nada", b.cambio.fallos, 0)
-	palanca.call([0.4, 0.7, 0.9, 1.0, 0.8])
-	_es("y empujarla cuenta una vez", b.cambio.chispazos, 1)
-	b.empezar(4)
-	b.cambio.tiempo = 20.0
-	b.cambio.llave = false
-	b.cambio.nueva = true
-	b.cambio.verde = true
-	b.cambio.x = 1.0
-	b.cambio.puerta = false
-	b.cambio.cargando = false
-	b._tocar_llave()
-	_es("cambiada: llena y dura más", [Bateria.queda(), Guardado.leer("bateria_dura"), Guardado.leer("bateria_explicada")], [1.0, 1.5, true])
-	_es("se acuerda de que no se quedó cargando", Guardado.leer("bateria_cargando"), false)
-	_es("y paga", Guardado.leer("apuntes"), [["Batería cambiada", 30.0]])
-	b.acabada.emit()
-	await get_tree().process_frame
-	_es("el tiempo no ha corrido", [e.tiempo, e.process_mode], [antes, Node.PROCESS_MODE_INHERIT])
-	e.queue_free()
-	await get_tree().process_frame
+	e.free()
+	_reglas_bateria()
+	for con: String in ["traspaleta", "electrica", "toro_agil"]:
+		await _cambio_entero(con)
+	await _cambio_entero("traspaleta", "enchufada")
+	await _cambio_entero("traspaleta", "corta")
+
+
+## Las reglas solas: cada fallo salta donde debe.
+func _reglas_bateria() -> void:
+	var c := CambioBateria.new()
+	var dados := []
+	c.fallo.connect(func(cual: String) -> void: dados.append(cual))
+	c.tocar_lado()
+	c.tocar_lado()
+	_es("encendido, al desenchufar salta", [c.enchufada, dados], [true, ["chispazo"]])
+	c.tocar_llave()
+	_es("enchufada no se levanta", [c.levantar(), c.chispazos], [false, 2])
+	c.tocar_lado()
+	_es("desenchufada, sí", c.levantar(), true)
+	_es("corta, pasada, torcida y bien", [Vector2(30, 0), Vector2(-15, 0), Vector2(0, 14), Vector2(5, 5)].map(func(v: Vector2) -> bool: return c.encajar(v, 1.0)), [false, false, false, true])
+	_es("y dice cuál", dados.slice(2), ["corta", "pasada", "torcida"])
+	c.tocar_llave()
+	_es("con la puerta abierta no arranca", [c.llave, dados[-1]], [false, "puerta"])
+	c.tocar_lado()
+	c.tocar_lado()
+	_es("enchufa y cierra", [c.enchufada, c.puerta], [true, false])
+	c.carga = 0.0
+	c.tocar_llave()
+	_es("sin carga se apaga", [c.hecho, dados[-1]], [false, "roja"])
+	c.carga = 1.0
+	c.tocar_llave()
+	_es("cargada, arranca", [c.hecho, c.listo()], [true, true])
+
+
+## Jugado de verdad: a pie, con la máquina y maniobrando.
+func _cambio_entero(con: String, mal := "") -> void:
+	var n: Node = await _almacen(["toro", "electrica"] + (["toro_agil"] if con == "toro_agil" else []))
+	n.set_physics_process(false)
+	Guardado.escribir("bateria", 0.0)
+	Guardado.escribir("explicado", ["maquinas"])
+	n.dejar_en_su_plaza()
+	var t: Traspaleta = n._aparcadas.toro
+	t.position = Bateria.sitio_toro() + Vector2(9, 12)
+	t.dir = Vector2i.UP
+	t.rumbo = -PI / 2
+	n.traspaleta.queue_free()
+	n.traspaleta = t
+	n._aparcadas.erase("toro")
+	n._ocupan.erase("toro")
+	n.maquina = "toro"
+	n.con_toro = true
+	n.sala = Nave.MAQUINAS
+	n._bajarse()
+	_es("al bajarse, el toro queda en su recuadro", [n.a_pie(), n.bateria.toro() == t], [true, true])
+	var cuenta: float = n.tiempo
+	n.set_physics_process(true)
+	var bot := BotBateria.new(n, false)
+	bot.diario = true
+	n.add_child(bot)
+	var c: CambioBateria = n.bateria.cambio
+	var dados := []
+	c.fallo.connect(func(cual: String) -> void: dados.append(cual))
+	var bien: bool = await bot.cambiar(con, mal)
+	n.set_physics_process(false)
+	_es("batería con %s%s" % [con, ", " + mal if mal else ""], [bien, c.hecho, dados], [true, true, {"": [], "enchufada": ["chispazo"], "corta": ["corta"]}[mal]])
+	print("    batería con %s %s: %.1f s, %d estrellas" % [con, mal, c.tiempo, c.estrellas()])
+	_es("la nueva, llena; la gastada, cargando; y paga", [Bateria.queda(), Guardado.leer("bateria_cargando"), Guardado.leer("apuntes").size()], [1.0, true, 1])
+	_es("el tiempo del pedido casi no corre", cuenta - n.tiempo < 6.0, true)
+	_es("y se puede volver a subir", n.bateria.impide(t), "")
+	bot.free()
+	n.free()
+
+
+# --- A pie --------------------------------------------------------------------
+
+func _evento(accion: String, con_mando: bool, apretado := true) -> InputEvent:
+	for ev: InputEvent in InputMap.action_get_events(accion):
+		if (ev is InputEventJoypadButton) == con_mando and (ev is InputEventKey or ev is InputEventJoypadButton):
+			var r: InputEvent = ev.duplicate()
+			r.pressed = apretado
+			return r
+	return null
+
+
+func _pasos(n: Node, cuantos: int, va := Vector2.ZERO) -> void:
+	for i in cuantos:
+		n._arrastre = va
+		n._physics_process(1 / 60.0)
+	n._arrastre = Vector2.ZERO
+
+
+## Una máquina lleva un palet delante de los ojos.
+func _con_carga(n: Node) -> Palet:
+	n._poner_palet(Pedido.tipo("estandar"), n.traspaleta.punto_horquilla())
+	var p: Palet = n.palets[-1]
+	n.traspaleta.usar_horquilla()
+	_pasos(n, 30)
+	return p
+
+
+func _a_pie() -> void:
+	const LIBRES := {Nave.MUELLE: Vector2(640, 480), Nave.ANTESALA: Vector2(670, 480), Nave.MAQUINAS: Vector2(660, 560), Nave.MEDIANO: Vector2(660, 460)}
+	var n: Node = await _almacen(["toro", "toro_agil", "electrica"])
+	n.set_physics_process(false)
+	n.set_process(false)
+	Guardado.escribir("explicado", ["maquinas", "antesala", "usa_toro", "usa_toro_agil", "usa_electrica"])
+	for p: Palet in n.palets:
+		p.position = Vector2(-3000, -3000)
+	_es("se empieza con la de siempre", n.maquina, "toro_agil")
+	# Cada máquina, en cada sala, con carga y sin ella
+	for id: String in n._maquinas():
+		for sala: int in LIBRES:
+			for carga: bool in [false, true]:
+				n._subir(id)
+				n.traspaleta.position = Nave.punto(sala, LIBRES[sala]) if sala != Nave.MUELLE else LIBRES[sala]
+				n.traspaleta.dir = Vector2i.RIGHT
+				if n.traspaleta is ToroBarato:
+					n.traspaleta.rumbo = 0.0
+				n.sala = sala
+				var p: Palet = _con_carga(n) if carga else null
+				var m: Traspaleta = n.traspaleta
+				var antes := [m.position, m.dir, m._alzado]
+				n._bajarse()
+				var abajo: bool = n.a_pie() and m.vacia and n._aparcadas.get(id) == m and n.cabe_a_pie(n.traspaleta._huellas(n.traspaleta.position, Vector2i.DOWN)[0])
+				_pasos(n, 20)
+				var igual: bool = antes == [m.position, m.dir, m._alzado] and m.palet == p
+				var alcance: String = n._para_montar()
+				n._montarse()
+				_es("%s en %s%s: bajar y subir" % [id, Nave.NOMBRES[sala], ", con carga" if carga else ""], [abajo, igual, alcance, n.maquina, n.traspaleta == m, m.palet == p], [true, true, id, id, true, true])
+				if p:
+					m.palet = null
+					n.palets.erase(p)
+					p.free()
+	# En marcha y dentro del camión, no
+	n.traspaleta.vel = Vector2(100, 0)
+	n._bajarse()
+	_es("en marcha no se baja", [n.a_pie(), n._aviso_pie], [false, "PARA LA MÁQUINA ANTES DE BAJARTE"])
+	n.traspaleta.vel = Vector2.ZERO
+	n._subir("traspaleta")
+	n.sala = Nave.MUELLE
+	n.traspaleta.position = Vector2(640, 200)
+	n.traspaleta.dir = Vector2i.UP
+	n._bajarse()
+	_es("en el camión tampoco", n.a_pie(), false)
+	# Dejar la traspaleta con un palet, coger el toro, volver y seguir
+	n.traspaleta.position = Vector2(560, 470)
+	n.traspaleta.dir = Vector2i.RIGHT
+	var suyo := _con_carga(n)
+	n._bajarse()
+	_es("su palet no estorba en la cuenta", suyo in n.palets, false)
+	_es("las demás no lo atraviesan", [n.cabe(suyo.huella(), [] as Array[Palet]), n.cabe_a_pie(Rect2(suyo.position, Vector2(10, 6)))], [false, false])
+	var bot := BotBateria.new(n, false)
+	n.add_child(bot)
+	n.set_physics_process(true)
+	bot.tics = 0
+	_es("va a por el toro ágil andando", await bot.coger_maquina("toro_agil"), true)
+	_es("vuelve al muelle con él", await bot.a_sala(Nave.MUELLE), true)
+	print("    ir a por el toro y volver: %.1f s" % (bot.tics / 60.0))
+	_es("en menos de 15 segundos", bot.tics < 15 * 60, true)
+	_es("vuelve a la traspaleta", await bot.coger_maquina("traspaleta"), true)
+	n.set_physics_process(false)
+	_es("y sigue con su palet", [n.traspaleta.palet == suyo, suyo in n.palets], [true, true])
+	n.traspaleta.usar_horquilla()
+	_es("que se puede dejar", [n.traspaleta.palet, n.palets.count(suyo)], [null, 1])
+	suyo.position = Vector2(-3000, -3000)
+	# Una máquina en cada paso, a los dos lados: Alex siempre pasa y la puede quitar
+	for i in Nave.PASOS.size():
+		var paso: Dictionary = Nave.PASOS[i]
+		var va := Vector2(paso.lado)
+		for id: String in ["toro", "traspaleta"]:
+			n._subir(id)
+			var t: Traspaleta = n.traspaleta
+			n.sala = paso.sala
+			t.dir = Vector2i(paso.lado) if paso.lado.y != 0 else Vector2i.UP
+			if t is ToroBarato:
+				t.rumbo = Vector2(t.dir).angle()
+			for lejos in range(10, 160, 5):
+				t.position = Nave.centro_paso(i) - va * lejos
+				if t._cabe_en(t.position, t.dir):
+					break
+			n._bajarse()
+			var otra: int = Nave.PASOS[i ^ 1].sala
+			var fuera: bool = n.a_pie()
+			# Llega desde la otra sala
+			n.traspaleta.position = Nave.centro_paso(i ^ 1) + va * 30
+			n.sala = otra
+			fuera = fuera and n._pasar(i ^ 1) and n.sala == paso.sala
+			for d: Vector2 in [Vector2(70, 0), Vector2(-70, 0), Vector2(0, 80), Vector2(0, -80), Vector2(0, 50), Vector2(0, -50)]:
+				if n.traspaleta._cabe_en(t.position + d, Vector2i.DOWN):
+					bot.tics = 0
+					n.set_physics_process(true)
+					await bot.andar(t.position + d, 20.0)
+					n.set_physics_process(false)
+					if n._para_montar() == id:
+						break
+			n._montarse()
+			_es("paso %d tapado con %s: se llega y se quita" % [i, id], [fuera, n.maquina], [true, id])
+	bot.free()
+	n.free()
+	await _a_pie_rampa()
+	await _a_pie_guardar()
+	await _a_pie_botones()
+	await _a_pie_usar()
+	await _a_pie_primera()
+
+
+## Con una máquina en la rampa, el camión espera a que se quite.
+func _a_pie_rampa() -> void:
+	var n: Node = await _de_muelle_lleno([])
+	n._subir("traspaleta")
+	n.sala = Nave.MUELLE
+	n.traspaleta.position = Vector2(Almacen.PUERTAS[0], 262)
+	n.traspaleta.dir = Vector2i.UP
+	_es("en la rampa se puede bajar", [n._bajarse(), n.a_pie()], [null, true])
+	n.traspaleta.position = Vector2(640, 560)
+	_es("el camión no sale", [n.parada_en(0), n._dentro(0), n._dentro(1)], [true, true, false])
+	n.camiones._salir(0)
+	_es("y dice por qué", "QUITA LA MÁQUINA" in n.camiones.aviso, true)
+	n._subir("traspaleta")
+	n.traspaleta.position = Vector2(640, 560)
+	await get_tree().create_timer(0.5).timeout
+	_es("al quitarla, sale", 0 in n._abiertas, false)
+	n.free()
+
+
+## Máquinas en salas distintas, con carga, y Alex andando. Y una partida de antes.
+func _a_pie_guardar() -> void:
+	var n: Node = await _almacen(["toro", "electrica"])
+	n.set_physics_process(false)
+	n.set_process(false)
+	var cambia := func(id: String) -> void:  # de una a otra sin que las demás se muevan
+		if not n.a_pie():
+			n._bajarse()
+		n._subir(id)
+	for p: Palet in n.palets:
+		p.position = Vector2(200 + 140 * n.palets.find(p), 606)
+	cambia.call("electrica")
+	n.sala = Nave.MUELLE
+	n.traspaleta.position = Vector2(200, 480)
+	n.traspaleta.dir = Vector2i.RIGHT
+	var suyo := _con_carga(n)
+	suyo.precintar()
+	cambia.call("toro")
+	n.sala = Nave.MEDIANO
+	n.traspaleta.position = Nave.punto(Nave.MEDIANO, Vector2(660, 460))
+	n._bajarse()
+	n._subir("traspaleta")
+	n.sala = Nave.ANTESALA
+	n.traspaleta.position = Nave.punto(Nave.ANTESALA, Vector2(670, 480))
+	n._bajarse()
+	n.sala = Nave.MUELLE
+	n.traspaleta.position = Vector2(640, 500)
+	var foto := func(x: Node) -> Array:
+		return [x.maquina, x.traspaleta.position.round(), x.sala, x.palets.size()] + ["traspaleta", "electrica", "toro"].map(func(id: String) -> Array:
+			var m: Traspaleta = x._aparcadas[id]
+			return [m.position.round(), m.dir, snappedf(m._alzado, 0.1), m.vacia, m.palet != null and m.palet.precintado])
+	var antes: Array = foto.call(n)
+	NaveGuardada.guardar(n)
+	Guardado.guardar()
+	n.free()
+	Guardado.cargar()
+	n = await _abrir_muelle()
+	_es("a pie y las tres en salas distintas: igual al volver", foto.call(n), antes)
+	_es("no se paga dos veces el palet", n.en_paradas().size(), 1)
+	n._subir("electrica")
+	_es("y se sigue con la eléctrica y su palet", [n.traspaleta.palet != null, n.palets.size()], [true, antes[3] + 1])
+	# Con una placa en la horquilla
+	n.traspaleta.usar_horquilla()
+	n._bajarse()
+	n._subir("traspaleta")
+	n.sala = Nave.MUELLE
+	n.traspaleta.position = Vector2(700, 480)
+	var placa: Palet = n.placas[0]
+	placa.zona = n.EN_SUELO
+	placa.position = n.traspaleta.punto_horquilla()
+	n.traspaleta.usar_horquilla()
+	_es("lleva una placa", n.traspaleta.palet, placa)
+	n._bajarse()
+	NaveGuardada.guardar(n)
+	Guardado.guardar()
+	n.free()
+	Guardado.cargar()
+	n = await _abrir_muelle()
+	_es("la placa sigue en la horquilla", [n._aparcadas.traspaleta.palet != null, n._aparcadas.traspaleta.palet in n.placas, n.placas.size()], [true, true, 3])
+	# Las de antes no saben de máquinas paradas ni de la última usada
+	n._subir("toro")
+	n.traspaleta.position = Vector2(640, 500)
+	n.sala = Nave.MUELLE
+	NaveGuardada.guardar(n)
+	var viejo: Dictionary = Guardado.leer("nave")
+	viejo.erase("aparcadas")
+	viejo.erase("bateria")
+	viejo.placas = viejo.placas.map(func(a: Array) -> Array: return a.slice(0, 4))
+	Guardado.escribir("maquina", "")
+	Guardado.guardar()
+	n.free()
+	Guardado.cargar()
+	n = await _abrir_muelle()
+	_es("una partida de antes: en el toro y las demás en su plaza", [n.maquina, n._aparcadas.keys(), n._aparcadas.traspaleta.position == n._plaza("traspaleta")], ["toro", ["traspaleta", "electrica"], true])
+	n.free()
+	# A medias con la batería
+	n = await _almacen(["toro"])
+	n.set_physics_process(false)
+	Guardado.escribir("bateria", 0.0)
+	n._subir("toro")
+	n.traspaleta.position = Bateria.sitio_toro()
+	n.traspaleta.dir = Vector2i.UP
+	n.traspaleta.rumbo = -PI / 2
+	n.sala = Nave.MAQUINAS
+	n._bajarse()
+	n.bateria._cabina()
+	n.bateria._lado()
+	n.bateria._lado()
+	n._subir("traspaleta")
+	n.traspaleta.dir = Vector2i.LEFT
+	n.traspaleta.position = Bateria.dentro() - n.traspaleta._punto(Vector2i.LEFT)
+	n._usar_horquilla()
+	_es("saca la batería", n.bateria.lleva() != null, true)
+	NaveGuardada.guardar(n)
+	Guardado.guardar()
+	n.free()
+	Guardado.cargar()
+	n = await _abrir_muelle()
+	_es("a medias: la puerta, el toro y la batería en la traspaleta", [n.bateria.cambio.puerta, n.bateria.cambio.enchufada, n.bateria.toro() != null, n.bateria.lleva() != null, n.maquina], [true, false, true, true, "traspaleta"])
+	n.free()
+
+
+## Con teclado, con mando y con el dedo.
+func _a_pie_botones() -> void:
+	for modo: String in ["teclado", "mando", "dedo"]:
+		var tactil := Ui.tactil
+		Ui.tactil = modo == "dedo"
+		Mando.activo = modo == "mando"
+		var n: Node = await _almacen(["herramientas"])
+		n.set_physics_process(false)
+		n.set_process(false)
+		for p: Palet in n.palets:
+			p.position = Vector2(200 + 140 * n.palets.find(p), 606)
+		n._subir("traspaleta")
+		n.sala = Nave.MUELLE
+		n.traspaleta.position = Vector2(700, 540)
+		_pasos(n, 30)
+		var pulsa := func(accion: String, segundos := 0.05) -> void:
+			if modo == "dedo":
+				await get_tree().process_frame
+				var b: Control = n._btn_usar if accion == "usar" else n._btn_montar
+				_es("dedo: se ve el botón de " + accion, b.visible, true)
+				n._poner_dedo(3, b.get_global_rect().get_center())
+				n._quitar_dedo(3)
+				return
+			n._input(_evento(accion, modo == "mando"))
+			_pasos(n, int(segundos * 60))
+			n._input(_evento(accion, modo == "mando", false))
+		await pulsa.call("montar")
+		_es(modo + ": baja", n.a_pie(), true)
+		_pasos(n, 5)
+		_es(modo + ": se marca con un borde", n._borde.marca, n._aparcadas.traspaleta)
+		if modo == "dedo":
+			_es("dedo: a pie no hay horquilla", [n._btn_horquilla.visible, n._btn_inclinar.visible], [false, false])
+		await pulsa.call("montar")
+		_es(modo + ": sube", n.maquina, "traspaleta")
+		var p := _con_carga(n)
+		_pasos(n, 30)
+		if modo == "mando":
+			await pulsa.call("montar")
+			_es("mando: un toque con carga la suelta", [n.traspaleta.palet, n.a_pie()], [null, false])
+			n.traspaleta.usar_horquilla()
+			await pulsa.call("montar", 0.6)
+			_es("mando: mantenida, baja con ella", [n.a_pie(), n._aparcadas.traspaleta.palet], [true, p])
+		else:
+			await pulsa.call("montar")
+			_es(modo + ": baja con carga", [n.a_pie(), n._aparcadas.traspaleta.palet], [true, p])
+			if modo == "teclado":
+				_pasos(n, 5)
+				await pulsa.call("montar")
+				await pulsa.call("montar", 0.5)
+				_es("teclado: mantenida solo inclina", n.a_pie(), false)
+				n._bajarse()
+		# Y arreglar un hueco
+		var h: Vector2 = n.huecos[0]
+		n.traspaleta.position = h + Vector2(0, 30)
+		_pasos(n, 5)
+		_es(modo + ": el hueco se marca", n._borde.marca, n._agujeros[h])
+		await pulsa.call("usar")
+		_pasos(n, int(Ajustes.SEGUNDOS_CEMENTO * 60) + 5)
+		_es(modo + ": arregla el hueco", h in n.huecos, false)
+		n.free()
+		Ui.tactil = tactil
+		Mando.activo = false
+
+
+func _a_pie_usar() -> void:
+	var n: Node = await _almacen(["herramientas"])
+	n.set_physics_process(false)
+	n.set_process(false)
+	n._subir("traspaleta")
+	n.sala = Nave.MUELLE
+	n.traspaleta.position = Vector2(700, 470)
+	n._bajarse()
+	for sitio: Vector2 in [n.FLEJES, n.FILM]:
+		var tardan := []
+		for a_mano: bool in [false, true]:
+			n._poner_palet(Pedido.tipo("estandar"), sitio)
+			var p: Palet = n.palets[-1]
+			n.traspaleta.position = sitio + Vector2(0, 40)
+			n.traspaleta.vel = Vector2.ZERO
+			_es("puede precintar en %s" % sitio, "PRECINTARLO" in n._para_usar().get("texto", ""), true)
+			if a_mano:
+				n._usar()
+			var tics := 0
+			while not p.precintado and tics < 900:
+				_pasos(n, 1)
+				tics += 1
+			tardan.append(tics)
+			n.palets.erase(p)
+			p.free()
+		_es("a mano tarda la mitad: %s" % [tardan], absf(tardan[0] / 2.0 - tardan[1]) < 4, true)
+	var h: Vector2 = n.huecos[0]
+	n.traspaleta.position = h
+	_es("no se cae por un hueco", n.cabe_a_pie(n.traspaleta._huellas(h, Vector2i.DOWN)[0]), true)
+	n._usar()
+	_pasos(n, 30)
+	_pasos(n, 20, Vector2.RIGHT)
+	_es("si se mueve, lo deja", [n._arreglando, h in n.huecos], [Vector2.INF, true])
+	# Anda más que la traspaleta cargada
+	_es("anda más deprisa que con la traspaleta", Ajustes.ALEX.velocidad > Ajustes.TRASPALETA.velocidad, true)
+	n.free()
+
+
+## Partida nueva: empieza andando, el tiempo espera y coge la traspaleta. Y al comprar el toro.
+func _a_pie_primera() -> void:
+	_nueva()
+	Guardado.escribir("fase", "carga")
+	Guardado.escribir("explicado", ["almacen", "maquinas"])
+	Guardado.escribir("explicacion", 4.0)
+	var n: Node = await _abrir_muelle()
+	_es("empieza a pie", [n.a_pie(), n.sala, n._aparcadas.keys()], [true, Nave.MUELLE, ["traspaleta"]])
+	var t0: float = n.tiempo
+	var bot := BotBateria.new(n, false)
+	n.add_child(bot)
+	n.set_physics_process(true)
+	for i in 10:
+		await get_tree().physics_frame
+	_es("le dice a dónde ir", [n._pista.text, n._flecha.visible], ["VE A LA SALA DE MÁQUINAS, A LA DERECHA, A POR LA TRASPALETA", true])
+	_es("y la coge", await bot.coger_maquina("traspaleta"), true)
+	_es("hasta entonces no corre el tiempo", n.tiempo, t0)
+	print("    ir a por la primera traspaleta: %.1f s" % (bot.tics / 60.0))
+	for i in 30:
+		await get_tree().physics_frame
+	_es("y luego sí", n.tiempo < t0, true)
+	n.free()
+	NaveGuardada.borrar()
+	Guardado.escribir("pedido", 4.0)
+	Guardado.escribir("compras", ["toro"])
+	Guardado.escribir("bateria", 1.0)
+	n = await _abrir_muelle()
+	for i in 700:
+		n._physics_process(1 / 60.0)
+	_es("comprado el toro, sigue con la última", n.maquina, "traspaleta")
+	_es("y le manda a por él", n._pista.text, "PULSA E PARA BAJARTE Y VE A LA SALA DE MÁQUINAS A POR EL TORO")
+	var con_ella: float = n.tiempo_total
+	n._subir("toro")
+	n.free()
+	NaveGuardada.borrar()
+	n = await _abrir_muelle()
+	_es("al pedido siguiente, con el toro y sin tiempo de más", [n.maquina, con_ella - n.tiempo_total], ["toro", Ajustes.A_PIE_SEGUNDOS])
+	n.free()
 
 
 func _abrir_estanterias(nivel: int, guardar: bool, semilla: int) -> BotEstanterias:
@@ -2161,7 +2539,7 @@ func _toro_nuevo() -> void:
 	var antes := [Probar.activa, Probar.actual, Probar.toro_nuevo]
 	Probar.toro_nuevo = true
 	_es("fuera de PRUEBAS, el toro es el de siempre", Probar.con_toro_nuevo(), Probar.activa)
-	Guardado.escribir("compras", ["toro"])
+	Guardado.escribir("compras", ["toro", "toro_agil"])
 	Probar.activa = true
 	Probar.actual = {"id": "toro"}
 	for id: String in ["toro", "toro_agil"]:
@@ -2173,7 +2551,7 @@ func _toro_nuevo() -> void:
 			await get_tree().process_frame
 			n.set_physics_process(false)
 			n.set_process(false)
-			n._subirse(id)
+			n._subir(id)
 			var t: Toro = n.traspaleta
 			var p: Palet = n.palets[0]
 			for q: Palet in n.palets:
@@ -2198,7 +2576,7 @@ func _toro_nuevo() -> void:
 
 ## Al girar, el dibujo se inclina 22 grados como mucho y la carga no se separa de la horquilla.
 func _giro_visto() -> void:
-	Guardado.escribir("compras", ["toro"])
+	Guardado.escribir("compras", ["toro", "toro_agil", "electrica"])
 	var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
 	add_child(n)
 	await get_tree().process_frame
@@ -2206,7 +2584,7 @@ func _giro_visto() -> void:
 	n.set_process(false)
 	var p: Palet = n.palets[0]
 	for id: String in ["traspaleta", "electrica", "toro", "toro_agil"]:
-		n._subirse(id)
+		n._subir(id)
 		var t: Traspaleta = n.traspaleta
 		for q: Palet in n.palets:
 			q.position = Vector2(2000, 2000)
@@ -2245,6 +2623,7 @@ func _toro_agil() -> void:
 	_es("se compra sin tener el barato", Producto.uno("toro_agil").comprar(), true)
 	_es("y el barato ya no se vende", [Producto.uno("toro").comprar(), Producto.uno("toro").motivo()], [false, "Ya tienes el ágil"])
 	Partida._montar_compras()
+	Guardado.escribir("maquina", "")
 	_es("montado, hay toro", Partida.tiene("toro"), true)
 	var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
 	add_child(n)

@@ -141,17 +141,17 @@ const BATERIA_AVISO := 0.2  ## Desde aquí avisa y se puede cambiar
 const BATERIA_LENTO := 0.3  ## A cero, lo que queda de velocidad
 const BATERIA_PREMIO := 1.5  ## Con tres estrellas, dura esto
 const BATERIA_CHISPAZO := 5.0  ## Segundos que se pierden
-const BATERIA_CORRE := 0.42  ## Lo más rápido que va el otro toro, en recorridos por segundo
-const BATERIA_ARRANCA := 0.3  ## Pesa: tarda en coger velocidad
-const BATERIA_FRENA := 0.36  ## Y en parar
-const BATERIA_MARCA := 0.07  ## Lo que se puede apartar de la marca
+const BATERIA_ENCAJA := Vector2(12, 10)  ## Lo que se puede apartar de su sitio en el toro, a lo largo y a lo ancho
 const BATERIA_CARGA := 30.0  ## Si la última se quedó sin enchufar, lo que tarda en haber una llena
-const BATERIA_SE_VA := 0.9  ## Al retirarse, ya sin batería
-const BATERIA_TOPE := 0.1  ## Pasada la marca, aquí da el golpe y se para
-const BATERIA_SEGUNDOS := {3: 40.0, 2: 60.0}  ## Para cada estrella, como mucho
+const BATERIA_SEGUNDOS := {3: 60.0, 2: 90.0}  ## Para cada estrella, como mucho
 const BATERIA_FALLOS := {3: 0, 2: 1}
 const BATERIA_EUROS := {1: 10.0, 2: 20.0, 3: 30.0}  ## Al cobrar, por estrellas
 const BATERIA_MERITOS := 1
+const ALEX: TipoVehiculo = preload("res://datos/vehiculos/alex.tres")
+const A_PIE_SEGUNDOS := 15.0  ## De más si se empieza sin el toro teniéndolo: ir a por él y volver
+const A_PIE_CERCA := 40.0  ## Px a los que alcanza una máquina
+const A_PIE_AYUDA := 2.0  ## Precintando él, se tarda la mitad
+const BAJARSE := 0.45  ## Segundos con la A del mando para bajarse con carga
 
 # --- Herramientas ---
 const SEGUNDOS_CEMENTO := 3.0  ## Arreglar un bache o un hueco, con el botón pulsado

@@ -52,7 +52,7 @@ func tic(delta: float) -> void:
 		if p.position.x < hasta:
 			var sitio := Vector2(minf(hasta, p.position.x + CORRE * delta), Y)
 			# No empuja a Alex
-			if not _nivel.traspaleta.pisa(Rect2(sitio - Palet.HUELLA / 2, Palet.HUELLA)):
+			if not _nivel.pisa_alguna(Rect2(sitio - Palet.HUELLA / 2, Palet.HUELLA)):
 				p.position = sitio
 		hasta = minf(hasta - HUECO, p.position.x - HUECO)
 	if por_llegar == 0:

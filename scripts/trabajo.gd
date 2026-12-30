@@ -5,8 +5,11 @@ extends "res://scripts/pantalla_1.gd"
 ## Se juega como una descarga: coger de un sitio y dejar en los marcados. Los palets siguen en
 ## existencias.gd.
 
-const TITULOS := {"descargar": "DESCARGAR UN CAMIÓN", "traer": "PALETS DE VUELTA", "guardar": "GUARDAR LOS PALETS", "preparar": "PREPARAR EL PEDIDO"}
+## Con "bateria" no hay palets: es el cambio de batería del toro, a pie y con otra máquina.
+
+const TITULOS := {"bateria": "CAMBIO DE BATERÍA", "descargar": "DESCARGAR UN CAMIÓN", "traer": "PALETS DE VUELTA", "guardar": "GUARDAR LOS PALETS", "preparar": "PREPARAR EL PEDIDO"}
 const TEXTOS := {
+	"bateria": "OBJETIVO: el toro no anda. Apágalo, abre la puerta, desenchufa la batería\ny sácala con otra máquina. Mete la cargada, enchúfala y cierra.",
 	"descargar": "OBJETIVO: saca los %d palets del camión y déjalos\nen el almacén pequeño, a la izquierda.",
 	"guardar": "OBJETIVO: lleva los %d palets del almacén pequeño a las estanterías\ndel almacén de atrás. En cada una cabe uno, abajo.",
 	"preparar": "OBJETIVO: saca %d palets de las estanterías del almacén de atrás\ny déjalos en los sitios marcados del muelle.",
@@ -19,12 +22,22 @@ var _numeros: Array[int] = []  # al preparar, el del pedido que va en cada sitio
 var _huecos: Array[int] = []  # los sitios de la sala a los que van
 
 
+static var reto := false  ## Se ha abierto desde RETOS
+
+
+static func es_reto() -> bool:
+	return reto and not Cortos.activo and not Probar.activa
+
+
 static func cual() -> String:
+	if es_reto() or (Probar.activa and Probar.actual.id == "bateria"):
+		return "bateria"
 	return Probar.elegido if Probar.activa else Cortos.cual()
 
 
 func _ready() -> void:
 	trabajo = cual()
+	suelto = trabajo == "bateria" and (es_reto() or Probar.activa)
 	super()
 
 
@@ -61,8 +74,53 @@ func _planear() -> Array:
 	return carga
 
 
+func _maquinas() -> Array[String]:
+	var r := super()
+	if trabajo == "bateria" and not r.any(func(id: String) -> bool: return id in TOROS):
+		r.append("toro")
+	return r
+
+
+## El toro ya está en su recuadro, sin batería, y Alex, a pie en la sala de máquinas.
+func _poner_toro() -> void:
+	for id: String in ["toro_agil", "toro"]:
+		if _aparcadas.has(id):
+			var t: Traspaleta = _aparcadas[id]
+			t.position = Bateria.sitio_toro()
+			t.dir = Vector2i.UP
+			if t is ToroBarato:
+				t.rumbo = -PI / 2
+			_parar(id, t)
+			break
+	traspaleta.position = Nave.punto(Nave.MAQUINAS, Vector2(660, 560))
+	sala = Nave.MAQUINAS
+
+
+func _tiempo_parado() -> bool:
+	return trabajo == "bateria" or super()
+
+
+func _actualizar_marcadores() -> void:
+	super()
+	if trabajo == "bateria" and _c_palets:
+		_c_palets.visible = false
+		if bateria:
+			@warning_ignore("integer_division")
+			_c_tiempo.poner("%02d:%02d" % [int(bateria.cambio.tiempo) / 60, int(bateria.cambio.tiempo) % 60])
+
+
+func _botones_bateria(seguir: Callable) -> Array:
+	if trabajo != "bateria":
+		return super(seguir)
+	if es_reto():
+		return [["OTRA VEZ", _repetir], ["SEGUIR", func() -> void: get_tree().change_scene_to_file("res://escenas/retos.tscn")]]
+	return Probar.al_acabar([["SEGUIR", func() -> void: Cortos.acabar(get_tree())]])
+
+
 func _montar_nave() -> void:
 	super()
+	if trabajo == "bateria":
+		_poner_toro()
 	_poner_existencias(_salen)
 	for i in _salen.size():
 		if _salen[i].r:
@@ -84,13 +142,16 @@ func _montar_nave() -> void:
 
 
 func _objetivo() -> Array[String]:
-	return [TITULOS[trabajo], TEXTOS["descargar" if trabajo == "traer" else trabajo] % tipos.size()]
+	var texto: String = TEXTOS["descargar" if trabajo == "traer" else trabajo]
+	return [TITULOS[trabajo], texto % tipos.size() if "%d" in texto else texto]
 
 
 # --- Qué toca hacer ----------------------------------------------------------
 
 func _que_toca() -> Array:
 	var r := super()
+	if trabajo == "bateria":
+		return r
 	r[0] = r[0].replace("A UN SITIO MARCADO", A_DONDE[trabajo])
 	if con_toro and sala == Nave.MEDIANO and (r[0].begins_with("LLEVA EL PALET A UNA") or r[0].begins_with("VE A POR")):
 		r[0] += ": ENTRA POR DETRÁS"  # es largo: entre dos filas, de frente no cabe

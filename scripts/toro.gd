@@ -9,6 +9,9 @@ extends Traspaleta
 const HORQUILLA_LADO := Rect2(243, 98, 137, 150)
 const HORQUILLA_ABAJO := Rect2(0, 307, 166, 90)
 const HORQUILLA_ARRIBA := 40.0  # con palet, las puntas quedan debajo de él
+## Sin Alex, cuando se baja. En diagonal no hay: se usa el más parecido de estos
+const VACIO := {"lado": preload("res://assets/sprites/toro_lado_vacio.png"), "arriba": preload("res://assets/sprites/toro_arriba_vacio.png"),
+	"abajo": preload("res://assets/sprites/toro_abajo_vacio.png")}
 const PUNTAS := Vector2(40, 24)  ## Lo que ocupan las puntas de la horquilla vacía
 const PUNTAS_DIAGONAL := 290.0  # de espaldas en diagonal, con palet, hasta aquí se ve la horquilla
 const APARTARSE := 48  ## Px que se puede mover para poder girar
@@ -26,6 +29,10 @@ func _ready() -> void:
 	add_child(_horquilla)
 	super()
 	_alex.visible = false
+
+
+func _ver_alex() -> void:
+	pass  # va en el dibujo
 
 
 ## Al girar lanzado, derrapa: sale antes hacia el lado nuevo y sigue un poco hacia el viejo.
@@ -133,10 +140,13 @@ func _piezas() -> Array[Sprite2D]:
 
 
 func _dibujar() -> void:
-	if Probar.con_toro_nuevo() != (_nuevo != null):
+	if (Probar.con_toro_nuevo() and not vacia) != (_nuevo != null):
 		_cambiar_dibujo()
 	if _nuevo:
 		_giro = _nuevo.mirar(_vista)
+	elif vacia:
+		_octavo = posmod(roundi(Vector2(dir).angle() / (PI / 4)), 8)
+		_giro = clampf(_falta_dibujo(_octavo), -Vista.INCLINA, Vista.INCLINA)
 	else:
 		_elegir_octavo()
 	if absf(vel.dot(Vector2(dir.y, dir.x))) < 5.0:
@@ -160,18 +170,18 @@ func _dibujar() -> void:
 		if palet and not baja:
 			trozo.size.x = PUNTAS_DIAGONAL
 	elif mira.y < -0.5:
-		tex = tipo.textura_arriba
+		tex = VACIO.arriba if vacia else tipo.textura_arriba
 		ancla = tipo.ancla_arriba
 		cuerpo = Rect2(Vector2.ZERO, tex.get_size())
 		if palet:
 			cuerpo = cuerpo.grow_side(SIDE_TOP, -HORQUILLA_ARRIBA)
 	elif mira.y > 0.5:
-		tex = tipo.textura_abajo
+		tex = VACIO.abajo if vacia else tipo.textura_abajo
 		ancla = tipo.ancla_abajo
 		cuerpo = Rect2(0, 0, tex.get_width(), HORQUILLA_ABAJO.position.y)
 		trozo = HORQUILLA_ABAJO
 	else:
-		tex = tipo.textura_lado
+		tex = VACIO.lado if vacia else tipo.textura_lado
 		ancla = tipo.ancla_lado
 		cuerpo = Rect2(0, 0, HORQUILLA_LADO.position.x, tex.get_height())
 		trozo = HORQUILLA_LADO

@@ -118,9 +118,8 @@ func _estanterias() -> void:
 
 
 func _bateria() -> void:
-	var b := Bateria.new()
-	b.reto = true
-	_encima(b)
+	load("res://scripts/trabajo.gd").reto = true
+	get_tree().change_scene_to_file("res://escenas/trabajo.tscn")
 
 
 ## Se juega encima del menú, que se queda parado.
