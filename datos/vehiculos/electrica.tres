@@ -1,11 +1,6 @@
-[gd_resource type="Resource" script_class="TipoVehiculo" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="TipoVehiculo" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/tipo_vehiculo.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/electrica_lado.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/electrica_arriba.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/electrica_abajo.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/sprites/electrica_diagonal_arriba.png" id="5"]
-[ext_resource type="Texture2D" path="res://assets/sprites/electrica_diagonal_abajo.png" id="6"]
 
 [resource]
 script = ExtResource("1")
@@ -15,21 +10,9 @@ velocidad = 215.0
 aceleracion = 500.0
 frenada = 620.0
 nota_el_peso = false
-textura_lado = ExtResource("2")
-textura_arriba = ExtResource("3")
-textura_abajo = ExtResource("4")
-ancla_lado = Vector2(33, 104)
-ancla_arriba = Vector2(26.5, 100)
-ancla_abajo = Vector2(27.5, 98)
-textura_diagonal_arriba = ExtResource("5")
-textura_diagonal_abajo = ExtResource("6")
-ancla_diagonal_arriba = Vector2(38, 100)
-ancla_diagonal_abajo = Vector2(38, 96)
 palet_lado = Vector2(56, 2)
 palet_arriba = Vector2(0, -50)
 palet_abajo = Vector2(0, 45)
 alex_lado = Vector2(-50, -1)
 alex_arriba = Vector2(0, 30)
 alex_abajo = Vector2(0, -27)
-alex_diagonal_arriba = Vector2(-34, 20)
-alex_diagonal_abajo = Vector2(-36, -20)

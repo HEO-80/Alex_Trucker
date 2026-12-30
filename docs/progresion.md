@@ -36,8 +36,8 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Muelle lleno: vaciar y llenar varios camiones | Hecho |
 | La nave: antesala, sala de máquinas y almacén mediano | Hecho. Falta que Héctor la pruebe |
 | Traspaleta eléctrica | Hecho. Falta que Héctor la pruebe |
-| Giro sin saltos de toros y traspaletas | Hecho: el toro, en 3D; las traspaletas, con los dibujos de siempre. Falta que Héctor lo pruebe |
-| Traspaletas y Alex sacados de un modelo 3D | Solo en PRUEBAS, hasta que Héctor dé el visto bueno |
+| Giro sin saltos de toros y traspaletas | Hecho, con los dibujos en 3D. Falta que Héctor lo pruebe |
+| Traspaletas y Alex sacados de un modelo 3D | Hecho: son los del juego, también el Alex del toro. Los de antes están en `arte_original/traspaletas_antiguas/`. Falta que Héctor lo pruebe |
 | Toro en 64 direcciones, sacado de un modelo 3D | Hecho: es el toro del juego. Los de antes están en `arte_original/toro_antiguo/` |
 | Trabajos del almacén: descargar, guardar, preparar y traer palets | Hecho. Falta que Héctor los pruebe |
 | Tres sitios de descarga distintos, cada uno con su minijuego | Pendiente. Ahora es siempre el mismo |

@@ -10,6 +10,7 @@ import math, os, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
+import alex as cuerpo
 import taller
 
 PASADAS = os.path.join(tempfile.gettempdir(), "toro_pasadas")
@@ -19,6 +20,7 @@ ESPALDAS = 48  # la dirección con la que se deja para cambiar la batería: la p
 LADO = 640  # px de cada dibujo, a 2 por px de juego, como los demás
 ORIGEN = (320, 420)  # dónde cae el centro de la máquina
 ELEVACION = 30.0  # grados de la cámara sobre el suelo
+ELEVACION_CARA = 9.0  # la cabeza de Alex se ve como a pie: si no, la gorra le tapa la cara
 
 
 # --- En Blender ---------------------------------------------------------------
@@ -26,8 +28,8 @@ ELEVACION = 30.0  # grados de la cámara sobre el suelo
 def modelar():
     import bmesh
     from mathutils import Vector
-    t = taller.Taller("toro", ["cuerpo", "alex", "mastil_fijo", "mastil", "carro", "puas", "puerta"])
-    t.sube["alex"] = -6  # sentado bajo, para que el techo no le tape la cara
+    t = taller.Taller("toro", ["cuerpo", "alex", "cabeza", "mastil_fijo", "mastil", "carro", "puas", "puerta"])
+    t.cuello = t.aparte("cabeza", ELEVACION_CARA - ELEVACION)
 
     def rueda(n, x, y, r, ancho):
         s = 1 if y > 0 else -1
@@ -75,22 +77,22 @@ def modelar():
     t.caja("cojin", "cuerpo", "asiento", (-26, -1), (-13, 13), (40, 47), 2.5)
     t.prisma("respaldo", "cuerpo", "asiento", [(-27, 42), (-31, 73), (-24, 74), (-19, 44)], -12, 12, 2.5)
 
-    # Alex
-    t.prisma("chaleco", "alex", "negro", [(-21, 55), (-23, 80), (-18, 84), (-9, 83), (-7, 76), (-8, 55)], -9.5, 9.5, 3)
-    t.prisma("camiseta", "alex", "amarillo", [(-10, 56), (-10, 84), (-7.5, 82), (-6, 75), (-7, 56)], -3.6, 3.6, 0.8)
-    t.bola("cabeza", "alex", "piel", (-9, 0, 93), (8.4, 8, 9))
-    t.bola("pelo", "alex", "pelo", (-12, 0, 93.5), (8.4, 8.9, 9))
-    t.bola("gorra", "alex", "gorra", (-10, 0, 97), (9.8, 9.6, 8), 0)
-    t.prisma("visera", "alex", "gorra", [(-3, 97.5), (-3, 100), (4.5, 99.5), (4.5, 98)], -6.5, 6.5, 0.8)
+    # Alex, el mismo que a pie, sentado y con las manos en el volante
+    A = Vector((-13.5, 0, -12.0))  # de estar de pie a estar en el asiento
+    cuerpo.tronco(t, "alex", lambda alto: A.x + 0.06 * (alto - 46), A.z)
+    cuello = Vector((A.x + 2.4, 0, 80 + A.z))
+    t.tubo("nuca", "alex", "cara", [cuello - Vector((0, 0, 4)), cuello + Vector((0, 0, 6))], 4.2)
+    cuerpo.cabeza(t, "cabeza", Vector((1.6, 0, 12)))
     for s in (-1, 1):
-        t.bola("ojo", "alex", "ojos", (-1.3, s * 3.3, 91.5), (0.8, 1.0, 1.7))
-        t.tubo("manga", "alex", "amarillo", [(-15, s * 10, 79), (-7, s * 12, 70)], 4.4, 4)
-        t.tubo("brazo", "alex", "piel", [(-8, s * 12, 71), (11, s * 7.6, 67)], 2.9, 2.3)
-        t.bola("mano", "alex", "piel", (12, s * 7.2, 67), (3, 3, 3))
-        t.tubo("muslo", "alex", "negro", [(-14, s * 5.5, 58), (7, s * 7, 58)], 5, 4.6)
-        t.tubo("pierna", "alex", "negro", [(-1, s * 7, 58), (7, s * 7, 58), (15, s * 7, 41)], 4.4)
-        t.tubo("raya", "alex", "raya", [(-8, s * 10.4, 59), (6, s * 11.2, 59), (14, s * 11, 43)], 0.9)
-        t.prisma("bota", "alex", "bota", [(11, 33), (11, 43), (18, 43), (25, 38), (25, 33)], s * 7 - 4, s * 7 + 4, 1.5)
+        hombro, mano = Vector((A.x + 1.6, s * 11.8, 74 + A.z)), Vector((12, s * 7.6, 58))
+        codo = (hombro + mano) / 2 + Vector((-1.0, s * 4.0, -5.5))
+        cuerpo.brazo(t, "alex", hombro, codo, mano, True)
+        cadera, rod, tob = Vector((A.x, s * 6.5, 53)), Vector((7, s * 8, 53)), Vector((14, s * 8, 36))
+        t.tubo("muslo", "alex", "vaquero", [cadera, rod], 6.2, 5.3)
+        t.tubo("pierna", "alex", "vaquero", [rod + Vector((-3, 0, 0)), rod, tob], 5.1)
+        fuera = Vector((0, s * 5.5, 0))
+        t.tubo("raya", "alex", "banda", [cadera + fuera, rod + fuera * 0.95, tob + fuera * 0.95], 1.0)
+        cuerpo.bota(t, "alex", tob, 0.0)
 
     # El mástil: lo de fuera va con la máquina; lo de dentro sube
     for s in (-1, 1):
@@ -124,18 +126,27 @@ def modelar():
     t.prisma("dentro", "puerta", "chasis", [(11.8, 14), (11.8, 42), (13, 42), (13, 14)], -71, -36, 0.6)
     t.prisma("tirador", "puerta", "acero", [(10.5, 25), (10.5, 32), (12, 32), (12, 25)], -69, -64, 0.6)
 
+    t.donde_cuello = cuello
     t.camara(LADO, ORIGEN, ELEVACION)
     return t
+
+
+def girar(t, i):
+    from mathutils import Matrix
+    gira = Matrix.Rotation(-i * math.tau / DIRECCIONES, 4, "Z")  # en el juego los ángulos van al revés
+    t.eje.matrix_world = gira
+    t.cuello.matrix_world = Matrix.Translation(gira @ t.donde_cuello) @ Matrix.Rotation(math.radians(ELEVACION_CARA - ELEVACION), 4, "X") @ gira
 
 
 def sacar():
     t = modelar()
     solo = taller.pedidas(range(DIRECCIONES))
+    girar(t, 0)
     if 0 in solo:
         t.guardar("toro")
-    grupos = {"maquina": ["cuerpo", "mastil_fijo"], "alex": ["cuerpo", "alex", "mastil_fijo"], "mastil": ["mastil"], "carro": ["carro"], "puas": ["puas"], "puerta": ["puerta"]}
+    grupos = {"maquina": ["cuerpo", "mastil_fijo"], "alex": ["cuerpo", "alex", "cabeza", "mastil_fijo"], "mastil": ["mastil"], "carro": ["carro"], "puas": ["puas"], "puerta": ["puerta"]}
     for i in solo:
-        t.eje.rotation_euler.z = -i * math.tau / DIRECCIONES  # en el juego los ángulos van al revés
+        girar(t, i)
         for capa, van in grupos.items():
             if capa != "puerta" or i == ESPALDAS:
                 t.foto(PASADAS, "%s_%02d" % (capa, i), van)
@@ -166,16 +177,13 @@ def juntar():
     cuales = [(c, i) for c in CAPAS for i in (range(DIRECCIONES) if c != "puerta" else [ESPALDAS])]
     with ProcessPoolExecutor(8) as ex:
         trozos = [Image.fromarray(t) for t in ex.map(una, *zip(*cuales))]
-    taller.hoja([(c, i, t) for (c, i), t in zip(cuales, trozos)], ORIGEN, "toro", "toro")
+    taller.hoja([(c, i, t) for (c, i), t in zip(cuales, trozos)], ORIGEN, "toro")
     # Sueltos: para la tienda y los botones, y la horquilla vista desde atrás, para las estanterías
     de = dict(zip(cuales, trozos))
-    for nombre, van in (("toro_lado", [("puas", 0), ("carro", 0), ("mastil", 0), ("maquina", 0), ("alex", 0)]),
-                        ("toro_lado_vacio", [("puas", 0), ("carro", 0), ("mastil", 0), ("maquina", 0)]),
-                        ("toro_horquilla", [("puas", ESPALDAS), ("carro", ESPALDAS)])):
-        im = Image.new("RGBA", (LADO, LADO))
-        for v in van:
-            im.alpha_composite(de[v])
-        im.crop(im.getbbox()).save(os.path.join(taller.RAIZ, "assets", "sprites", nombre + ".png"), optimize=True)
+    vacio = [de[c, 0] for c in ("puas", "carro", "mastil", "maquina")]
+    taller.suelto("toro_lado", vacio + [de["alex", 0]])
+    taller.suelto("toro_lado_vacio", vacio)
+    taller.suelto("toro_horquilla", [de["puas", ESPALDAS], de["carro", ESPALDAS]])
 
 
 if __name__ == "__main__":

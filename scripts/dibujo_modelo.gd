@@ -1,8 +1,8 @@
 class_name DibujoModelo
 extends RefCounted
 ## Las dos traspaletas y Alex, sacados de un modelo 3D: herramientas/modelos/traspaletas.py. Solo es
-## el dibujo, como en el toro: todo se mueve, choca y coge igual. Alex es el mismo empujando y a pie.
-## De momento solo sale en PRUEBAS: ver Probar.con_modelo().
+## el dibujo, como en el toro: todo se mueve, choca y coge igual. Alex es el mismo empujando y a pie. Con tantas
+## direcciones no se tuerce ni se funde nada, y no parpadea.
 
 const HONDO := 0.925  ## Lo que se ve del suelo a lo hondo en el dibujo de las máquinas
 const DE_FRENTE := 0.156  ## Y en el de Alex, que está visto más de frente
@@ -14,11 +14,8 @@ const ZANCADA := 84.0  ## Px que avanza en un paso entero
 const SUBE_LIBRE := 54.0  ## Lo que sube el carro de la eléctrica antes de sacar el mástil
 const VUELTA := 11.0  ## Radianes por segundo que gira Alex a pie
 
-static var _hojas := {}  # nombre -> [imagen, sitios]
-
 var _dueno: Traspaleta
 var _capas := {}
-var _cual := {}  # la hoja de cada capa
 var _que := ""  # "m", "e" o "" si va a pie
 var _vista := 0.0
 var _fase := 0.0
@@ -34,26 +31,13 @@ func _init(dueno: Traspaleta) -> void:
 		return
 	var capas: Array = ["puas", "carro", "mastil", "mastil2", "cuerpo", "timon"] if _que == "e" else ["puas", "cuerpo", "timon"]
 	for c: String in capas:
-		_nueva(c, "traspaletas")
+		_nueva(c, "electrica" if _que == "e" else "traspaleta")
 	_nueva("alex", "alex_empuja")
 
 
 func _nueva(capa: String, hoja: String) -> void:
-	if not _hojas.has(hoja):
-		_hojas[hoja] = [load("res://assets/sprites/%s.png" % hoja), JSON.parse_string(FileAccess.get_file_as_string("res://datos/%s.json" % hoja))]
-	var s := Sprite2D.new()
-	s.texture = _hojas[hoja][0]
-	s.region_enabled = true
-	s.centered = false
-	s.scale = Palet.MEDIA_ESCALA
-	_dueno.add_child(s)
-	_capas[capa] = s
-	_cual[capa] = hoja
-
-
-func quitar() -> void:
-	for s: Sprite2D in _capas.values():
-		s.queue_free()
+	_capas[capa] = Calco.new(HojaModelo.tomar(hoja))
+	_dueno.add_child(_capas[capa])
 
 
 func _direcciones() -> int:
@@ -125,8 +109,6 @@ func colocar(alzado: float, desvio: Vector2) -> void:
 
 ## `donde`: lo que se aparta el dibujo. `orden`: a qué altura se ordena con lo demás, que no se nota.
 func _capa(capa: String, dibujo: String, donde: Vector2, orden: float) -> void:
-	var s: Sprite2D = _capas[capa]
-	var t: Array = _hojas[_cual[capa]][1][dibujo][_numero()]
-	s.region_rect = Rect2(t[0], t[1], t[2], t[3])
+	var s: Calco = _capas[capa]
 	s.position = Vector2(donde.x, orden)
-	s.offset = Vector2(t[4], t[5]) + Vector2(0, donde.y - orden) * 2.0
+	s.poner(dibujo, _numero(), Vector2(0, donde.y - orden) * 2.0)

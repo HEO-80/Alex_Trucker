@@ -124,14 +124,16 @@ Scripts que hay que conocer:
 - `almacen.gd` y `pantalla_1.gd`, que hereda de él: cargar, descargar y la sala propia.
 - `trayecto.gd` y `viaje.gd`, que hereda de él: la carretera.
 - `llamadas.gd` lee `datos/llamadas.json`: frases, respuestas y excusas. `telefono.gd` es el móvil en pantalla, `eleccion.gd` las respuestas y `entrega.gd` los cambios de destino.
-- `vista.gd`: coge el dibujo que más se parece al ángulo y lo inclina, hasta 22 grados. Camión, tráfico y patrulla. Las máquinas del almacén hacen lo mismo en `traspaleta.gd`, con la carga siguiendo el dibujo.
+- `vista.gd`: coge el dibujo que más se parece al ángulo y lo inclina, hasta 22 grados. Camión, tráfico y patrulla.
 - `minimapa.gd`: el mapa del viaje, si se ha comprado.
 - `patrulla.gd` y `persecucion.gd`: la policía. Corre más en recta, gira peor y va lenta por la hierba.
 - `pista.gd`: campo abierto para tocar el camión, solo en PRUEBAS.
 - `toro.gd` (el ágil y el dibujo en 8 direcciones) y `toro_barato.gd`, que hereda de él.
-- `dibujo_toro.gd`: el toro en 64 direcciones y por capas. No se tuerce ni se funde. Sale de `herramientas/modelos/toro.py`, que se ejecuta primero en Blender y luego en Python, y saca también los iconos. Los dibujos de antes, en `arte_original/toro_antiguo/`.
-- `dibujo_modelo.gd`: las dos traspaletas y Alex del modelo 3D, con el mismo Alex empujando y a pie. Solo en PRUEBAS (`Probar.con_modelo()`) hasta que Héctor diga. Sale de `herramientas/modelos/traspaletas.py`; lo común con el toro está en `taller.py`. Si pasa al juego, hay que quitar sus archivos de lo que no va en la web, en `export_presets.cfg`.
-- `electrica.gd`: la traspaleta eléctrica y su batería (`queda()`, `gastar()`, `cargar()`). El dibujo en 8 direcciones de las dos traspaletas está en `traspaleta.gd`.
+- `dibujo_toro.gd`: el toro en 64 direcciones y por capas. No se tuerce ni se funde. Sale de `herramientas/modelos/toro.py`, que se ejecuta primero en Blender y luego en Python, y saca también los iconos.
+- `dibujo_modelo.gd`: las dos traspaletas y Alex, empujando y a pie. Sale de `herramientas/modelos/traspaletas.py`. Alex está en `alex.py`, el mismo también para el toro, y lo común, en `taller.py`.
+- `hoja_modelo.gd` y `calco.gd`: las hojas de `assets/modelos/`, con el número de cada color en vez del color, para que ocupen poco. Solo están en memoria mientras una escena las tiene (`HojaModelo.las_de()`). Todas juntas no pueden pasar de 50 MB: lo mira una prueba.
+- `rendimiento.gd`: fotogramas y memoria en pantalla. Se enciende en PRUEBAS.
+- `electrica.gd`: la traspaleta eléctrica y su batería (`queda()`, `gastar()`, `cargar()`).
 - `nave.gd` (las salas y los pasos, sin gráficos), `nave_guardada.gd` (el almacén a medias) y `plano_nave.gd` (el de la pausa). Las salas están en la misma escena, separadas hacia abajo.
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
 - `torre.gd`, que hereda de `almacen.gd`, `palet_torre.gd` y `foto_torre.gd`: el reto. La torre se calcula, sin física.

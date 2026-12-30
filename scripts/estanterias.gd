@@ -19,7 +19,7 @@ const ENTRADA := Vector2(100, 438)
 const ZONA := Vector2(108, 62)
 const APARCADA := {"traspaleta": Vector2(-40, 655), "toro": Vector2(-60, 735)}
 const APARCADA_HUELLA := {"traspaleta": Vector2(96, 28), "toro": Vector2(120, 32)}
-const HORQUILLAS := {"traspaleta": ["traspaleta_arriba", Rect2(0, 0, 100, 80)], "toro": ["toro_horquilla", Rect2()]}
+const HORQUILLAS := {"traspaleta": ["traspaleta_horquilla", Rect2(0, 0, 78, 80)], "toro": ["toro_horquilla", Rect2()]}
 const FRASE_MAL := "¿Esto es el %s? ¡Esto es el %s, hombre!"
 const FRASE_BIEN := "Así da gusto. No te acostumbres."
 const NO_LLEGA := "CON ESTA NO LLEGAS"
@@ -45,6 +45,7 @@ var _ver_mensaje := 0.0
 var _filas := {}  # ubicación -> [texto, raya]
 var _salir: Button
 var _capa_vista := CanvasLayer.new()
+var _hojas: Array[HojaModelo] = []  # las de sus máquinas, en memoria mientras dure
 
 
 func _ready() -> void:
@@ -97,6 +98,7 @@ func _montar_almacen() -> void:
 		_poner_estante(char(65 + i), ESTANTES[i])
 	for u in hoja.ocupadas:
 		_a_la_estanteria(_nuevo_palet(u), u)
+	_hojas = HojaModelo.las_de(Ajustes.ESTANTERIAS[nivel].maquinas)
 	traspaleta = _crear_maquina("traspaleta")
 	traspaleta.position = Vector2(640, 600)
 	_mundo.add_child(traspaleta)

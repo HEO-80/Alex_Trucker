@@ -3,25 +3,8 @@ extends Traspaleta
 ## Alex sin máquina: anda en cualquier dirección y no lleva carga. Para el nivel es una más de las
 ## que se manejan, así que la cámara, los pasos y las distancias son los mismos.
 
-const CICLOS := {"lado": [1, 2, 3, 4], "arriba": [1, 2, 1, 2], "abajo": [1, 2, 1, 2]}  ## El tercero, reflejado
-const LARGO_PASO := 24.0
 const ALCANCE := 26.0  ## Hasta donde llega con las manos
 const ESQUINA := 26.0  ## Px que se aparta solo para rodear una esquina
-
-
-func _ready() -> void:
-	y_sort_enabled = true
-	add_child(_maquina)
-	_maquina.visible = false
-	_alex.centered = false
-	_alex.scale = Palet.MEDIA_ESCALA
-	add_child(_alex)
-	for vista: String in CICLOS:
-		var lista: Array[Texture2D] = []
-		for n in range(1, 5 if vista == "lado" else 3):
-			lista.append(load("res://assets/sprites/alex_pie_%s_%d.png" % [vista, n]))
-		_fotogramas[vista] = lista
-	_dibujar()
 
 
 func mover(entrada: Vector2, _inclinar: float, delta: float) -> void:
@@ -83,21 +66,10 @@ func usar_horquilla() -> void:
 
 
 func _animar(delta: float) -> void:
-	_paso = _paso + vel.length() * delta if vel.length() > 8.0 else 0.0
-	if _modelo:
-		_modelo.andar(vel, delta)
-	_dibujar()
+	_dibujar(delta)
+	_ordenar()
 
 
-func _dibujar() -> void:
-	if Probar.con_modelo() != (_modelo != null):
-		_cambiar_dibujo()
-		_maquina.visible = false
-	if _modelo:
-		_modelo.colocar(0.0, Vector2.ZERO)
-		return
-	var vista := "lado" if dir.x != 0 else ("arriba" if dir.y < 0 else "abajo")
-	var n := int(_paso / LARGO_PASO) % 4 if _paso > 0.0 else 1  # parado, el segundo
-	_alex.texture = _fotogramas[vista][CICLOS[vista][n] - 1]
-	_alex.flip_h = dir.x < 0 if vista == "lado" else n == 2
-	_alex.offset = Vector2(-_alex.texture.get_width() / 2.0, -(6 + ALTO_ALEX) * 2.0)
+## Alex se gira solo al andar: no mira a los cuatro lados.
+func _dibujar(delta := 0.0) -> void:
+	_modelo.andar(vel, delta)

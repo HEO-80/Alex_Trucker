@@ -11,21 +11,6 @@ extends Resource
 @export var frenada := 520.0
 @export var apila := false  ## Sube la carga: puede llevar varios palets juntos
 @export var nota_el_peso := true  ## Las cajas que pesan lo frenan
-@export_group("Imágenes")
-@export var textura_lado: Texture2D
-@export var textura_arriba: Texture2D
-@export var textura_abajo: Texture2D
-## Punto de cada imagen que va sobre el centro de la máquina
-@export var ancla_lado := Vector2.ZERO
-@export var ancla_arriba := Vector2.ZERO
-@export var ancla_abajo := Vector2.ZERO
-## Solo los que giran poco a poco. Mirando a la derecha, con la horquilla aparte
-@export var textura_diagonal_arriba: Texture2D
-@export var textura_diagonal_abajo: Texture2D
-@export var horquilla_diagonal_arriba: Texture2D
-@export var horquilla_diagonal_abajo: Texture2D
-@export var ancla_diagonal_arriba := Vector2.ZERO
-@export var ancla_diagonal_abajo := Vector2.ZERO
 @export_group("Posiciones")
 @export var palet_lado := Vector2.ZERO
 @export var palet_arriba := Vector2.ZERO
@@ -33,8 +18,6 @@ extends Resource
 @export var alex_lado := Vector2.ZERO
 @export var alex_arriba := Vector2.ZERO
 @export var alex_abajo := Vector2.ZERO
-@export var alex_diagonal_arriba := Vector2.ZERO
-@export var alex_diagonal_abajo := Vector2.ZERO
 
 @export_group("Suelo que ocupa")
 ## Solo si el conductor va en el dibujo. La traspaleta usa sus propias medidas.

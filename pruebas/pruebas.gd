@@ -1329,12 +1329,9 @@ func _a_pie_usar() -> void:
 	n.free()
 
 
-## Partida nueva: empieza andando, el tiempo espera y coge la traspaleta. Y al comprar el toro.
-## Las traspaletas y Alex del modelo 3D: solo en PRUEBAS, y solo cambia el dibujo.
+## Las traspaletas y Alex, del modelo 3D: la carga va sobre las púas, y la memoria se suelta al salir.
 func _dibujo_modelo() -> void:
-	var hace := func(con: bool, id: String) -> Array:
-		Probar.activa = con
-		Probar.actual = {"id": "traspaleta"} if con else {}
+	for id: String in ["traspaleta", "electrica"]:
 		var n: Node = await _almacen(["electrica"])
 		n.set_physics_process(false)
 		n.set_process(false)
@@ -1347,39 +1344,36 @@ func _dibujo_modelo() -> void:
 		n.traspaleta.dir = Vector2i.RIGHT
 		var t: Traspaleta = n.traspaleta
 		var suyo := _con_carga(n)
-		var sitios := []
 		var peor := 0.0
 		for i in 160:
 			_pasos(n, 1, Vector2.from_angle(i * TAU / 80) * 0.8)
-			sitios.append(t.position)
-			if con and i > 10:
+			if i > 10:
 				var va: Vector2 = suyo.position - t.position - t._desvio
-				peor = maxf(peor, absf(angle_difference(va.angle(), t.tipo.punto_en(t._modelo.rumbo()).angle())))
-		var tiene := t._modelo != null
-		if con:  # y se cambia sin salir
-			Probar.modelo = false
-			t._dibujar()
-			tiene = tiene and t._modelo == null and t._maquina.visible
-			Probar.modelo = true
-			t._dibujar()
-			tiene = tiene and t._modelo != null and not t._maquina.visible
-			_pasos(n, 60)
-			n._bajarse()
-			_es("%s vacía, sin Alex, y Alex a pie" % id, [t._modelo._capas.alex.visible, t._modelo._capas.timon.visible, n.traspaleta._modelo != null], [false, true, true])
+				peor = maxf(peor, absf(angle_difference(va.angle(), t.tipo.punto_en(t.rumbo_visto()).angle())))
+		_es("%s: la carga, sobre las púas" % id, rad_to_deg(peor) < 6.0, true)
+		print("    %s: la carga se aparta %.1f grados de las púas" % [id, rad_to_deg(peor)])
+		_pasos(n, 60)
+		n._bajarse()
+		_es("%s vacía, sin Alex, y Alex a pie" % id, [t._modelo._capas.alex.visible, t._modelo._capas.timon.visible, n.a_pie()], [false, true, true])
 		n.free()
-		Probar.activa = false
-		Probar.actual = {}
 		NaveGuardada.borrar()
-		return [sitios, rad_to_deg(peor), tiene]
-	for id: String in ["traspaleta", "electrica"]:
-		var antes: Array = await hace.call(false, id)
-		var nuevo: Array = await hace.call(true, id)
-		_es("%s: en el juego, el dibujo de siempre; en PRUEBAS, el nuevo" % id, [antes[2], nuevo[2]], [false, true])
-		_es("%s: se mueve igual con los dos" % id, nuevo[0], antes[0])
-		_es("%s: la carga, sobre las púas" % id, nuevo[1] < 6.0, true)
-		print("    %s: la carga se aparta %.1f grados de las púas" % [id, nuevo[1]])
+	_es("al salir del almacén no queda ninguna hoja en memoria", HojaModelo.ocupan(), {})
+	var todas := HojaModelo.las_de(["", "traspaleta", "electrica", "toro", "toro_agil"])
+	var cuanto := 0
+	for nombre: String in HojaModelo.ocupan():
+		print("    %s: %.1f MB" % [nombre, HojaModelo.ocupan()[nombre] / 1048576.0])
+		cuanto += HojaModelo.ocupan()[nombre]
+	_es("todas juntas, menos de 50 MB", [todas.size(), cuanto < 50 * 1048576], [7, true])
+	# Ninguna dirección se queda sin dibujo
+	var faltan := []
+	for h in todas:
+		for capa: String in h.dibujos:
+			if capa != "puerta" and (h.dibujos[capa].size() != (32 if capa.begins_with("anda") else 64) or null in h.dibujos[capa]):
+				faltan.append(capa)
+	_es("todas las direcciones tienen dibujo", faltan, [])
 
 
+## Partida nueva: empieza andando, el tiempo espera y coge la traspaleta. Y al comprar el toro.
 func _a_pie_primera() -> void:
 	# La sala de máquinas, abierta en cualquier partida nueva: con todos los suelos y sin comprar nada
 	for semilla in 4:
@@ -2668,8 +2662,7 @@ func _toro() -> void:
 	await _giro_visto()
 
 
-## Al girar, el dibujo se inclina 22 grados como mucho, y el del toro nada, y la carga no se separa
-## de la horquilla.
+## Al girar no se tuerce ningún dibujo y la carga no se separa de la horquilla.
 func _giro_visto() -> void:
 	Guardado.escribir("compras", ["toro", "toro_agil", "electrica"])
 	var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
@@ -2692,11 +2685,12 @@ func _giro_visto() -> void:
 			t.position = Vector2(640, 460)
 			t.mover(Vector2.from_angle(k * TAU / 100), 0.0, 1 / 60.0)
 			t.equilibrio = 0.0
-			giro = maxf(giro, absf(t._giro))
-			var dibujo: float = t.tipo.punto_en(t._dibujo.rumbo()).angle() if t is Toro else t.tipo.punto_en(t._octavo * PI / 4).angle() + t._giro
+			for s: Node in t.get_children():
+				giro = maxf(giro, absf(s.rotation))
+			var dibujo: float = t.tipo.punto_en(t.rumbo_visto()).angle()
 			separada = maxf(separada, absf(angle_difference((p.position - t.position).angle(), dibujo)))
 		_es("%s: inclina %.0f grados y la carga se separa %.0f" % [id, rad_to_deg(giro), rad_to_deg(separada)],
-			[t.palet == p, giro == 0.0 if t is Toro else giro > 0.3, giro <= Vista.INCLINA, separada < deg_to_rad(12)], [true, true, true, true])
+			[t.palet == p, giro, separada < deg_to_rad(12)], [true, 0.0, true])
 		t.palet = null
 	n.queue_free()
 	await get_tree().process_frame
@@ -2708,8 +2702,6 @@ func _toro_agil() -> void:
 		Guardado.escribir("compras", compras)
 		var suyo := Almacen._toro_de_alex()
 		_es("con %s vale como toro" % [compras], [Partida.tiene("toro"), suyo is ToroBarato], [true, false])
-		suyo._maquina.free()
-		suyo._alex.free()
 		suyo.free()
 	Guardado.escribir("compras", [])
 	Guardado.escribir("dinero", 5000.0)

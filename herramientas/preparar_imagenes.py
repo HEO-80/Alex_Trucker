@@ -199,47 +199,6 @@ def vehiculos():
             [f"trafico_{c}_abajo" for c in coches] + [f"trafico_{c}_arriba" for c in coches])
 
 
-def electrica():
-    """La traspaleta eléctrica, con la horquilla aparte para que suba y baje. En la de lado se
-    quita la plancha que salió sobre la pata: taparía la horquilla."""
-    print("Traspaleta eléctrica (64 y 65)")
-    h = quitar_magenta(abrir("64_electrica_vistas.png.jpeg"))
-    h[648:779, 512:720, 3] = 0
-    e = 0.158
-    alto, ancho = h.shape[0] // 2, h.shape[1] // 3
-    for i, vista in enumerate(["lado", "arriba", "abajo"]):
-        x = slice(i * ancho, (i + 1) * ancho)
-        guardar(reducir(limpiar(h[:alto + 160, x], solo_mayor=True), e * DOBLE), f"electrica_{vista}")
-        guardar(reducir(limpiar(h[alto + 160:, x], solo_mayor=True), e * DOBLE), f"electrica_{vista}_horquilla")
-    # Entera, para la tienda y para cuando está aparcada
-    cuerpo, horquilla = (Image.open(SPRITES / f"electrica_lado{x}.png") for x in ("", "_horquilla"))
-    lienzo = Image.new("RGBA", ((33 + 11) * DOBLE + horquilla.width, cuerpo.height))
-    lienzo.alpha_composite(cuerpo)
-    lienzo.alpha_composite(horquilla, ((33 + 11) * DOBLE, (104 - 28) * DOBLE))
-    guardar(lienzo, "electrica_aparcada")
-    h = quitar_magenta(abrir("65_electrica_diagonal.png.jpeg"))
-    alto, ancho = 950, h.shape[1] // 2
-    for i, vista in enumerate(["abajo", "arriba"]):
-        x = slice(i * ancho, (i + 1) * ancho)
-        guardar(reducir(limpiar(h[:alto, x], solo_mayor=True), 0.145 * DOBLE), f"electrica_diagonal_{vista}")
-        guardar(reducir(limpiar(h[alto:, x], solo_mayor=True), 0.145 * DOBLE), f"electrica_diagonal_{vista}_horquilla")
-
-
-def a_pie_diagonal():
-    print("Traspaleta y Alex en diagonal (66 y 67)")
-    h = quitar_magenta(abrir("66_traspaleta_diagonal.png.jpeg"))
-    ancho = h.shape[1] // 2
-    guardar(reducir(limpiar(h[:, :ancho], solo_mayor=True), 0.098 * DOBLE), "traspaleta_diagonal_abajo")
-    guardar(reducir(limpiar(h[:, ancho:], solo_mayor=True), 0.098 * DOBLE), "traspaleta_diagonal_arriba")
-    h = quitar_magenta(abrir("67_alex_diagonal.png.jpeg"))
-    cuarto = h.shape[1] // 4
-    figs = [limpiar(h[:, i * cuarto:(i + 1) * cuarto], solo_mayor=True) for i in range(4)]
-    for i, nombre in enumerate(["abajo_1", "abajo_2", "arriba_1", "arriba_2"]):
-        base = figs[1 if i < 2 else 3]
-        gorra, centro = medidas_alex(figs[i])
-        fotograma(figs[i], ALEX_ALTO * DOBLE / base.shape[0] * medidas_alex(base)[0] / gorra, centro, f"alex_diagonal_{nombre}")
-
-
 def palanca():
     print("Palanca del móvil (54)")
     h = quitar_magenta(abrir("54_palanca.jpeg"))
@@ -585,14 +544,6 @@ def interfaz():
 
 
 def objetos():
-    print("Traspaletas (06)")
-    h = quitar_verde(abrir("06_carga.png"))
-    # Misma escala en las tres vistas: 571 px del original = 122 px de juego
-    e = 122 / 571
-    pieza(h, (40, 190, 640, 615), round(571 * e), "traspaleta_lado")
-    pieza(h, (875, 240, 1140, 705), round(240 * e), "traspaleta_arriba")
-    pieza(h, (1545, 55, 1815, 710), round(240 * e), "traspaleta_abajo")
-
     print("Camión y almacén (07)")
     h = quitar_verde(abrir("07_camion_almacen.png"))
     pieza(h, (60, 120, 1305, 1390), 364, "camion")
@@ -616,95 +567,6 @@ def objetos():
     pieza(h, (357, 490, 695, 775), 52, "caja")
     pieza(h, (1141, 482, 1563, 780), 64, "caja_rota")
     pieza(h, (1952, 457, 2370, 775), 74, "carga_pesada")
-
-
-def medidas_alex(a):
-    """Ancho de la gorra (rojo) y centro de cabeza y torso, para alinear."""
-    rojo = (a[..., 0] > 150) & (a[..., 1] < 80) & (a[..., 2] < 80) & (a[..., 3] > 128)
-    xs = np.where(rojo.sum(0) > 3)[0]
-    arriba = a[: a.shape[0] // 2, :, 3] > 128
-    return xs.max() - xs.min() + 1, (np.where(arriba)[1]).mean()
-
-
-def fotograma(a, escala, centro, nombre):
-    im = reducir(a, escala)
-    lienzo = Image.new("RGBA", (ALEX_LIENZO[0] * DOBLE, ALEX_LIENZO[1] * DOBLE))
-    lienzo.paste(im, (round(lienzo.width / 2 - centro * escala), ALEX_MARGEN * DOBLE))
-    guardar(lienzo, nombre)
-
-
-def cintura(a):
-    """Fila donde acaba la camiseta amarilla y borde delantero de la figura ahí."""
-    r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    amarillo = (r > 190) & (g > 120) & (g < 0.88 * r) & (b < 90) & (a[..., 3] > 128)
-    n = a.shape[0]
-    filas = np.where(amarillo[int(n * 0.45):int(n * 0.58)].sum(1) > 12)[0]
-    fila = int(n * 0.45) + filas.max() + 1
-    return fila, np.where(amarillo[fila - 12:fila].any(0))[0].max()
-
-
-def con_torso(torso, piernas):
-    """Une las piernas de una postura al torso que agarra la traspaleta.
-
-    En las posturas nuevas Alex lleva los brazos caídos: así no le saltan al andar.
-    """
-    escala = medidas_alex(torso)[0] / medidas_alex(piernas)[0]
-    p = np.asarray(reducir(piernas, escala)).astype(np.float32).copy()
-    corte_t, frente_t = cintura(torso)
-    corte_p, frente_p = cintura(p)
-    p = p[corte_p - 4:]
-    # La mano que queda sobre el pantalón se tapa con su color
-    piel = (p[..., 0] > 120) & (p[..., 0] > p[..., 2] * 1.45) & (p[..., 1] < 0.86 * p[..., 0])
-    piel[int(len(p) * 0.3):] = False
-    p[nd.binary_dilation(piel, iterations=5) & (np.arange(len(p)) < len(p) * 0.3)[:, None], :3] = (46, 46, 50)
-    dx = frente_t - frente_p
-    izq = max(0, -dx)
-    ancho = max(izq + torso.shape[1], izq + dx + p.shape[1])
-    sal = np.zeros((corte_t - 4 + len(p), ancho, 4), np.float32)
-    sal[corte_t - 4:, izq + dx:izq + dx + p.shape[1]] = p
-    t = torso[:corte_t]
-    zona = sal[:corte_t, izq:izq + t.shape[1]]
-    alfa = t[..., 3:] / 255
-    zona[:] = np.where(alfa > 0.5, t, zona)
-    return sal
-
-
-def alex():
-    print("Alex empujando (03, 04 y 05)")
-    lado = quitar_verde(abrir("03_alex_lado_1.png"))
-    # Salieron cuatro figuras casi iguales; la última es la única que no toca a otra
-    figuras = {1: limpiar(lado[:, 1287:], solo_mayor=True)}
-    if (ORIGEN / "03_alex_lado_234.png").exists():
-        h = quitar_verde(abrir("03_alex_lado_234.png"))
-        zonas, n = nd.label(h[..., 3] > 128)
-        tam = nd.sum_labels(np.ones_like(zonas), zonas, np.arange(1, n + 1))
-        tres = sorted((np.argsort(tam)[-3:] + 1), key=lambda i: nd.find_objects(zonas)[i - 1][1].start)
-        for num, i in enumerate(tres, 2):
-            f = h.copy()
-            f[..., 3] *= nd.binary_dilation(zonas == i)
-            figuras[num] = con_torso(figuras[1], limpiar(f, solo_mayor=True))
-    for num in (2, 3, 4):
-        if (ORIGEN / f"03_alex_lado_{num}.png").exists():
-            figuras[num] = limpiar(quitar_verde(abrir(f"03_alex_lado_{num}.png")), solo_mayor=True)
-    vistas = {"lado": figuras}
-    # Paso y parado de espaldas, paso y parado de frente
-    h = quitar_verde(abrir("04_05_alex_arriba_abajo.png"))
-    cuarto = h.shape[1] // 4
-    cuatro = [limpiar(h[:, i * cuarto:(i + 1) * cuarto], solo_mayor=True) for i in range(4)]
-    vistas["arriba"] = {1: cuatro[0], 2: cuatro[1]}
-    vistas["abajo"] = {1: cuatro[2], 2: cuatro[3]}
-    for vista, figs in vistas.items():
-        faltan = [n for n in range(1, 5 if vista == "lado" else 3) if n not in figs]
-        if faltan:
-            print(f"  FALTAN posturas de Alex, vista {vista}: {faltan}")
-        if 1 not in figs:
-            continue
-        base = figs[1 if vista == "lado" else 2]  # de espaldas y de frente, el parado
-        gorra1, _ = medidas_alex(base)
-        escala1 = ALEX_ALTO * DOBLE / base.shape[0]
-        for num, f in sorted(figs.items()):
-            gorra, centro = medidas_alex(f)
-            fotograma(f, escala1 * gorra1 / gorra, centro, f"alex_{vista}_{num}")
 
 
 def fichas():
@@ -869,17 +731,6 @@ def bateria():
     pieza(quitar_magenta(abrir("64_toro_auxiliar.png,.jpeg")), (670, 1065, 1180, 1450), 174, "bateria_verde")
 
 
-def alex_andando():
-    """Alex a pie. La hoja con barba de unos días, como en su ficha."""
-    print("Alex andando (65)")
-    h = quitar_magenta(abrir("65_alex_andando_con_barba.png,.jpeg"))
-    alto, ancho = h.shape[0] // 2, h.shape[1] // 4
-    figs = [limpiar(h[f * alto:(f + 1) * alto, c * ancho:(c + 1) * ancho], solo_mayor=True) for f in range(2) for c in range(4)]
-    for i, nombre in enumerate(["lado_1", "lado_2", "lado_3", "lado_4", "arriba_1", "arriba_2", "abajo_1", "abajo_2"]):
-        base = figs[1 if i < 4 else 5 if i < 6 else 7]
-        fotograma(figs[i], ALEX_ALTO * DOBLE / base.shape[0], medidas_alex(figs[i])[1], f"alex_pie_{nombre}")
-
-
 def bateria_nave():
     """Lo del cambio de batería, al tamaño que tiene en la sala de máquinas."""
     print("Batería en la nave (57 y 64)")
@@ -932,16 +783,12 @@ if __name__ == "__main__":
     patio()
     almacen_pequeno()
     vehiculos()
-    electrica()
-    a_pie_diagonal()
     palanca()
     bateria()
-    alex_andando()
     bateria_nave()
     estanteria()
     campo_y_mejoras()
     interfaz()
-    alex()
     fichas()
     menu()
     fondos()

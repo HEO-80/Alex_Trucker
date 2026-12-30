@@ -12,6 +12,7 @@ import math, os, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
+import alex as cuerpo
 import taller
 
 PASADAS = os.path.join(tempfile.gettempdir(), "traspaletas_pasadas")
@@ -30,32 +31,6 @@ MANOS = (23.0, 63.0)
 
 
 # --- En Blender ---------------------------------------------------------------
-
-def lofteado(t, nombre, donde, mat, cortes, desde=0.0, hasta=360.0, y=0.0, n=20, cuadrado=2.6):
-    """Un cuerpo por cortes (alto, x, radio en x, radio en y). Con `desde` y `hasta`, abierto por delante."""
-    def h(bm):
-        entero = hasta - desde >= 360
-        angulos = [math.radians(desde + (hasta - desde) * k / (n if entero else n - 1)) for k in range(n)]
-        filas = []
-        for z, x, rx, ry in cortes:
-            f = []
-            for a in angulos:
-                c, s = math.cos(a), math.sin(a)
-                r = (abs(c) ** cuadrado + abs(s) ** cuadrado) ** (-1 / cuadrado)
-                f.append(bm.verts.new((x + rx * r * c, y + ry * r * s, z)))
-            filas.append(f)
-        for a, b in zip(filas, filas[1:]):
-            for i in range(n if entero else n - 1):
-                j = (i + 1) % n
-                bm.faces.new((a[i], a[j], b[j], b[i]))
-        if entero:
-            bm.faces.new(filas[0]); bm.faces.new(filas[-1])
-    o = t.pon(nombre, donde, mat, t.malla(h), 0, True)
-    if hasta - desde < 360:
-        g = o.modifiers.new("grueso", "SOLIDIFY")
-        g.thickness, g.offset = 1.6, 0
-    return o
-
 
 def alex(t, g, paso, empuja):
     """Alex en una postura. `paso`: de 0 a 1 a lo largo de los dos pasos, o None si está quieto."""
@@ -88,69 +63,15 @@ def alex(t, g, paso, empuja):
         t.tubo("bajo", g, "vaquero", [b + (r - b) * 0.35, b + (r - b) * 0.02], 5.2, 5.7)
         fuera = V((0, s * 5.7, 0))
         t.tubo("raya", g, "banda", [c + fuera + V((0, 0, 1)), r + fuera * 0.92, b + (r - b) * 0.06 + fuera], 1.0)
-        # La bota gira con el pie
-        co, se = math.cos(pie), math.sin(pie)
-        G = lambda x, z: (b.x + x * co - z * se, b.z + x * se + z * co)
-        t.prisma("suela", g, "pelo", [G(-6, -8), G(-6, -6), G(12.4, -6), G(12.4, -8)], b.y - 5.0, b.y + 5.0, 0.6)
-        t.prisma("bota", g, "bota", [G(-5.5, -6), G(-5.5, 3), G(4.5, 3), G(6.5, -0.5), G(11.5, -2.4), G(12, -6)], b.y - 4.5, b.y + 4.5, 1.7)
+        cuerpo.bota(t, g, b, pie)
 
     z = alto - 44  # lo que sube o baja el tronco al andar
     echa = 3.0 if empuja and paso is not None else 0.0  # se echa un poco hacia delante
     X = lambda alto_: echa * max(0, alto_ - 46) / 34
-    lofteado(t, "cadera", g, "vaquero", [(41 + z, 0, 6.2, 10.6), (49 + z, 0, 7.2, 11.2)])
-    lofteado(t, "camiseta", g, "amarillo", [(46 + z, X(46), 7.3, 10.8), (58 + z, X(58), 7.4, 11), (72 + z, X(72), 7.2, 11.4), (79 + z, X(79), 5, 7), (81 + z, X(81), 4, 5)])
-    lofteado(t, "chaleco", g, "tela", [(45 + z, X(46), 8.5, 12.4), (58 + z, X(58), 8.7, 12.4), (71 + z, X(71), 8.6, 12.6), (77 + z, X(77), 6.6, 9.4), (80 + z, X(80), 5.4, 6.8)], 21, 339, n=30)
-    lofteado(t, "cuello", g, "tela", [(77.5 + z, X(78), 5.8, 7.2), (82.5 + z, X(82) - 0.6, 6.2, 7.6)], 38, 322, n=20)
-    for s in (-1, 1):
-        t.prisma("solapa", g, "tela", [(8.0 + X(68), 66 + z), (8.0 + X(68), 69 + z), (9.5 + X(68), 69 + z), (9.5 + X(68), 66 + z)], s * 7.4 - 2.2, s * 7.4 + 2.2, 0.3)
-
-    # La cabeza, algo grande y con la barbilla recogida
+    cuerpo.tronco(t, g, X, z)
     h = V((1.6 + X(92), 0, 92 + z))
     t.tubo("nuca", g, "cara", [(X(80), 0, 76 + z), (h.x - 1.5, 0, 86 + z)], 4.2)
-    cara = lofteado(t, "cara", g, "cara", [(h.z - 12.6, h.x + 1.8, 4.4, 4.6), (h.z - 10.4, h.x + 1.0, 7.0, 7.0), (h.z - 5, h.x + 0.4, 8.7, 8.9), (h.z, h.x, 9.0, 9.5), (h.z + 8, h.x, 9.0, 9.5)], n=24, cuadrado=2.2)
-    # La barba de unos días: la mandíbula, un tono más oscura
-    barba = lofteado(t, "barba", g, "barba", [(h.z - 12.9, h.x + 1.8, 4.5, 4.7), (h.z - 10.5, h.x + 1.1, 7.3, 7.3), (h.z - 7.4, h.x + 0.8, 8.3, 8.6), (h.z - 6.0, h.x + 0.5, 8.75, 9.0)], n=24, cuadrado=2.2)
-    nariz = t.bola("nariz", g, "cara", h + V((9.0, 0, -2.8)), (1.6, 1.2, 1.8))
-    boca = t.caja("boca", g, "boca", (h.x + 8.4, h.x + 9.3), (-2.6, 2.6), (h.z - 8.3, h.z - 7.5))
-    for o in (barba, nariz, boca):
-        o.color = cara.color  # la misma pieza: sin línea alrededor
-    for s in (-1, 1):
-        blanco = t.bola("blanco", g, "blanco", h + V((8.0, s * 3.9, 0.7)), (1.2, 2.1, 1.9))
-        ojo = t.bola("ojo", g, "ojos", h + V((8.9, s * 3.6, 0.6)), (0.8, 1.2, 1.7))
-        blanco.color = ojo.color = cara.color
-        t.prisma("ceja", g, "pelo", [(h.x + 8.0, h.z + 3.2), (h.x + 8.0, h.z + 4.6), (h.x + 9.8, h.z + 4.6), (h.x + 9.8, h.z + 3.2)], s * 4.1 - 2.5, s * 4.1 + 2.5, 0.2).color = cara.color
-        t.bola("oreja", g, "cara", h + V((-0.4, s * 10.0, -1.6)), (2.3, 1.7, 3.0))
-        t.tubo("patilla", g, "pelo", [h + V((2.8, s * 9.2, 6)), h + V((3.2, s * 9.4, -3.0))], 1.7, 0.6).color = cara.color
-        for x, y, zz, r1 in ((-3.8, 11.0, -3.8, 2.0), (-6.4, 9.8, -5.4, 2.4), (-9.2, 5.6, -6.6, 2.6)):
-            t.tubo("mechon", g, "pelo", [h + V((x + 1.0, s * (y - 2.4), 2)), h + V((x - 0.8, s * y, zz))], r1 + 0.8, 0.4)
-    lofteado(t, "pelo", g, "pelo", [(h.z - 5.4, h.x - 1.6, 7.8, 8.2), (h.z - 2, h.x - 1.2, 9.6, 9.9), (h.z + 8, h.x - 0.4, 10.1, 10.2)], 100, 260, n=22, cuadrado=2.2)
-    t.tubo("mechon", g, "pelo", [h + V((-8.6, 0, 1)), h + V((-10.2, 0, -6.9))], 3.2, 0.5)
-    for y, x in ((-6.0, 7.6), (-1.6, 9.0), (3.4, 8.8)):
-        t.tubo("flequillo", g, "pelo", [h + V((x - 1.0, y, 8.6)), h + V((x + 0.4, y + 1.6, 4.9))], 2.2, 0.4)
-    # La gorra, lisa, con la visera
-    def copa(bm):
-        import bmesh
-        bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=18, radius=1)
-        for v in bm.verts:
-            c = max(v.co.z, 0)
-            ancho = 1.0 + 0.07 * math.sin(math.pi * min(1.0, c * 1.4))  # alta por los lados, no una bola
-            v.co = V((v.co.x * 10.8 * ancho, v.co.y * 10.8 * ancho, (1 - (1 - c) ** 1.35) * 10.6)) + h + V((-0.4, 0, 7.0))
-    gorra = t.pon("gorra", g, "gorra", t.malla(copa), 0, True)
-    lofteado(t, "banda", g, "gorra", [(h.z + 5.2, h.x - 0.4, 10.6, 10.6), (h.z + 8.0, h.x - 0.4, 10.9, 10.9)], n=28, cuadrado=2.0).color = gorra.color
-    t.bola("boton", g, "gorra", h + V((-0.4, 0, 17.5)), (1.5, 1.5, 0.9))
-    t.bola("hueco", g, "pelo", h + V((-10.4, 0, 8.6)), (1.2, 3.9, 2.4))  # donde se ajusta, por detrás
-    def visera(bm):
-        borde = [(9.0 * math.cos(a), 9.6 * math.sin(a)) for a in [math.radians(k) for k in range(-68, 69, 17)]]
-        fuera = [(8.6 + 9.6 * math.cos(a), 9.4 * math.sin(a)) for a in [math.radians(k) for k in range(80, -81, -16)]]
-        pts = borde + fuera
-        cae = lambda x, y: 8.4 - 0.022 * y * y - 0.05 * max(0, x - 9)
-        a = [bm.verts.new((h.x + x, y, h.z + cae(x, y) - 1.2)) for x, y in pts]
-        b = [bm.verts.new((h.x + x, y, h.z + cae(x, y))) for x, y in pts]
-        bm.faces.new(a); bm.faces.new(b)
-        for i in range(len(pts)):
-            j = (i + 1) % len(pts)
-            bm.faces.new((a[i], a[j], b[j], b[i]))
-    t.pon("visera", g, "gorra", t.malla(visera), 0, True)
+    cuerpo.cabeza(t, g, h)
 
     # Los brazos
     for s in (-1, 1):
@@ -166,10 +87,7 @@ def alex(t, g, paso, empuja):
             codo = hombro + V((math.sin(a) * 14.5, s * 3.0, -math.cos(a) * 14.5))
             b = a + math.radians(12 if paso is None else 24)
             mano = codo + V((math.sin(b) * 13.5, -s * 0.4, -math.cos(b) * 13.5))
-        manga = t.bola("hombro", g, "amarillo", hombro, (4.4, 4.0, 4.4))
-        t.tubo("manga", g, "amarillo", [hombro, hombro + (codo - hombro) * 0.72], 4.3, 4.9).color = manga.color
-        brazo = t.tubo("brazo", g, "cara", [hombro + (codo - hombro) * 0.5, codo, mano], 3.1)
-        t.bola("mano", g, "cara", mano + (V((0, 0, 0)) if empuja else (mano - codo).normalized() * 1.5), (3.3, 2.9, 3.9)).color = brazo.color
+        cuerpo.brazo(t, g, hombro, codo, mano, empuja)
     if empuja:
         timon(t, g, V((PIVOTE[0], 0, PIVOTE[1])), V((MANOS[0], 0, MANOS[1])))
 
@@ -308,14 +226,22 @@ def juntar():
     from concurrent.futures import ProcessPoolExecutor
     from PIL import Image
     todas = range(DIRECCIONES)
-    hojas = {"traspaletas": ([("%s_%s" % (m, c), i) for m, l in MAQUINAS.items() for c in l for i in todas], ORIGEN, 2048),
-             "alex_empuja": ([("empuja%d" % k, i) for k in range(PASOS + 1) for i in todas], ORIGEN_ALEX, 4096),
-             "alex_anda": ([("anda%d" % k, i) for k in range(PASOS + 1) for i in todas if i % CADA_A_PIE == 0], ORIGEN_ALEX, 2048)}
+    hojas = {"traspaleta": ([("m_" + c, i) for c in MAQUINAS["m"] for i in todas], ORIGEN),
+             "electrica": ([("e_" + c, i) for c in MAQUINAS["e"] for i in todas], ORIGEN),
+             "alex_empuja": ([("empuja%d" % k, i) for k in range(PASOS + 1) for i in todas], ORIGEN_ALEX),
+             "alex_anda": ([("anda%d" % k, i) for k in range(PASOS + 1) for i in todas if i % CADA_A_PIE == 0], ORIGEN_ALEX)}
+    de = {}
     with ProcessPoolExecutor(8) as ex:
-        for nombre, (cuales, origen, ancho) in hojas.items():
+        for nombre, (cuales, origen) in hojas.items():
             dibujos = [Image.fromarray(d) for d in ex.map(una, *zip(*cuales), chunksize=8)]
+            de.update(zip(cuales, dibujos))
             paso = CADA_A_PIE if nombre == "alex_anda" else 1
-            taller.hoja([(c, i // paso, d) for (c, i), d in zip(cuales, dibujos)], origen, nombre, nombre, ancho)
+            taller.hoja([(c, i // paso, d) for (c, i), d in zip(cuales, dibujos)], origen, nombre)
+    # Sueltos: para la tienda, los botones y las estanterías
+    taller.suelto("traspaleta_lado", [de["m_" + c, 0] for c in ("puas", "cuerpo", "timon")])
+    taller.suelto("traspaleta_horquilla", [de["m_puas", 48]])
+    taller.suelto("electrica_lado", [de["e_" + c, 0] for c in ("puas", "carro", "mastil", "cuerpo", "timon")])
+    taller.suelto("alex_a_pie", [de["anda%d" % PASOS, 16]])
 
 
 if __name__ == "__main__":

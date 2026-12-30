@@ -46,10 +46,11 @@ class Taller:
             self.col[n] = bpy.data.collections.new(n)
             self.escena.collection.children.link(self.col[n])
         self.mats = self._materiales()
+        self.otros, self.padre = {}, {}  # los grupos que llevan otra luz o giran aparte
 
-    def _materiales(self):
+    def _materiales(self, inclina=0.0):
         import bpy
-        from mathutils import Vector
+        from mathutils import Matrix, Vector
         mats = {}
         for i, n in enumerate(MATERIALES):
             m = bpy.data.materials.new(n)
@@ -60,7 +61,8 @@ class Taller:
             # Primera pasada: rojo, el material; verde, la luz que le da; azul, la pieza
             geo, luz = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeVectorMath")
             luz.operation = "DOT_PRODUCT"
-            luz.inputs[1].default_value = Vector((-0.45, -0.55, 0.72)).normalized()
+            de = Vector((-0.45, -0.55, 0.72)).normalized()
+            luz.inputs[1].default_value = Matrix.Rotation(inclina, 3, "X") @ de
             mapa = t.nodes.new("ShaderNodeMapRange")
             mapa.inputs[1].default_value = -1
             junta, info = t.nodes.new("ShaderNodeCombineColor"), t.nodes.new("ShaderNodeObjectInfo")
@@ -82,13 +84,22 @@ class Taller:
             mats[n] = m
         return mats
 
+    def aparte(self, grupo, grados):
+        """Ese grupo se inclina hacia la cámara tantos grados, después de girar: se ve como desde más
+        abajo, con la misma luz de siempre. Devuelve lo que hay que mover en cada dirección."""
+        import bpy
+        o = bpy.data.objects.new(grupo, None)
+        self.escena.collection.objects.link(o)
+        self.padre[grupo], self.otros[grupo] = o, self._materiales(math.radians(grados))
+        return o
+
     def pon(self, nombre, donde, mat, malla, bisel=0.0, suave=False):
         import bpy
         o = bpy.data.objects.new(nombre, malla)
         self.col[donde].objects.link(o)
-        o.parent = self.eje
+        o.parent = self.padre.get(donde, self.eje)
         o.location.z = self.sube.get(donde, 0)
-        malla.materials.append(self.mats[mat])
+        malla.materials.append(self.otros.get(donde, self.mats)[mat])
         self.cuenta += 1
         o.color = (1, 1, 1, (self.cuenta * 37 % 251 + 2) / 255)  # cada pieza, distinta: de ahí salen las líneas de dentro
         for p in malla.polygons:
@@ -254,27 +265,103 @@ def leer16(ruta, lado):
     return 300 + np.frombuffer(d, "<u2").reshape(lado * FINO, lado * FINO) / 65535 * 400
 
 
-def hoja(trozos, origen, nombre, datos, ancho=4096):
-    """Todos los dibujos en una sola imagen, recortados. `trozos`: [(capa, número, imagen)]. En
-    datos/ queda, por capa, dónde está cada uno: x, y, ancho, alto y su sitio desde el origen."""
+def bandas(m):
+    """Un dibujo, en los trozos que ocupan menos: se parte en dos mientras quite espacio vacío."""
+    import numpy as np
+    def ajusta(y0, y1, x0, x1):
+        q = m[y0:y1, x0:x1]
+        f, c = np.where(q.any(1))[0], np.where(q.any(0))[0]
+        return (y0 + f[0], y0 + f[-1] + 1, x0 + c[0], x0 + c[-1] + 1) if len(f) else None
+    def ocupa(r):
+        return (r[1] - r[0] + 2) * (r[3] - r[2] + 2) if r else 0
+    def parte(r):
+        y0, y1, x0, x1 = r
+        mejor, dos = ocupa(r) - 160, None  # partir por menos no compensa
+        for k in range(y0 + 6, y1 - 5, 2):
+            a, b = ajusta(y0, k, x0, x1), ajusta(k, y1, x0, x1)
+            if ocupa(a) + ocupa(b) < mejor:
+                mejor, dos = ocupa(a) + ocupa(b), (a, b)
+        for k in range(x0 + 6, x1 - 5, 2):
+            a, b = ajusta(y0, y1, x0, k), ajusta(y0, y1, k, x1)
+            if ocupa(a) + ocupa(b) < mejor:
+                mejor, dos = ocupa(a) + ocupa(b), (a, b)
+        return sum((parte(q) for q in dos if q), []) if dos else [r]
+    return parte(ajusta(0, m.shape[0], 0, m.shape[1]))
+
+
+def encajar(tallas, ancho):
+    """Dónde va cada rectángulo, de más alto a más bajo, siempre en el hueco más bajo."""
+    import numpy as np
+    suelo, sitio = np.zeros(ancho, int), {}
+    for i in sorted(range(len(tallas)), key=lambda k: (-tallas[k][1], -tallas[k][0])):
+        w, h = tallas[i]
+        tope = np.lib.stride_tricks.sliding_window_view(suelo, w).max(1)
+        x = int(tope.argmin())
+        sitio[i] = (x, int(tope[x]))
+        suelo[x:x + w] = tope[x] + h
+    return sitio, int(suelo.max())
+
+
+def partido(a):
+    return bandas(a[..., 3] > 0)
+
+
+def hoja(trozos, origen, nombre, ancho=2048):
+    """Todos los dibujos en una hoja que ocupa poco y no pierde nada. Cada dibujo va en trozos, sin el
+    espacio vacío, y de cada punto se guarda el número de su color, en dos bytes en vez de cuatro.
+    En datos/ quedan los colores y, por capa y dirección, sus trozos: x, y, ancho, alto y su sitio
+    desde el origen. Lo lee scripts/hoja_modelo.gd."""
+    import numpy as np
+    from concurrent.futures import ProcessPoolExecutor
     from PIL import Image
-    sitios, puestos, x, y, alto = {}, [], 0, 0, 0
-    con = [(capa, i, t, t.getchannel("A").getbbox()) for capa, i, t in trozos]
-    for capa, i, t, c in sorted(con, key=lambda k: k[3][1] - k[3][3]):
-        w, h = c[2] - c[0], c[3] - c[1]
-        if x + w + 2 > ancho:
-            x, y, alto = 0, y + alto + 2, 0
-        sitios.setdefault(capa, {})[i] = [x, y, w, h, c[0] - origen[0], c[1] - origen[1]]
-        puestos.append((t.crop(c), (x, y)))
-        x, alto = x + w + 2, max(alto, h)
-    im = Image.new("RGBA", (ancho, y + alto))
-    for t, p in puestos:
-        im.paste(t, p)
-    ruta = os.path.join(RAIZ, "assets", "sprites", nombre + ".png")
-    im.save(ruta, optimize=True)
+    dibujos = []
+    for _, _, t in trozos:
+        a = np.asarray(t).copy()
+        a[a[..., 3] == 0] = 0
+        dibujos.append(a)
+    colores = np.unique(np.concatenate([np.unique(a.reshape(-1, 4), axis=0) for a in dibujos] + [np.zeros((1, 4), "uint8")]), axis=0)
+    colores = colores[np.lexsort((colores[:, 2], colores[:, 1], colores[:, 0], colores[:, 3]))]  # el 0, el transparente
+    numero = {c.tobytes(): i for i, c in enumerate(colores)}
+    assert len(colores) < 65536 and not colores[0].any()
+    with ProcessPoolExecutor(8) as ex:
+        partes = list(ex.map(partido, dibujos, chunksize=16))
+    recortes, de, cual = [], {}, []
+    for a, rs in zip(dibujos, partes):
+        suyos = []
+        borde = np.pad(a, ((1, 1), (1, 1), (0, 0)))
+        for y0, y1, x0, x1 in rs:
+            # Con un punto de más por cada lado, el de al lado de verdad: así no se notan las juntas
+            q = borde[y0:y1 + 2, x0:x1 + 2]
+            k = q.shape[:2] + (q.tobytes(),)
+            if k not in de:
+                de[k] = len(recortes)
+                recortes.append(q)
+            suyos.append((de[k], x0, y0))
+        cual.append(suyos)
+    sitio, alto = encajar([(q.shape[1], q.shape[0]) for q in recortes], ancho)
+    im = np.zeros((alto, ancho, 2), "uint8")
+    for i, q in enumerate(recortes):
+        x, y = sitio[i]
+        n = np.array([numero[c.tobytes()] for c in q.reshape(-1, 4)]).reshape(q.shape[:2])
+        im[y:y + q.shape[0], x:x + q.shape[1]] = np.dstack([n & 255, n >> 8])
     listas = {}
-    for capa, _, _ in trozos:
-        if capa not in listas:
-            listas[capa] = [sitios[capa].get(i) for i in range(max(64, max(sitios[capa]) + 1))]
-    json.dump(listas, open(os.path.join(RAIZ, "datos", datos + ".json"), "w"), separators=(",", ":"))
-    print(nombre, im.size, os.path.getsize(ruta) // 1024, "KB")
+    for (capa, i, _), suyos in zip(trozos, cual):
+        l = listas.setdefault(capa, [])
+        l.extend([None] * (i + 1 - len(l)))
+        l[i] = [v for k, x0, y0 in suyos for v in (sitio[k][0] + 1, sitio[k][1] + 1, recortes[k].shape[1] - 2, recortes[k].shape[0] - 2, int(x0) - origen[0], int(y0) - origen[1])]
+    carpeta = os.path.join(RAIZ, "assets", "modelos")
+    os.makedirs(carpeta, exist_ok=True)
+    ruta = os.path.join(carpeta, nombre + ".png")
+    Image.fromarray(im, "LA").save(ruta, optimize=True)
+    open(ruta + ".import", "w", newline="\n").write('[remap]\n\nimporter="keep"\n')  # se lee tal cual
+    json.dump({"colores": colores.tobytes().hex(), "dibujos": listas}, open(os.path.join(RAIZ, "datos", "modelos", nombre + ".json"), "w"), separators=(",", ":"))
+    print("%s: %dx%d, %.1f MB en memoria, %d KB en disco, %d colores, %d trozos" % (nombre, ancho, alto, ancho * alto * 2 / 2 ** 20, os.path.getsize(ruta) // 1024, len(colores), len(recortes)))
+
+
+def suelto(nombre, dibujos):
+    """Un dibujo solo, con sus capas juntas: para la tienda, los botones y las estanterías."""
+    from PIL import Image
+    im = Image.new("RGBA", dibujos[0].size)
+    for d in dibujos:
+        im.alpha_composite(d)
+    im.crop(im.getbbox()).save(os.path.join(RAIZ, "assets", "sprites", nombre + ".png"), optimize=True)

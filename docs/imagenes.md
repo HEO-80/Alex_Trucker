@@ -10,9 +10,9 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 |---|---|---|
 | `01_alex_ficha.jpg` | Sí | Caras de los diálogos, introducción, oficina y menú |
 | `02_jefe_ficha.jpg` | Sí | Caras de los diálogos, introducción, oficina y game over |
-| `03_alex_lado_1.png`, `03_alex_lado_234.png` | Sí | Alex andando de lado |
-| `04_05_alex_arriba_abajo.png` | Sí | Alex andando de espaldas y de frente |
-| `06_carga.png` | En parte | Las tres traspaletas de arriba. Los palets y cajas, no: están en isométrico |
+| `03_alex_lado_1.png`, `03_alex_lado_234.png` | Ya no | Ahora sale del modelo 3D. Alex andando de lado |
+| `04_05_alex_arriba_abajo.png` | Ya no | Ahora sale del modelo 3D. Alex andando de espaldas y de frente |
+| `06_carga.png` | Ya no | Las traspaletas salen del modelo 3D. Los palets y cajas están en isométrico |
 | `07_camion_almacen.png` | En parte | Camión abierto, bache, hueco, cono, cajas y pila de palets. Sobran la estantería y el palet gris |
 | `08_palets_cajas_toro.png` | En parte | Palet, caja, caja rota y carga pesada. El toro vacío, no |
 | `09_alex_toro.png` | No | El primer toro. Los dibujos que salieron de él están en `arte_original/toro_antiguo/`. Sirvió de modelo para el de 3D |
@@ -75,17 +75,17 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `60_sala_maquinas.jpeg` | Sí | La sala de máquinas |
 | `62_almacen_mediano_entradas.jpeg` | Sí | El almacén mediano, con sus dos entradas |
 | `63_metalica_rota.jpeg` | Sí | La caja metálica rota |
-| `64_electrica_vistas.png.jpeg` | Sí | La traspaleta eléctrica de lado, de espaldas y de frente, con la horquilla aparte. De la de lado se quita una plancha que sobraba |
-| `65_electrica_diagonal.png.jpeg` | Sí | La eléctrica en diagonal |
-| `66_traspaleta_diagonal.png.jpeg` | Sí | La traspaleta normal en diagonal |
-| `67_alex_diagonal.png.jpeg` | Sí | Alex empujando en diagonal, con las dos traspaletas |
+| `64_electrica_vistas.png.jpeg` | Ya no | Ahora sale del modelo 3D. La traspaleta eléctrica de lado, de espaldas y de frente, con la horquilla aparte. De la de lado se quita una plancha que sobraba |
+| `65_electrica_diagonal.png.jpeg` | Ya no | Ahora sale del modelo 3D. La eléctrica en diagonal |
+| `66_traspaleta_diagonal.png.jpeg` | Ya no | Ahora sale del modelo 3D. La traspaleta normal en diagonal |
+| `67_alex_diagonal.png.jpeg` | Ya no | Ahora sale del modelo 3D. Alex empujando en diagonal, con las dos traspaletas |
 
 ## Sacadas de un modelo 3D
 
 | Imagen | De dónde sale | Dónde |
 |---|---|---|
-| `assets/sprites/toro.png` | `herramientas/modelos/toro.py` y `toro.blend`. Su recorte está en `datos/toro.json` | El toro en 64 direcciones, con y sin Alex, y la puerta de la batería. De ahí salen también `toro_lado` (tienda), `toro_lado_vacio` (botones y aparcado) y `toro_horquilla` (estanterías) |
-| `assets/sprites/traspaletas.png`, `alex_empuja.png` y `alex_anda.png` | `herramientas/modelos/traspaletas.py`, `taller.py` y `traspaletas.blend`. Sus recortes, en `datos/` con el mismo nombre | Las dos traspaletas y Alex con ellas, en 64 direcciones, y Alex a pie en 32. Solo en PRUEBAS; no van en la web |
+| `assets/modelos/toro.png` | `herramientas/modelos/toro.py`, `alex.py`, `taller.py` y `toro.blend`. Sus trozos y colores, en `datos/modelos/` | El toro en 64 direcciones, con y sin Alex, y la puerta de la batería. De ahí salen también `toro_lado` (tienda), `toro_lado_vacio` (botones y aparcado) y `toro_horquilla` (estanterías) |
+| `assets/modelos/traspaleta.png`, `electrica.png`, `alex_empuja.png` y `alex_anda.png` | `herramientas/modelos/traspaletas.py`, `alex.py`, `taller.py` y `traspaletas.blend`. Sus trozos y colores, en `datos/modelos/` | Las dos traspaletas y Alex con ellas, en 64 direcciones, y Alex a pie en 32. De ahí salen también `traspaleta_lado`, `electrica_lado`, `alex_a_pie` (botones y tienda) y `traspaleta_horquilla` (estanterías). Estas hojas llevan el número de cada color, no el color: abiertas fuera del juego se ven raras |
 
 ## Del cambio de batería, sin colocar del todo
 
@@ -98,7 +98,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 
 | Imagen | ¿Se usa? | Dónde |
 |---|---|---|
-| `65_alex_andando_con_barba.png,.jpeg` | Sí | Alex andando por la nave. Lleva barba de unos días, como en su ficha |
+| `65_alex_andando_con_barba.png,.jpeg` | Ya no | Ahora sale del modelo 3D. Alex andando por la nave. Lleva barba de unos días, como en su ficha |
 | `65_alex_andando.png,.jpeg` | No | La misma hoja sin barba |
 
 

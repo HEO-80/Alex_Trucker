@@ -14,16 +14,8 @@ var _dibujo: DibujoToro
 var _polvo := 0.0  # px recorridos derrapando desde la última nube
 
 
-func _ready() -> void:
-	super()
-	_maquina.visible = false
-	_alex.visible = false
+func _crear_dibujo() -> void:
 	_dibujo = DibujoToro.new(self)
-	_animar(0.0)
-
-
-func _ver_alex() -> void:
-	pass  # va en el dibujo
 
 
 ## Al girar lanzado, derrapa: sale antes hacia el lado nuevo y sigue un poco hacia el viejo.
@@ -103,21 +95,15 @@ func _velocidad_horquilla() -> float:
 
 
 func _ordenar() -> void:
-	if _dibujo:
-		_dibujo.colocar(_alzado, _desvio)
-
-
-func _vuelta_carga() -> float:
-	return INF
+	_dibujo.colocar(_alzado, _desvio)
 
 
 ## La carga, donde se ven las púas.
-func _punto_visto() -> Vector2:
-	return position + tipo.punto_en(_dibujo.rumbo() if _dibujo else _vista)
+func rumbo_visto() -> float:
+	return _dibujo.rumbo()
 
 
-func _dibujar() -> void:
-	if _dibujo:
-		_dibujo.mirar(_vista)
+func _dibujar(_delta := 0.0) -> void:
+	_dibujo.mirar(_vista)
 	if absf(vel.dot(Vector2(dir.y, dir.x))) < 5.0:
 		_polvo = 0.0

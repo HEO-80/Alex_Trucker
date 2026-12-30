@@ -113,8 +113,8 @@ const PRIMERA_VEZ := {
 }
 const A_POR_LA_PRIMERA := "Ve a la sala de máquinas, a la derecha, pilla la traspaleta y empieza a cargar."
 const TOROS: Array[String] = ["toro", "toro_agil"]
-const DIBUJOS := {"": preload("res://assets/sprites/alex_pie_abajo_2.png"), "traspaleta": preload("res://assets/sprites/traspaleta_lado.png"),
-	"electrica": preload("res://assets/sprites/electrica_aparcada.png"), "toro": preload("res://assets/sprites/toro_lado_vacio.png"), "toro_agil": preload("res://assets/sprites/toro_lado_vacio.png")}
+const DIBUJOS := {"": preload("res://assets/sprites/alex_a_pie.png"), "traspaleta": preload("res://assets/sprites/traspaleta_lado.png"),
+	"electrica": preload("res://assets/sprites/electrica_lado.png"), "toro": preload("res://assets/sprites/toro_lado_vacio.png"), "toro_agil": preload("res://assets/sprites/toro_lado_vacio.png")}
 const NOMBRES := {"traspaleta": "LA TRASPALETA", "electrica": "LA ELÉCTRICA", "toro": "EL TORO", "toro_agil": "EL TORO ÁGIL"}
 const TEXTO_NUMEROS := "Cada palet lleva el número de su camión. Los que llevan una M se quedan en el muelle. El tuyo es el 2."
 const TEXTO_ALTURA := "En el camión caben tres palets bajos, o uno bajo y uno de cajas altas. En el almacén, hasta cuatro bajos. Cuanto más alta la carga, más despacio hay que girar."
@@ -140,6 +140,7 @@ var _barra_film: Node2D
 var _txt_placas: Array[Label] = []  # las que quedan: madera y metal
 var _zonas: Array[Vector2] = []  ## Al descargar, los sitios marcados en el suelo
 var _motor: AudioStreamPlayer
+var _hojas: Array[HojaModelo] = []  # las de todas sus máquinas, en memoria mientras dure
 
 
 func _ready() -> void:
@@ -153,6 +154,7 @@ func _ready() -> void:
 	tiene_toro = antes.get("tiene_toro", Partida.tiene("toro") or trabajo == "bateria")
 	if Partida.tiene("electrica") and antes.is_empty() and not suelto:
 		Electrica.empezar()
+	_hojas = HojaModelo.las_de([""] + _maquinas())
 	maquina = _primera_maquina()
 	con_toro = maquina in TOROS
 	if Partida.tiene("electrica") and antes.is_empty() and not suelto:

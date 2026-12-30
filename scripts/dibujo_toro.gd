@@ -5,8 +5,6 @@ extends RefCounted
 ## ellas: las púas, el carro con su reja, lo de dentro del mástil, la máquina y Alex. Con tantas
 ## direcciones no se tuerce ni se funde nada, y no parpadea.
 
-const HOJA := "res://assets/sprites/toro.png"
-const DATOS := "res://datos/toro.json"
 const DIRECCIONES := 64
 const ESPALDAS := 48  ## La única con la puerta de la batería abierta
 const LARGO := 100.0  ## Del centro de la máquina al del palet, en el modelo
@@ -16,8 +14,6 @@ const BAJA_FRENTE := 14.0
 const BAJA_ESPALDAS := 30.0
 const SUBE_LIBRE := 38.0  ## Lo que sube el carro antes de sacar el mástil
 
-static var _sitios := {}  # por capa, un trozo de la hoja por dirección: x, y, ancho, alto y su sitio
-
 var _toro: Toro
 var _cual := 0
 var _capas := {}
@@ -25,17 +21,11 @@ var _capas := {}
 
 func _init(toro: Toro) -> void:
 	_toro = toro
-	if _sitios.is_empty():
-		_sitios = JSON.parse_string(FileAccess.get_file_as_string(DATOS))
+	var hoja := HojaModelo.tomar("toro")
 	# El mástil va tres veces, un tramo por dentro de otro: al sacarlo del todo no queda en el aire
 	for capa: String in ["puas", "carro", "mastil", "mastil2", "mastil3", "maquina", "alex", "puerta"]:
-		var s := Sprite2D.new()
-		s.texture = load(HOJA)
-		s.region_enabled = true
-		s.centered = false
-		s.scale = Palet.MEDIA_ESCALA
-		toro.add_child(s)
-		_capas[capa] = s
+		_capas[capa] = Calco.new(hoja)
+		toro.add_child(_capas[capa])
 
 
 func mirar(vista: float) -> void:
@@ -88,8 +78,6 @@ func _la_maquina(baja: float, orden: float, desvio: Vector2) -> void:
 
 ## `y`: lo que se baja el dibujo. `orden`: a qué altura se ordena con lo demás, que no se nota.
 func _capa(capa: String, y: float, orden: float, desvio: Vector2) -> void:
-	var s: Sprite2D = _capas[capa]
-	var t: Array = _sitios[capa.rstrip("23")][_cual]
-	s.region_rect = Rect2(t[0], t[1], t[2], t[3])
+	var s: Calco = _capas[capa]
 	s.position = Vector2(desvio.x, orden)
-	s.offset = Vector2(t[4], t[5]) + Vector2(0, y) * 2.0 + Vector2(0, desvio.y - orden) * 2.0
+	s.poner(capa.rstrip("23"), _cual, Vector2(0, y + desvio.y - orden) * 2.0)
