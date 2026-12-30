@@ -31,7 +31,7 @@ func marcar(que: Node2D) -> void:
 func _process(_delta: float) -> void:
 	visible = is_instance_valid(marca) and not marca.is_queued_for_deletion()
 	if visible:
-		global_position = marca.global_position - Vector2(0, 70)  # se dibuja antes
+		global_position = marca.global_position - Vector2(0, 150)  # se dibuja antes, también que el mástil
 		queue_redraw()
 
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rckr8tuihxv2"
-path="res://.godot/imported/toro_diagonal_arriba.png-750c9039547b6d43997deea2c9716882.ctex"
+uid="uid://ec2shhsshnmw"
+path="res://.godot/imported/toro_horquilla.png-08cd44f65d245adb5193a30b970f1cee.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/toro_diagonal_arriba.png"
-dest_files=["res://.godot/imported/toro_diagonal_arriba.png-750c9039547b6d43997deea2c9716882.ctex"]
+source_file="res://assets/sprites/toro_horquilla.png"
+dest_files=["res://.godot/imported/toro_horquilla.png-08cd44f65d245adb5193a30b970f1cee.ctex"]
 
 [params]
 

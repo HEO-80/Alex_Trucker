@@ -46,6 +46,8 @@ func montar(letra: String, imagen: String, trozo: Rect2) -> void:
 		t.position = Vector2(BASE.x - 295, sitio(h).y - 58)
 		add_child(t)
 	_horquilla.texture = load("res://assets/sprites/%s.png" % imagen)
+	if not trozo.has_area():
+		trozo = Rect2(Vector2.ZERO, _horquilla.texture.get_size())
 	_horquilla.region_enabled = true
 	_horquilla.region_rect = trozo
 	_horquilla.centered = false

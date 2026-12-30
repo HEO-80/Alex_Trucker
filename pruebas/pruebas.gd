@@ -835,6 +835,7 @@ func _bateria() -> void:
 		await _cambio_entero(con)
 	await _cambio_entero("traspaleta", "enchufada")
 	await _cambio_entero("traspaleta", "corta")
+	await _cambio_entero("traspaleta", "", true)
 
 
 ## Las reglas solas: cada fallo salta donde debe.
@@ -865,7 +866,9 @@ func _reglas_bateria() -> void:
 
 
 ## Jugado de verdad: a pie, con la máquina y maniobrando.
-func _cambio_entero(con: String, mal := "") -> void:
+## Con `ensena`, el jefe va explicando cada paso.
+func _cambio_entero(con: String, mal := "", ensena := false) -> void:
+	var dichas := []
 	var n: Node = await _almacen(["toro", "electrica"] + (["toro_agil"] if con == "toro_agil" else []))
 	n.set_physics_process(false)
 	Guardado.escribir("bateria", 0.0)
@@ -892,8 +895,22 @@ func _cambio_entero(con: String, mal := "") -> void:
 	var c: CambioBateria = n.bateria.cambio
 	var dados := []
 	c.fallo.connect(func(cual: String) -> void: dados.append(cual))
+	var abierta := [false]
+	if ensena:
+		Ayuda.automatica = true
+		n._interfaz.child_entered_tree.connect(func(d: Node) -> void:
+			if d is Dialogo:
+				dichas.append(d.lineas[0].texto)
+				abierta[0] = abierta[0] or t._dibujo._capas.puerta.visible
+				(func() -> void: d.terminado.emit()).call_deferred())
 	var bien: bool = await bot.cambiar(con, mal)
 	n.set_physics_process(false)
+	if ensena:
+		Ayuda.automatica = false
+		_es("el jefe explica cada paso, una vez y en orden", Lecciones.DE_BATERIA.map(func(l: String) -> int: return dichas.find(Lecciones.frases(l, n)[0]) - dichas.find(Lecciones.frases("l_llave", n)[0])), [0, 1, 2, 3, 4, 5, 6, 7, 8])
+		_es("y no vuelve a explicarlos", Lecciones.DE_BATERIA.all(func(l: String) -> bool: return l in Guardado.leer("explicado")), true)
+		_es("con la puerta abierta a la vista", [abierta[0], t._dibujo._capas.puerta.visible], [true, false])
+		_es("ningún botón sin poner", dichas.any(func(f: String) -> bool: return "{" in f), false)
 	_es("batería con %s%s" % [con, ", " + mal if mal else ""], [bien, c.hecho, dados], [true, true, {"": [], "enchufada": ["chispazo"], "corta": ["corta"]}[mal]])
 	print("    batería con %s %s: %.1f s, %d estrellas" % [con, mal, c.tiempo, c.estrellas()])
 	_es("la nueva, llena; la gastada, cargando; y paga", [Bateria.queda(), Guardado.leer("bateria_cargando"), Guardado.leer("apuntes").size()], [1.0, true, 1])
@@ -2531,50 +2548,10 @@ func _toro() -> void:
 	await get_tree().process_frame
 	await _toro_agil()
 	await _giro_visto()
-	await _toro_nuevo()
 
 
-## El toro de 32 direcciones es solo otro dibujo: jugando lo mismo, todo acaba en el mismo sitio.
-func _toro_nuevo() -> void:
-	var antes := [Probar.activa, Probar.actual, Probar.toro_nuevo]
-	Probar.toro_nuevo = true
-	_es("fuera de PRUEBAS, el toro es el de siempre", Probar.con_toro_nuevo(), Probar.activa)
-	Guardado.escribir("compras", ["toro", "toro_agil"])
-	Probar.activa = true
-	Probar.actual = {"id": "toro"}
-	for id: String in ["toro", "toro_agil"]:
-		var fines := []
-		for nuevo: bool in [false, true]:
-			Probar.toro_nuevo = nuevo
-			var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
-			add_child(n)
-			await get_tree().process_frame
-			n.set_physics_process(false)
-			n.set_process(false)
-			n._subir(id)
-			var t: Toro = n.traspaleta
-			var p: Palet = n.palets[0]
-			for q: Palet in n.palets:
-				q.position = Vector2(2000, 2000)
-			t.position = Vector2(640, 460)
-			p.position = t.punto_horquilla()
-			t.usar_horquilla()
-			for k in 200:
-				t.mover(Vector2.from_angle(k * TAU / 90) * 0.6, 0.0, 1 / 60.0)
-			fines.append([t.position, t.vel, t.dir, t.equilibrio, t.palet == p])
-			_es("%s, dibujo nuevo: %s" % [id, nuevo], [t._nuevo != null, t._maquina.visible], [nuevo, not nuevo])
-			Probar.toro_nuevo = not nuevo
-			t.mover(Vector2.ZERO, 0.0, 1 / 60.0)
-			_es("y se cambia sobre la marcha", [t._nuevo != null, t._maquina.visible], [not nuevo, nuevo])
-			n.queue_free()
-			await get_tree().process_frame
-		_es("%s: se mueve igual con los dos dibujos" % id, fines[0], fines[1])
-	Probar.activa = antes[0]
-	Probar.actual = antes[1]
-	Probar.toro_nuevo = antes[2]
-
-
-## Al girar, el dibujo se inclina 22 grados como mucho y la carga no se separa de la horquilla.
+## Al girar, el dibujo se inclina 22 grados como mucho, y el del toro nada, y la carga no se separa
+## de la horquilla.
 func _giro_visto() -> void:
 	Guardado.escribir("compras", ["toro", "toro_agil", "electrica"])
 	var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
@@ -2598,10 +2575,10 @@ func _giro_visto() -> void:
 			t.mover(Vector2.from_angle(k * TAU / 100), 0.0, 1 / 60.0)
 			t.equilibrio = 0.0
 			giro = maxf(giro, absf(t._giro))
-			var dibujo: float = t.tipo.punto_en(t._octavo * PI / 4).angle() + t._giro
+			var dibujo: float = t.tipo.punto_en(t._dibujo.rumbo()).angle() if t is Toro else t.tipo.punto_en(t._octavo * PI / 4).angle() + t._giro
 			separada = maxf(separada, absf(angle_difference((p.position - t.position).angle(), dibujo)))
 		_es("%s: inclina %.0f grados y la carga se separa %.0f" % [id, rad_to_deg(giro), rad_to_deg(separada)],
-			[t.palet == p, giro > 0.3, giro <= Vista.INCLINA, separada < deg_to_rad(12)], [true, true, true, true])
+			[t.palet == p, giro == 0.0 if t is Toro else giro > 0.3, giro <= Vista.INCLINA, separada < deg_to_rad(12)], [true, true, true, true])
 		t.palet = null
 	n.queue_free()
 	await get_tree().process_frame
@@ -2613,7 +2590,6 @@ func _toro_agil() -> void:
 		Guardado.escribir("compras", compras)
 		var suyo := Almacen._toro_de_alex()
 		_es("con %s vale como toro" % [compras], [Partida.tiene("toro"), suyo is ToroBarato], [true, false])
-		suyo._horquilla.free()
 		suyo._maquina.free()
 		suyo._alex.free()
 		suyo.free()

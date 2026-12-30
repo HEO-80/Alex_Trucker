@@ -233,7 +233,7 @@ func para_usar(p: Vector2) -> Dictionary:
 			var puesta: bool = b.get_meta("enchufada")
 			if puesta and not cambio.en_marcha():
 				return {}
-			return {"texto": "PARA DESENCHUFARLA DEL CARGADOR" if puesta else "PARA ENCHUFARLA AL CARGADOR", "icono": "nave_enchufes", "nodo": b, "hacer": _enchufar.bind(b, not puesta)}
+			return {"verbo": "DESENCHUFAR" if puesta else "ENCHUFAR", "donde": sitio(i) - Vector2(0, 66), "texto": "PARA DESENCHUFARLA DEL CARGADOR" if puesta else "PARA ENCHUFARLA AL CARGADOR", "icono": "nave_enchufes", "nodo": b, "hacer": _enchufar.bind(b, not puesta)}
 	var t := toro()
 	if t == null or not toca():
 		return {}
@@ -243,9 +243,9 @@ func para_usar(p: Vector2) -> Dictionary:
 		if que == "":
 			return {}
 		var texto: String = {"abrir": "PARA ABRIR LA PUERTA", "desenchufar": "PARA DESENCHUFAR LA BATERÍA", "enchufar": "PARA ENCHUFAR LA BATERÍA", "cerrar": "PARA CERRAR LA PUERTA"}[que]
-		return {"texto": texto, "icono": "nave_enchufes" if "enchufar" in que else "icono_brazo", "nodo": t, "hacer": _lado}
+		return {"verbo": que.to_upper(), "donde": dentro() + Vector2(54, -66), "texto": texto, "icono": "nave_enchufes" if "enchufar" in que else "icono_brazo", "nodo": t, "hacer": _lado}
 	if d.x > -86 and d.x <= 34 and absf(d.y) < 92:
-		return {"texto": "PARA APAGAR EL TORO" if cambio.llave else "PARA ENCENDER EL TORO", "icono": "nave_llave", "nodo": t, "hacer": _cabina}
+		return {"verbo": "APAGAR" if cambio.llave else "ENCENDER", "donde": sitio_toro() - Vector2(10, 140), "texto": "PARA APAGAR EL TORO" if cambio.llave else "PARA ENCENDER EL TORO", "icono": "nave_llave", "nodo": t, "hacer": _cabina}
 	return {}
 
 
@@ -334,6 +334,10 @@ func _dibujar() -> void:
 		p._base.region_rect = Rect2(0, 0, tex.get_width() * SIN_CABLE, tex.get_height())
 		p._base.offset.x = 5.0 - (tex.get_width() * (1.0 - SIN_CABLE) / 2 if sin_cable else 0.0)
 		p.get_meta("unido").visible = puesta
+	for m: Traspaleta in nivel._aparcadas.values():
+		if m is Toro:
+			m.puerta_abierta = m == toro() and cambio.puerta
+			m._animar(0.0)
 	_enchufe.visible = en_su_sitio and cambio.puerta and cambio.enchufada and suya != null
 	_llave.visible = en_su_sitio and not cambio.llave
 	_chispas.visible = _ver_chispas > 0.0

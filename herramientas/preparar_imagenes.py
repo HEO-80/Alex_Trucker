@@ -171,8 +171,6 @@ def rejilla(archivo, columnas, escala, nombres, quitar=quitar_verde):
 
 
 def vehiculos():
-    print("Toro con Alex (09)")
-    rejilla("09_alex_toro.png", 3, 0.18, ["toro_lado", "toro_arriba", "toro_abajo"])
     print("Camión de reparto (14)")
     rejilla("14_camion_vistas.png", 3, 0.226, [
         "reparto_lado", "reparto_diagonal_arriba", "reparto_diagonal_abajo",
@@ -199,36 +197,6 @@ def vehiculos():
     coches = ["azul", "rojo", "furgoneta", "policia", "rival", "tractor"]
     rejilla("18_trafico_frente_espaldas.png", 6, 0.21,
             [f"trafico_{c}_abajo" for c in coches] + [f"trafico_{c}_arriba" for c in coches])
-
-
-def toro_diagonal():
-    """El toro hacia abajo y hacia arriba en diagonal, con la horquilla en otra imagen del
-    mismo tamaño para que suba y baje. Detrás de ella se alarga el mástil hacia abajo."""
-    print("Toro en diagonal (55)")
-    h = quitar_magenta(abrir("55_toro_diagonal.jpeg"))
-    trozos = {
-        "abajo": ((0, 1344), [(757, 890), (985, 745), (1030, 762), (1030, 1062), (1300, 1205), (1300, 1252), (1250, 1252),
-                              (945, 1106), (861, 1148), (861, 1160), (1150, 1300), (1150, 1346), (1090, 1346), (757, 1202)]),
-        "arriba": ((1344, 2688), [(2249, 612), (2320, 640), (2320, 690), (2440, 665), (2440, 705), (2320, 785), (2320, 860),
-                                  (2650, 735), (2650, 805), (2310, 965), (2282, 965), (2282, 905), (2249, 878)]),
-    }
-    for nombre, ((x0, x1), puntos) in trozos.items():
-        dibujo = Image.new("L", (h.shape[1], h.shape[0]))
-        ImageDraw.Draw(dibujo).polygon(puntos, fill=1)
-        dentro = np.asarray(dibujo).astype(bool)
-        cuerpo, horquilla = h.copy(), h.copy()
-        horquilla[..., 3] *= dentro
-        cuerpo[..., 3] *= ~dentro
-        if nombre == "abajo":
-            for x in range(757, 954):
-                ys = np.flatnonzero(dentro[:, x])
-                fin = int(1192 - (x - 757) * 0.54)
-                cuerpo[ys[0]:fin, x] = h[ys[0] - 8, x]
-        ys, xs = np.where(h[:, x0:x1, 3] > 40)
-        caja = np.s_[ys.min():ys.max() + 1, x0 + xs.min():x0 + xs.max() + 1]
-        print("  esquina", x0 + xs.min(), ys.min())
-        guardar(reducir(cuerpo[caja], 0.17 * DOBLE), f"toro_diagonal_{nombre}")
-        guardar(reducir(horquilla[caja], 0.17 * DOBLE), f"toro_diagonal_{nombre}_horquilla")
 
 
 def electrica():
@@ -916,43 +884,12 @@ def bateria():
     pieza(h, (1225, 1065, 1735, 1450), 174, "bateria_roja")
     pieza(h, (1920, 960, 2160, 1232), 58, "bateria_cargador")
     pieza(h, (1780, 1232, 2230, 1450), 118, "bateria_soporte")
-    # El toro de lado sin nadie: el que está aparcado
-    lado = quitar_magenta(abrir("57_bateria_toro_1.jpeg"))
-    pieza(lado, (110, 150, 1320, 980), 190, "toro_aparcado")
     if (ORIGEN / "57_bateria_toro.png").exists():
         # La mitad derecha de la fila de arriba: abierto por el lateral, al mismo tamaño
         n = quitar_magenta(abrir("57_bateria_toro.png"))
         alto, ancho = n.shape[:2]
         cerrado, abierto = (limpiar(n[:int(alto * 0.68), a:b], solo_mayor=True) for a, b in ((0, ancho // 2), (ancho // 2, ancho)))
         guardar(reducir(abierto, 270 * DOBLE / cerrado.shape[1]), "bateria_toro_abierto")
-
-
-def toro_vacio():
-    """El toro sin Alex, para cuando se baja, del mismo tamaño que los otros: de lado, el aparcado;
-    de espaldas, el del cambio de batería. De frente no hay imagen: es el de siempre, con el
-    asiento y el volante del de espaldas en el sitio de Alex."""
-    print("Toro sin nadie")
-    im = lambda n: Image.open(SPRITES / f"{n}.png").convert("RGBA")
-    guardar(im("toro_aparcado").resize(im("toro_lado").size, Image.LANCZOS), "toro_lado_vacio")
-    detras, lleno = im("bateria_toro"), im("toro_arriba")
-    vacio = lleno.crop((0, 0, lleno.width, 42))
-    lienzo = Image.new("RGBA", lleno.size)
-    lienzo.alpha_composite(vacio)
-    lienzo.paste(detras.resize((lleno.width, lleno.height - 37), Image.LANCZOS), (0, 37))
-    lienzo.alpha_composite(lleno.crop((0, 0, lleno.width, 38)))
-    guardar(lienzo, "toro_arriba_vacio")
-    a = np.asarray(im("toro_abajo")).copy()
-    columna = a[151:176, 75:102].copy()
-    a[65:89, 68:102] = a[65:89, 62:63]  # la barra de arriba, sin la gorra
-    a[89:105, 56:110] = 0
-    a[105:128, 56:110] = a[108, 57]
-    a[128:151, 56:110] = a[172, 59]
-    a[151:172, 56:110] = a[172, 59]
-    f = Image.fromarray(a)
-    f.alpha_composite(detras.crop((166, 465, 361, 617)).resize((48, 66), Image.LANCZOS), (59, 96))
-    f.alpha_composite(detras.crop((172, 374, 308, 468)).resize((36, 25), Image.LANCZOS), (65, 132))
-    f.alpha_composite(Image.fromarray(columna), (75, 151))
-    guardar(f, "toro_abajo_vacio")
 
 
 def alex_andando():
@@ -1018,12 +955,10 @@ if __name__ == "__main__":
     patio()
     almacen_pequeno()
     vehiculos()
-    toro_diagonal()
     electrica()
     a_pie_diagonal()
     palanca()
     bateria()
-    toro_vacio()
     alex_andando()
     bateria_nave()
     estanteria()

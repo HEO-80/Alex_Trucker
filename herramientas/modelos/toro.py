@@ -1,19 +1,24 @@
-"""El toro con Alex, modelado en 3D y sacado en 32 direcciones como pixel art.
+"""El toro con Alex, modelado en 3D y sacado en 64 direcciones con cel shading.
 
     blender -b --factory-startup -P herramientas/modelos/toro.py     modela, guarda toro.blend y saca las pasadas
     python herramientas/modelos/toro.py                              las colorea, las contornea y las junta en assets/
 
 Medidas en px de juego. El toro mira a +X, Z es arriba y el origen es el centro de la máquina en el
-suelo. La cámara y la luz no se mueven: gira el toro. Nada lleva suavizado.
+suelo. La cámara y la luz no se mueven: gira el toro. Se dibuja al doble y se reduce: de ahí salen
+los bordes suaves. Hace falta ffmpeg para leer las pasadas de 16 bits.
+
+Con `-- 0 1 2` Blender saca solo esas direcciones, para repartirlas entre varios a la vez.
 """
-import json, math, os, sys, tempfile
+import json, math, os, subprocess, sys, tempfile
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
 PASADAS = os.path.join(tempfile.gettempdir(), "toro_pasadas")
-DIRECCIONES = 32
-CAPAS = ["maquina", "mastil", "carro", "puas"]
-LADO = 640  # px de cada pasada, a 2 por px de juego, como los demás dibujos
+DIRECCIONES = 64
+CAPAS = ["maquina", "alex", "mastil", "carro", "puas", "puerta"]
+ESPALDAS = 48  # la dirección con la que se deja para cambiar la batería: la puerta abierta solo sale en esa
+LADO = 640  # px de cada dibujo, a 2 por px de juego, como los demás
+FINO = 2  # las pasadas, tantas veces más grandes
 ORIGEN = (320, 420)  # dónde cae el centro de la máquina
 ELEVACION = 30.0  # grados de la cámara sobre el suelo
 CONTORNO = (0x15, 0x16, 0x1d)
@@ -29,6 +34,9 @@ TONOS = {
     "foco": ("fdf6cf", "f0e6b0", "b9b08a"), "piloto": ("f0523f", "d8392f", "98352e"), "ojos": ("1a1a21",) * 3,
 }
 MATERIALES = list(TONOS)
+BRILLO = 0.955  # lo que mira de lleno a la luz, en lo que está pintado o es metal
+BRILLAN = {"rojo", "gorra", "acero", "llanta", "foco"}
+CONTORNO_GRUESO = 4  # px de las pasadas
 
 
 # --- En Blender ---------------------------------------------------------------
@@ -41,7 +49,7 @@ def modelar():
     eje = bpy.data.objects.new("toro", None)
     escena.collection.objects.link(eje)
     col = {}
-    for n in ["cuerpo", "alex", "mastil_fijo", "mastil", "carro", "puas"]:
+    for n in ["cuerpo", "alex", "mastil_fijo", "mastil", "carro", "puas", "puerta"]:
         col[n] = bpy.data.collections.new(n)
         escena.collection.children.link(col[n])
 
@@ -232,6 +240,11 @@ def modelar():
                 bm.faces.new((a[i], a[(i + 1) % 6], b[(i + 1) % 6], b[i]))
         pon("pua", "puas", "acero", malla(pua))
 
+    # La puerta de la batería, abierta: por la derecha y con las bisagras delante
+    prisma("puerta", "puerta", "rojo", [(13, 9), (13, 47), (17, 47), (17, 9)], -76, -31, 1.5)
+    prisma("dentro", "puerta", "chasis", [(11.8, 14), (11.8, 42), (13, 42), (13, 14)], -71, -36, 0.6)
+    prisma("tirador", "puerta", "acero", [(10.5, 25), (10.5, 32), (12, 32), (12, 25)], -69, -64, 0.6)
+
     # La cámara, siempre quieta
     c = bpy.data.cameras.new("camara")
     c.type, c.ortho_scale, c.clip_end = "ORTHO", LADO / 2, 2000
@@ -252,7 +265,7 @@ def sacar():
     escena, eje, col = modelar()
     r = escena.render
     r.engine = "BLENDER_EEVEE"
-    r.resolution_x = r.resolution_y = LADO
+    r.resolution_x = r.resolution_y = LADO * FINO
     r.filter_size = 0.0
     r.film_transparent = True
     r.dither_intensity = 0
@@ -261,14 +274,17 @@ def sacar():
     escena.eevee.taa_render_samples = 1
     escena.view_settings.view_transform = "Raw"
     escena.view_layers[0]["pasada"] = 0.0
-    bpy.context.preferences.filepaths.save_version = 0  # sin copia .blend1
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(AQUI, "toro.blend"))
-    os.makedirs(PASADAS, exist_ok=True)
-    grupos = {"maquina": ["cuerpo", "alex", "mastil_fijo"], "mastil": ["mastil"], "carro": ["carro"], "puas": ["puas"]}
     solo = [int(a) for a in sys.argv[sys.argv.index("--") + 1:]] if "--" in sys.argv else range(DIRECCIONES)
+    if 0 in solo:
+        bpy.context.preferences.filepaths.save_version = 0  # sin copia .blend1
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(AQUI, "toro.blend"))
+    os.makedirs(PASADAS, exist_ok=True)
+    grupos = {"maquina": ["cuerpo", "mastil_fijo"], "alex": ["cuerpo", "alex", "mastil_fijo"], "mastil": ["mastil"], "carro": ["carro"], "puas": ["puas"], "puerta": ["puerta"]}
     for i in solo:
         eje.rotation_euler.z = -i * math.tau / DIRECCIONES  # en el juego los ángulos van al revés
         for capa, van in grupos.items():
+            if capa == "puerta" and i != ESPALDAS:
+                continue
             for n, k in col.items():
                 k.hide_render = n not in van
             for pasada in (0, 1):
@@ -280,7 +296,19 @@ def sacar():
 
 # --- En Python ----------------------------------------------------------------
 
+def gordo(m, veces):
+    """Una máscara, tantos px más gruesa y con las esquinas redondas."""
+    import numpy as np
+    for v in range(veces):
+        r = m.copy()
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)) + (((1, 1), (1, -1), (-1, 1), (-1, -1)) if v % 2 else ()):
+            r |= np.roll(m, (dy, dx), (0, 1))
+        m = r
+    return m
+
+
 def pintar(capa, i):
+    """Colores planos con contorno, al doble, y reducido con bordes suaves."""
     import numpy as np
     from PIL import Image
     a = np.asarray(Image.open(os.path.join(PASADAS, "%s_%02d_0.png" % (capa, i))).convert("RGBA")).astype(int)
@@ -289,72 +317,58 @@ def pintar(capa, i):
     mat = np.clip(np.rint(a[..., 0] / 255 * 32).astype(int) - 1, 0, len(MATERIALES) - 1)
     luz = a[..., 1] / 255 * 2 - 1
     pieza = a[..., 2]
-    tono = np.where(luz > 0.62, 0, np.where(luz > 0.12, 1, 2))
-    tabla = np.array([[[int(t[k:k + 2], 16) for k in (0, 2, 4)] for t in TONOS[m]] for m in MATERIALES])
-    color = tabla[mat, tono]
+    tono = np.where(luz > BRILLO, 3, np.where(luz > 0.62, 0, np.where(luz > 0.12, 1, 2)))
+    tabla = []
+    for m in MATERIALES:
+        t = [[int(x[k:k + 2], 16) for k in (0, 2, 4)] for x in TONOS[m]]
+        tabla.append(t + [[int(c + (255 - c) * 0.3) for c in t[0]] if m in BRILLAN else t[0]])
+    color = np.array(tabla)[mat, tono].astype(float)
     # Donde se juntan dos piezas, una línea en la que está detrás
     linea = np.zeros_like(hay)
-    borde = np.zeros_like(hay)
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
         v = lambda m: np.roll(m, (dy, dx), (0, 1))
         linea |= hay & v(hay) & (v(pieza) != pieza) & (v(lejos) < lejos - 1.0)
-        borde |= ~hay & v(hay)
-    fuera = hay | borde
-    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-        borde |= ~fuera & np.roll(fuera, (dy, dx), (0, 1))
-    color[linea] = CONTORNO
-    color[borde] = CONTORNO
-    color[~(hay | borde)] = 0
-    return np.dstack([color, np.where(hay | borde, 255, 0)]).astype("uint8")
+    linea = gordo(linea, 1) & hay
+    todo = gordo(hay, CONTORNO_GRUESO)
+    color[linea | (todo & ~hay)] = CONTORNO
+    # Se reduce con el color multiplicado por lo que tapa: sin halos
+    n = LADO
+    junta = lambda m: m.reshape(n, FINO, n, FINO, -1).mean((1, 3))
+    tapa = junta(todo.astype(float))
+    c = junta(color * todo[..., None])
+    c = np.where(tapa > 0, c / np.maximum(tapa, 1e-6), np.array(CONTORNO, float))
+    return np.dstack([np.rint(c), np.rint(tapa * 255)]).astype("uint8")
+
+
+def solo_alex(i):
+    """Lo que cambia en la máquina cuando va Alex: puesto encima de la vacía, queda sentado dentro."""
+    import numpy as np
+    con, sin = pintar("alex", i), pintar("maquina", i)
+    cambia = (np.abs(con.astype(int) - sin.astype(int)).max(2) > 3) & (con[..., 3] > 0)
+    con[~cambia, 3] = 0
+    return con
+
+
+def una(capa, i):
+    return solo_alex(i) if capa == "alex" else pintar(capa, i)
 
 
 def leer16(ruta):
     """La distancia, en px de juego. PIL no lee PNG de 16 bits en color."""
-    import struct, zlib
     import numpy as np
-    d = open(ruta, "rb").read()
-    p, datos = 8, b""
-    while p < len(d):
-        n, tipo = struct.unpack(">I4s", d[p:p + 8])
-        if tipo == b"IHDR":
-            w, h, bits, clase = struct.unpack(">IIBB", d[p + 8:p + 18])
-        elif tipo == b"IDAT":
-            datos += d[p + 8:p + 8 + n]
-        p += 12 + n
-    assert bits == 16 and clase == 6
-    f = np.frombuffer(zlib.decompress(datos), "uint8").reshape(h, 1 + w * 8)
-    sal = np.zeros((h, w * 8), "uint8")
-    for y in range(h):
-        t, fila = f[y, 0], f[y, 1:].astype(int)
-        antes = sal[y - 1].astype(int) if y else np.zeros(w * 8, int)
-        if t == 0: sal[y] = fila
-        elif t == 2: sal[y] = (fila + antes) & 255
-        elif t == 1: sal[y] = (np.cumsum(fila.reshape(w, 8), 0) & 255).reshape(-1)
-        else:
-            o = [0] * (w * 8)
-            for x in range(w * 8):
-                izq, arr, dia = (o[x - 8] if x > 7 else 0), int(antes[x]), (int(antes[x - 8]) if x > 7 else 0)
-                if t == 3: s = (izq + arr) // 2
-                else:
-                    q = izq + arr - dia
-                    pa, pb, pc = abs(q - izq), abs(q - arr), abs(q - dia)
-                    s = izq if pa <= pb and pa <= pc else arr if pb <= pc else dia
-                o[x] = (int(fila[x]) + s) & 255
-            sal[y] = o
-    v = sal.reshape(h, w, 8)
-    return 300 + (v[..., 0].astype(float) * 256 + v[..., 1]) / 65535 * 400
+    d = subprocess.run(["ffmpeg", "-v", "error", "-i", ruta, "-f", "rawvideo", "-pix_fmt", "gray16le", "-vf", "extractplanes=r", "-"], capture_output=True, check=True).stdout
+    return 300 + np.frombuffer(d, "<u2").reshape(LADO * FINO, LADO * FINO) / 65535 * 400
 
 
 def juntar():
     """Todo en una sola imagen de colores contados y, al lado, dónde está cada trozo."""
     from concurrent.futures import ProcessPoolExecutor
-    import numpy as np
     from PIL import Image
-    cuales = [(c, i) for c in CAPAS for i in range(DIRECCIONES)]
+    cuales = [(c, i) for c in CAPAS for i in (range(DIRECCIONES) if c != "puerta" else [ESPALDAS])]
     with ProcessPoolExecutor(8) as ex:
-        trozos = [Image.fromarray(t) for t in ex.map(pintar, *zip(*cuales))]
+        trozos = [Image.fromarray(t) for t in ex.map(una, *zip(*cuales))]
     sitios = {c: [None] * DIRECCIONES for c in CAPAS}
-    ancho, x, y, alto = 2048, 0, 0, 0
+    ancho, x, y, alto = 4096, 0, 0, 0
     puestos = []
     cajas = [t.getchannel("A").getbbox() for t in trozos]
     for k in sorted(range(len(trozos)), key=lambda k: cajas[k][1] - cajas[k][3]):
@@ -369,19 +383,18 @@ def juntar():
     hoja = Image.new("RGBA", (ancho, y + alto))
     for t, p in puestos:
         hoja.paste(t, p)
-    # Con paleta: el 0 es lo transparente
-    colores = sorted(hoja.getcolors(256), key=lambda c: c[1][3])
-    a = np.asarray(hoja)
-    dibujo = np.zeros(a.shape[:2], "uint8")
-    for i, (_, c) in enumerate(colores):
-        dibujo[(a == c).all(2)] = i
-    con_paleta = Image.frombytes("P", hoja.size, dibujo.tobytes())
-    con_paleta.putpalette([v for _, c in colores for v in c[:3]])
-    con_paleta.save(os.path.join(RAIZ, "assets", "sprites", "toro_nuevo.png"), transparency=0)
-    fin = Image.open(os.path.join(RAIZ, "assets", "sprites", "toro_nuevo.png")).convert("RGBA")
-    assert {c for _, c in fin.getcolors(9999)} == {c for _, c in colores}, "se han perdido colores"
-    json.dump(sitios, open(os.path.join(RAIZ, "datos", "toro_nuevo.json"), "w"), separators=(",", ":"))
-    print(hoja.size, len(colores), "colores", os.path.getsize(os.path.join(RAIZ, "assets", "sprites", "toro_nuevo.png")) // 1024, "KB")
+    hoja.save(os.path.join(RAIZ, "assets", "sprites", "toro.png"), optimize=True)
+    # Sueltos: para la tienda y los botones, y la horquilla vista desde atrás, para las estanterías
+    de = dict(zip(cuales, trozos))
+    for nombre, van in (("toro_lado", [("puas", 0), ("carro", 0), ("mastil", 0), ("maquina", 0), ("alex", 0)]),
+                        ("toro_lado_vacio", [("puas", 0), ("carro", 0), ("mastil", 0), ("maquina", 0)]),
+                        ("toro_horquilla", [("puas", ESPALDAS), ("carro", ESPALDAS)])):
+        t = Image.new("RGBA", (LADO, LADO))
+        for v in van:
+            t.alpha_composite(de[v])
+        t.crop(t.getbbox()).save(os.path.join(RAIZ, "assets", "sprites", nombre + ".png"), optimize=True)
+    json.dump(sitios, open(os.path.join(RAIZ, "datos", "toro.json"), "w"), separators=(",", ":"))
+    print(hoja.size, os.path.getsize(os.path.join(RAIZ, "assets", "sprites", "toro.png")) // 1024, "KB")
 
 
 if __name__ == "__main__":

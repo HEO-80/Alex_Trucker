@@ -58,7 +58,6 @@ static var dificultad := 1
 static var dinero := 0
 static var todo_comprado := false
 static var sin_limite := false
-static var toro_nuevo := false  ## El toro de 32 direcciones, para compararlo con el de siempre
 
 static var activa := false  ## Se está jugando una prueba
 static var actual := {}  ## Cuál: una de LISTA
@@ -269,11 +268,6 @@ static func averia_nivel() -> int:
 	return elegido2
 
 
-## Mientras Héctor no lo elija, el toro de 32 direcciones solo sale aquí.
-static func con_toro_nuevo() -> bool:
-	return activa and toro_nuevo
-
-
 ## El patio de marcha atrás, por su pedido.
 static func patio() -> int:
 	return int(elegido) if activa and actual.id == "aparcar" else 0
@@ -306,16 +300,7 @@ static func _botones() -> Array:
 static func al_pausar(botones: Array) -> Array:
 	if not activa:
 		return botones
-	var toro := []
-	if _arbol().current_scene.get("traspaleta") is Toro:
-		toro = [["TORO ACTUAL" if toro_nuevo else "TORO NUEVO", _cambiar_toro.bind(botones[0][1])]]
-	return botones + toro + _botones()
-
-
-## Cambia el dibujo del toro sin salir, y sigue jugando.
-static func _cambiar_toro(seguir: Callable) -> void:
-	toro_nuevo = not toro_nuevo
-	seguir.call()
+	return botones + _botones()
 
 
 ## Se gane o se pierda, en vez de seguir con el pedido.

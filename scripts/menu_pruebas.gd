@@ -18,7 +18,7 @@ func _ready() -> void:
 	fila.offset_left = 0
 	fila.offset_right = 0
 	fila.offset_top = 116
-	for cambiar: Callable in [_cambiar_dificultad, _cambiar_dinero, _cambiar_compras, _cambiar_tiempo, _cambiar_toro]:
+	for cambiar: Callable in [_cambiar_dificultad, _cambiar_dinero, _cambiar_compras, _cambiar_tiempo]:
 		var b := Ui.boton("", 236)
 		b.add_theme_font_size_override("font_size", 30)
 		b.add_theme_constant_override("line_spacing", -8)
@@ -113,13 +113,8 @@ func _cambiar_tiempo() -> void:
 	Probar.sin_limite = not Probar.sin_limite
 
 
-func _cambiar_toro() -> void:
-	Probar.toro_nuevo = not Probar.toro_nuevo
-
-
 func _escribir_opciones() -> void:
 	var textos := ["DIFICULTAD\nPEDIDO %d" % Probar.dificultad, "DINERO\n" + Ui.euros(Probar.dinero),
-		"COMPRAS\n" + ("TODO" if Probar.todo_comprado else "NADA"), "TIEMPO\n" + ("SIN LÍMITE" if Probar.sin_limite else "NORMAL"),
-		"TORO\n" + ("NUEVO" if Probar.toro_nuevo else "ACTUAL")]
+		"COMPRAS\n" + ("TODO" if Probar.todo_comprado else "NADA"), "TIEMPO\n" + ("SIN LÍMITE" if Probar.sin_limite else "NORMAL")]
 	for i in textos.size():
 		_opciones[i].text = textos[i]

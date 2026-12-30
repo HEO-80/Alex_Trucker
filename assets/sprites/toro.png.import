@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://fbjdaohlkit4"
-path="res://.godot/imported/toro_aparcado.png-5cb250d1a8d3aff6adc452fbdd6b823d.ctex"
+uid="uid://dwuxc5p0xjc6b"
+path="res://.godot/imported/toro.png-d96a6179b0b910dbcffa8f355f81b989.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/toro_aparcado.png"
-dest_files=["res://.godot/imported/toro_aparcado.png-5cb250d1a8d3aff6adc452fbdd6b823d.ctex"]
+source_file="res://assets/sprites/toro.png"
+dest_files=["res://.godot/imported/toro.png-d96a6179b0b910dbcffa8f355f81b989.ctex"]
 
 [params]
 

@@ -129,7 +129,7 @@ Scripts que hay que conocer:
 - `patrulla.gd` y `persecucion.gd`: la policía. Corre más en recta, gira peor y va lenta por la hierba.
 - `pista.gd`: campo abierto para tocar el camión, solo en PRUEBAS.
 - `toro.gd` (el ágil y el dibujo en 8 direcciones) y `toro_barato.gd`, que hereda de él.
-- `dibujo_toro.gd`: el toro en 32 direcciones y en cuatro capas, a prueba. Solo sale en PRUEBAS (`Probar.toro_nuevo`). Sale de `herramientas/modelos/toro.py`, que se ejecuta primero en Blender y luego en Python.
+- `dibujo_toro.gd`: el toro en 64 direcciones y por capas. No se tuerce ni se funde. Sale de `herramientas/modelos/toro.py`, que se ejecuta primero en Blender y luego en Python, y saca también los iconos. Los dibujos de antes, en `arte_original/toro_antiguo/`.
 - `electrica.gd`: la traspaleta eléctrica y su batería (`queda()`, `gastar()`, `cargar()`). El dibujo en 8 direcciones de las dos traspaletas está en `traspaleta.gd`.
 - `nave.gd` (las salas y los pasos, sin gráficos), `nave_guardada.gd` (el almacén a medias) y `plano_nave.gd` (el de la pausa). Las salas están en la misma escena, separadas hacia abajo.
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
@@ -150,6 +150,7 @@ Scripts que hay que conocer:
 - `vueltas.gd`: qué minijuego toca en cada pedido, en qué vuelta va y qué ayuda en él.
 - `cortos.gd` (la lista y las rondas, sin gráficos) y `corto.gd`, que lo presenta o deja elegir. Los minijuegos se juegan como en RETOS, y con `Cortos.activo` al acabar siguen con el pedido.
 - `existencias.gd`: los palets guardados en la nave, sin gráficos. `trabajo.gd`, que hereda de `pantalla_1.gd`: los trabajos con ellos. `pruebas/comparar_trabajo.tscn` los juega con el bot torpe.
+- `lecciones.gd`: lo que explica el jefe la primera vez que toca cada cosa, con su botón; solo si `Ayuda.automatica`. `letrero.gd`: la tecla y lo que hace, encima de lo que se puede usar.
 - `encargo.gd`: lo que dice el jefe al volver al almacén, con las frases en `datos/encargos.json`.
 - `carga_viaje.gd`: el daño de la carga en la carretera. `pruebas/comparar_viaje.tscn` hace un viaje con un bot y dice cuántas se rompen.
 - `probar.gd` y `menu_pruebas.gd`: el menú de PRUEBAS (F1), solo en versiones de depuración que no sean web. Usa otra partida con `Guardado.apartar()`. Un minijuego nuevo se añade en `Probar.LISTA`; sus botones de pausa y de final pasan por `Probar.al_pausar()` y `Probar.al_acabar()`.

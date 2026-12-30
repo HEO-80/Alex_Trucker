@@ -1,13 +1,6 @@
-[gd_resource type="Resource" script_class="TipoVehiculo" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="TipoVehiculo" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/tipo_vehiculo.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/toro_lado.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/toro_arriba.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/toro_abajo.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/sprites/toro_diagonal_arriba.png" id="5"]
-[ext_resource type="Texture2D" path="res://assets/sprites/toro_diagonal_abajo.png" id="6"]
-[ext_resource type="Texture2D" path="res://assets/sprites/toro_diagonal_arriba_horquilla.png" id="7"]
-[ext_resource type="Texture2D" path="res://assets/sprites/toro_diagonal_abajo_horquilla.png" id="8"]
 
 [resource]
 script = ExtResource("1")
@@ -18,18 +11,6 @@ aceleracion = 470.0
 frenada = 520.0
 apila = true
 nota_el_peso = false
-textura_lado = ExtResource("2")
-textura_arriba = ExtResource("3")
-textura_abajo = ExtResource("4")
-ancla_lado = Vector2(62, 112)
-ancla_arriba = Vector2(37.75, 125)
-ancla_abajo = Vector2(41.5, 110)
-textura_diagonal_arriba = ExtResource("5")
-textura_diagonal_abajo = ExtResource("6")
-horquilla_diagonal_arriba = ExtResource("7")
-horquilla_diagonal_abajo = ExtResource("8")
-ancla_diagonal_arriba = Vector2(66, 128.5)
-ancla_diagonal_abajo = Vector2(64.6, 127.7)
 palet_lado = Vector2(100, 1)
 palet_arriba = Vector2(0, -107)
 palet_abajo = Vector2(0, 64)

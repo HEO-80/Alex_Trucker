@@ -37,7 +37,7 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | La nave: antesala, sala de máquinas y almacén mediano | Hecho. Falta que Héctor la pruebe |
 | Traspaleta eléctrica | Hecho. Falta que Héctor la pruebe |
 | Giro sin saltos de toros y traspaletas | Hecho, con los dibujos de siempre. Falta que Héctor lo pruebe |
-| Toro en 32 direcciones, sacado de un modelo 3D | A prueba: solo en PRUEBAS. Si a Héctor le gusta, se cambia el toro y después se hacen las traspaletas |
+| Toro en 64 direcciones, sacado de un modelo 3D | Hecho: es el toro del juego. Los de antes están en `arte_original/toro_antiguo/` |
 | Trabajos del almacén: descargar, guardar, preparar y traer palets | Hecho. Falta que Héctor los pruebe |
 | Tres sitios de descarga distintos, cada uno con su minijuego | Pendiente. Ahora es siempre el mismo |
 | Film transparente y retractiladora | Hecho |
@@ -378,6 +378,7 @@ Alex se baja de la máquina y anda por la nave. Va más rápido que cualquier tr
 
 - **Subirse y bajarse:** A en el mando, E en el teclado y, en el móvil, un botón que sale solo. Solo se baja con la máquina parada, fuera del camión y con sitio al lado. Con carga: en el mando, la A mantenida; en el teclado, un toque corto de la E, porque mantenida inclina.
 - **Usar:** X en el mando, C en el teclado. Lo que se puede usar lleva un borde amarillo.
+- **Ayudas:** encima de lo que se puede tocar, coger o dejar sale un letrero con la tecla y lo que hace: APAGAR, ABRIR, DESENCHUFAR, LEVANTAR... En el móvil, el botón lleva ese mismo nombre. La primera vez que toca cada cosa, el jefe la explica con el juego parado y dice con qué botón: subirse, coger y dejar, descargar y cada paso de la batería. En la sala de máquinas, el botón "!" enseña los pasos del cambio. Las frases están en `scripts/lecciones.gd`.
 - **Las máquinas se quedan donde se dejan**, con su carga y su horquilla, también al cambiar de sala o salir de la partida. Estorban. En la rampa, el camión no sale hasta que se quitan.
 - **A pie se hace:** cambiar la batería, precintar con flejes o film (en la mitad de tiempo que solo) y arreglar baches y huecos con las herramientas. Los palets y las placas, solo con máquina.
 - **Nunca se queda encerrado:** si una máquina tapa un paso, Alex pasa por donde quepa y se puede subir a ella.

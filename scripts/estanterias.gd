@@ -19,7 +19,7 @@ const ENTRADA := Vector2(100, 438)
 const ZONA := Vector2(108, 62)
 const APARCADA := {"traspaleta": Vector2(-40, 655), "toro": Vector2(-60, 735)}
 const APARCADA_HUELLA := {"traspaleta": Vector2(96, 28), "toro": Vector2(120, 32)}
-const HORQUILLAS := {"traspaleta": ["traspaleta_arriba", Rect2(0, 0, 100, 80)], "toro": ["toro_arriba", Rect2(24, 0, 102, 62)]}
+const HORQUILLAS := {"traspaleta": ["traspaleta_arriba", Rect2(0, 0, 100, 80)], "toro": ["toro_horquilla", Rect2()]}
 const FRASE_MAL := "¿Esto es el %s? ¡Esto es el %s, hombre!"
 const FRASE_BIEN := "Así da gusto. No te acostumbres."
 const NO_LLEGA := "CON ESTA NO LLEGAS"
@@ -202,7 +202,7 @@ func _crear_maquina(id: String) -> Traspaleta:
 
 
 func _aparcar(id: String) -> void:
-	var s := _sprite(load("res://assets/sprites/%s.png" % ("toro_aparcado" if id == "toro" else "traspaleta_lado")), APARCADA[id])
+	var s := _sprite(load("res://assets/sprites/%s.png" % ("toro_lado_vacio" if id == "toro" else "traspaleta_lado")), APARCADA[id])
 	s.offset.y = -s.texture.get_height() / 2.0 + 30
 	_mundo.add_child(s)
 	_otras[id] = s

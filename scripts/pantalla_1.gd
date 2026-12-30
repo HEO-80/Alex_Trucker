@@ -65,6 +65,7 @@ var _ocupan := {}  # máquina parada -> los rectángulos que estorban
 var bateria: Bateria  ## El cambio de batería, si hay toro
 var suelto := false  ## Un reto del menú: no toca la partida
 var _borde := Borde.new()
+var _letrero := Letrero.new()  # la tecla y lo que hace, encima de lo que se puede usar
 var _btn_montar: Control  # subirse o bajarse
 var _btn_usar: Control
 var _aviso_pie := ""  # por qué no se puede bajar o subir
@@ -491,6 +492,10 @@ func _process(delta: float) -> void:
 			_ensenar_cartel(TEXTO_DESPACIO[cual])
 	if estado == Estado.JUGANDO and _explica.texto == "":
 		_primera_vez("almacen" if pedido == 1 and not descarga and sala == Nave.MUELLE else "camiones" if camiones and sala == Nave.MUELLE else {Nave.ANTESALA: "antesala", Nave.MAQUINAS: "maquinas"}.get(sala, ""))
+	if estado == Estado.JUGANDO and Ayuda.automatica:
+		var cual := Lecciones.toca(self)
+		if cual != "":
+			_explicar(cual, Lecciones.frases(cual, self))
 	if estado == Estado.JUGANDO and pedido == Ajustes.PEDIDO_TIENDA and not descarga and not Guardado.leer("tienda_presentada") and not Probar.activa and not Partida.propio():
 		_presentar_tienda()
 
@@ -550,16 +555,18 @@ func _por_que() -> String:
 func _primera_vez(que: String) -> void:
 	if que == "" or que in Guardado.leer("explicado") or (en_casa() and not Guardado.leer("sala_vista")):
 		return
+	_explicar(que, PRIMERA_VEZ[que] + ([A_POR_LA_PRIMERA] if que == "almacen" and por_estrenar() else []))
+
+
+func _explicar(que: String, frases: Array) -> void:
 	Guardado.escribir("explicado", Guardado.leer("explicado") + [que])
 	if Partida.propio():
-		_ensenar_cartel(" ".join(PRIMERA_VEZ[que]))
+		_ensenar_cartel(" ".join(frases))
 		return
 	estado = Estado.PAUSA
 	_soltar_dedos()
 	traspaleta.vel = Vector2.ZERO
-	var frases: Array = PRIMERA_VEZ[que]
-	if que == "almacen" and por_estrenar():
-		frases = frases + [A_POR_LA_PRIMERA]
+	_letrero.visible = false
 	var d := Dialogo.new(frases.map(func(t: String) -> Dictionary: return {"nombre": "JEFE", "cara": "jefe_cara_serio", "texto": t}))
 	_hablando = true
 	_interfaz.add_child(d)
@@ -583,6 +590,8 @@ func _ensenar_cartel(texto: String) -> void:
 
 ## Todo lo explicado que vale para este pedido.
 func _informacion() -> Array[String]:
+	if bateria and sala == Nave.MAQUINAS and bateria.toca():
+		return [Lecciones.PASOS]
 	if descarga or cinta:
 		return []
 	var r := _explica.vistas()
@@ -803,6 +812,7 @@ func _montar_nave() -> void:
 		add_child(_txt_carga)
 		move_child(_txt_carga, _ras.get_index())
 	_mundo.add_child(_borde)
+	add_child(_letrero)
 	for id: String in _maquinas():
 		if id != maquina:
 			_aparcar(id)
@@ -1106,10 +1116,10 @@ func _para_usar() -> Dictionary:
 	for sitio: Vector2 in [FLEJES, FILM]:
 		var d := (p - sitio).abs()
 		if d.x < 82 and d.y < 60 and _a_mano != sitio and _para_precintar(sitio):
-			return {"texto": "PARA PRECINTARLO TÚ: MÁS RÁPIDO", "icono": "rollo_film" if sitio == FILM else "flejadora_mano", "nodo": _para_precintar(sitio), "hacer": func() -> void: _a_mano = sitio}
+			return {"verbo": "PRECINTAR", "texto": "PARA PRECINTARLO TÚ: MÁS RÁPIDO", "icono": "rollo_film" if sitio == FILM else "flejadora_mano", "nodo": _para_precintar(sitio), "hacer": func() -> void: _a_mano = sitio}
 	var h := _para_arreglar()
 	if h != Vector2.INF and _arreglando == Vector2.INF:
-		return {"texto": "PARA ARREGLARLO", "icono": "caja_herramientas", "nodo": _agujeros[h], "hacer": func() -> void: _arreglando = h}
+		return {"verbo": "ARREGLAR", "texto": "PARA ARREGLARLO", "icono": "caja_herramientas", "nodo": _agujeros[h], "hacer": func() -> void: _arreglando = h}
 	return {}
 
 
@@ -1164,7 +1174,41 @@ func _ver_botones() -> void:
 	_btn_usar.visible = jugando and not que.is_empty()
 	if que:
 		_btn_usar.get_meta("icono").texture = load("res://assets/sprites/%s.png" % que.icono)
+		_btn_usar.get_child(0).text = que.verbo
 	_borde.marcar(que.nodo if que else _aparcadas.get(id))
+	_ver_letrero(que, id)
+
+
+## Encima de lo que se puede tocar, coger o dejar ahora mismo.
+func _ver_letrero(que: Dictionary, id: String) -> void:
+	if estado != Estado.JUGANDO:
+		_letrero.poner("", "")
+	elif que:
+		_letrero.poner("usar", que.verbo, que.get("donde", que.nodo.position - Vector2(0, 96)))
+	elif id != "":
+		_letrero.poner("montar", "SUBIR" if id in TOROS else "COGER", _aparcadas[id].position - Vector2(0, 150 if id in TOROS else 84))
+	elif a_pie() or _btn_horquilla.visible == false:
+		_letrero.poner("", "")
+	else:
+		var punto := traspaleta.punto_horquilla()
+		var l := traspaleta.palet
+		if l == null:
+			var p := palet_en(punto)
+			var vale := p != null and traspaleta.recta() and traspaleta.vel.length() < 90.0
+			_letrero.poner("horquilla", "LEVANTAR" if vale else "", punto - Vector2(0, p.alto_para_apilar() + 46.0 if vale else 0.0))
+		else:
+			var de_bateria: bool = bateria != null and bateria.lleva() == l
+			var vale: bool = bateria.encaja(punto) or bateria.donde(punto) in [Bateria.sitio(0), Bateria.sitio(1)] if de_bateria else _aqui_se_deja(punto, l)
+			_letrero.poner("horquilla", "BAJAR" if vale and traspaleta.vel.length() < 90.0 else "", Vector2(punto.x, traspaleta.parte_mas_alta() - 40.0))
+
+
+## Un sitio donde el palet hace falta: en el camión, en lo marcado o en los flejes.
+func _aqui_se_deja(punto: Vector2, l: Palet) -> bool:
+	if l.tipo.placa:
+		var s := _destino_placa(punto, l)
+		return s in huecos or s in baches
+	var d := _destino(punto, l)
+	return not d.is_empty() and (d.has("flejes") or (d.zona >= 0 if descarga else d.casilla.x >= 0)) and not _se_cae(d.pila, l) and not _aplasta(d.pila, l)
 
 
 ## Los rectángulos de la máquina y de lo que lleva.
@@ -1276,6 +1320,8 @@ func _guiar() -> void:
 		var va := Vector2(Nave.PASOS[i].lado)
 		_flecha.rotation = va.angle()
 		_flecha.position = Nave.centro_paso(i) - va * (56.0 - 8.0 * sin(Time.get_ticks_msec() / 160.0))
+	elif _letrero.visible and _flecha.position.distance_to(_letrero.position) < 130.0:
+		_flecha.visible = false  # el letrero ya está encima de lo mismo
 
 
 func _pintar_suelo() -> void:
@@ -2297,7 +2343,7 @@ func _que_toca() -> Array:
 		return _que_toca_a_pie()
 	if con_toro and _fallando and (-_falla < Ajustes.AVERIA_AVISO or fmod(-_falla, 6.0) < 2.0):
 		return ["LA HORQUILLA HACE UN RUIDO RARO...", Vector2.ZERO]
-	if not descarga and _explica.texto == "" and tiempo_total - tiempo < Ajustes.AVISO_MATERIAL and _ver_perdido <= 0.0:  # explicando, el tiempo no corre
+	if not descarga and sala == Nave.MUELLE and _explica.texto == "" and tiempo_total - tiempo < Ajustes.AVISO_MATERIAL and _ver_perdido <= 0.0:  # explicando, el tiempo no corre
 		return [_aviso_material(), Vector2.ZERO]
 	if camiones and camiones.aviso != "" and _ver_perdido <= 0.0:
 		return [camiones.aviso, Vector2.ZERO]
@@ -2409,7 +2455,7 @@ func _que_toca() -> Array:
 ## "PULSA E..." o "TOCA BAJAR...".
 func _con_boton(accion: String, para: String) -> String:
 	if Ui.tactil:
-		return "TOCA %s " % (_btn_usar if accion == "usar" else _btn_montar).get_child(0).text + para
+		return ("TOCA EL BOTÓN " if accion == "usar" else "TOCA %s " % _btn_montar.get_child(0).text) + para
 	return "PULSA %s " % Mando.tecla(accion) + para
 
 

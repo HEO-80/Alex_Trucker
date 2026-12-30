@@ -4,12 +4,13 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 30-12-2026, falta que Héctor lo pruebe
 
-- Los toros y las traspaletas giran sin saltos: el dibujo se inclina hasta 22 grados hacia donde van y se funde con el siguiente, como los coches. La carga gira con la horquilla
-- Prueba de un toro nuevo, hecho en 3D y pasado a pixel art en 32 direcciones. Solo sale en PRUEBAS, con el botón "TORO" o desde la pausa. En el juego sigue el de siempre, hasta que Héctor decida
+- Las traspaletas giran sin saltos: el dibujo se inclina hasta 22 grados hacia donde van y se funde con el siguiente, como los coches. La carga gira con la horquilla
+- Toro nuevo en todo el juego, también en la web: hecho en 3D y sacado en 64 direcciones con cel shading. Gira sin parpadear, sin torcerse ni fundirse. También se ve vacío desde cualquier lado y con la puerta de la batería abierta. Los dibujos de antes están en `arte_original/toro_antiguo/`
 - Alex se baja de las máquinas y anda por la nave. Las máquinas se quedan donde se dejan, con su carga, y se guardan. A pie se cambia la batería, se precinta y se arreglan los huecos
 - La partida nueva empieza a pie: hay que ir a la sala de máquinas a por la traspaleta. Al comprar el toro, un cartel manda a por él
 - Cada pedido empieza con la última máquina que se usó
 - La batería del toro se cambia en la sala de máquinas, maniobrando con la traspaleta, la eléctrica u otro toro: apagar, abrir, desenchufar, sacar, encajar la nueva, enchufar, cerrar y encender. Sustituye a la pantalla de antes
+- Ayudas en el momento: un letrero con la tecla y lo que hace encima de lo que se puede usar, y el jefe explica cada cosa la primera vez que toca, también cada paso de la batería. En la sala de máquinas ya no tapa las indicaciones el cartel de los palets y los flejes
 
 ## 29-12-2026, falta que Héctor lo pruebe
 
