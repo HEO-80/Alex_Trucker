@@ -22,7 +22,7 @@ const TEXTOS := {
 }
 const DE_BATERIA: Array[String] = ["l_llave", "l_puerta", "l_sacar", "l_dejar", "l_cargar", "l_buena", "l_meter", "l_cerrar", "l_arrancar"]
 ## Para el botón "!": el cambio entero, en corto
-const PASOS := "1: A pie, {usar} para apagar el toro, abrir la puerta y desenchufar. 2: Con otra máquina, {horquilla} para sacar la batería y dejarla bajo el cargador libre. 3: A pie, {usar} para enchufarla y desenchufar la de la luz verde. 4: Con la máquina, {horquilla} para meter la cargada hasta que encaje. 5: A pie, {usar} para enchufarla, cerrar y encender."
+const PASOS := "1: A pie, {usar} para apagar el toro, abrir la puerta y desenchufar. 2: Con otra máquina, {horquilla} para sacar la batería y dejarla bajo el cargador libre. 3: A pie, {usar} para enchufarla y desenchufar la de la luz verde. 4: Con la máquina, {horquilla} para meter la cargada cuando salga la luz verde. 5: A pie, {usar} para enchufarla, cerrar y encender."
 
 
 static func frases(cual: String, nivel: Node) -> Array:
@@ -85,8 +85,6 @@ static func _de_bateria(n: Node, b: Bateria) -> String:
 			var p := b.en_sitio(i)
 			gastada = gastada or (p != null and not b._cargada(p) and not p.get_meta("enchufada"))
 		return "l_cargar" if gastada else "l_buena"
-	if not c.encajada:
-		return ""
 	if c.carga > Ajustes.BATERIA_AVISO:
 		return "l_cerrar" if c.puerta else "l_arrancar"
 	return "l_puerta" if c.enchufada else "l_sacar"

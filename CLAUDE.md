@@ -43,19 +43,21 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Las piezas del camión tienen 3 niveles: en `compras` salen una vez por nivel y se leen con `Partida.pieza()`.
 - Se descarga donde el cliente y se carga siempre en el taller, o en el almacén propio. La vuelta es automática, salvo si se traen palets.
 - Los trabajos del almacén salen poco a poco: descargar, guardar en las estanterías, preparar con el visto bueno del jefe, y traer palets. Se recuerda dónde queda cada palet.
-- La batería se cambia en la sala de máquinas. Alex se baja de las máquinas y anda: A (E en teclado) sube y baja; X (C) usa. Las máquinas se quedan donde se dejan, con su carga, y estorban. Cada pedido empieza con la última que usó; la partida, a pie.
+- La batería se cambia en la sala de máquinas. Alex se baja de las máquinas y anda: Y (F en teclado) sube y baja, también con carga; X (C) usa. Las máquinas se quedan donde se dejan, con su carga, y estorban. Cada pedido empieza con la última que usó; la partida, a pie.
 - Las puertas junto al camión son de otros camiones, que están fuera. No son pasos.
 - El palet se precinta solo al dejarlo en los flejes. Con el muelle lleno, los flejes vuelven a 5 con cada camión.
 - El material se repone en cada pedido (`Ajustes.MATERIAL`) y no se acumula. Se compra un paquete de flejes y otro de film por camión (`Ajustes.PAQUETE`).
 - Un palet suelto que se cae se pierde: ni sale otra vez ni se cobra.
-- Dentro del camión se coge primero el palet más cercano a la puerta.
+- Dentro del camión se coge primero el palet más cercano a la puerta. Las máquinas se paran a la distancia de cogerlo: no se meten en los palets (`topa()`).
+- El medidor de equilibrio enseña a los lados las teclas o los botones que enderezan.
+- En la tienda, la lista baja y sube con lo que se señala.
 - Hay dos toros. El barato gira casi en el sitio, pero nunca avanza de lado. El ágil, más caro, va hacia donde se pulsa, también de lado. `Partida.tiene("toro")` vale para los dos.
 - La traspaleta eléctrica cuesta 400 €, va a la velocidad de la normal y apila hasta tres (`Ajustes.ALTURA_ELECTRICA`). Lleva un solo palet. Solo se carga en su plaza. En el muelle, lo que dependa de poder apilar pregunta a `eleva()`; `con_toro` es solo para los toros.
 - Las cajas compradas se gastan: reforzado, 2 pedidos; plástico y metálica, 1 (`Ajustes.CAJAS_USOS`).
 - Si se choca con la policía, persigue y multa.
 - Los atajos son opcionales: caminos de tierra, más cortos, más lentos y con hoyos.
 - Personas y animales salen de detrás de un matorral.
-- La batería del toro se cambia en la sala de máquinas, maniobrando como con un palet, con la traspaleta normal, la eléctrica u otro toro, nunca con rodillos. A pie se apaga, se abre la puerta y se desenchufa; al final se enchufa, se cierra y se enciende. Tiene que quedar encajada. La gastada se deja enchufada a su cargador: si no, la próxima vez no hay ninguna cargada.
+- La batería del toro se cambia en la sala de máquinas, maniobrando como con un palet, con la traspaleta normal, la eléctrica u otro toro, nunca con rodillos. A pie se apaga, se abre la puerta y se desenchufa; al final se enchufa, se cierra y se enciende. No hay que ser exacto: una luz verde dice cuándo se puede levantar o dejar, sin llegar al fondo, y se coloca sola (`Ajustes.BATERIA_COGE` y `BATERIA_ENCAJA`). La gastada se deja enchufada a su cargador: si no, la próxima vez no hay ninguna cargada.
 - En las estanterías, coger un palet equivocado no avisa: se ve al entregarlo.
 - Todo el almacén lo pide en `Partida.material()`.
 - Las placas y las tablas se recogen y se cambian de sitio. El toro rompe las de madera.

@@ -377,6 +377,11 @@ func cabe(r: Rect2, ignorar: Array[Palet]) -> bool:
 	return true
 
 
+## Si con la horquilla ahí, la máquina atraviesa un palet que tiene delante.
+func topa(_t: Traspaleta, _punto: Vector2) -> bool:
+	return false
+
+
 ## Los palets que hay que dejar en su sitio para acabar.
 func por_cargar() -> int:
 	return tipos.size() - perdidos

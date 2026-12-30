@@ -73,12 +73,12 @@ func _objetivo(pedido: Vector2) -> Vector2:
 func _mover_paso(paso: Vector2, _entrada: Vector2, _delta: float) -> void:
 	if paso == Vector2.ZERO:
 		return
-	if _cabe_en(position + paso, dir) and not _se_acerca_a_ignorado(paso):
+	if _cabe_en(position + paso, dir) and not _estorbado(paso):
 		position += paso
 		return
 	# Rozando una pared casi recto, se desliza por ella
 	var recto := paso.project(Vector2(dir))
-	if recta() and not _se_acerca_a_ignorado(recto) and _cabe_en(position + recto, dir):
+	if recta() and not _estorbado(recto) and _cabe_en(position + recto, dir):
 		position += recto
 		return
 	var golpe := vel

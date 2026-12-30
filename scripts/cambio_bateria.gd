@@ -1,9 +1,9 @@
 class_name CambioBateria
 extends RefCounted
-## El cambio de batería del toro, sin gráficos: la llave, la puerta y el enchufe, si la batería ha
-## quedado encajada, los fallos y las estrellas. Lo pone en el almacén bateria.gd.
+## El cambio de batería del toro, sin gráficos: la llave, la puerta y el enchufe, si hay
+## una dentro, los fallos y las estrellas. Lo pone en el almacén bateria.gd.
 
-signal fallo(cual: String)  ## "chispazo", "corta", "pasada", "torcida", "roja", "sin_enchufar", "puerta" o "sin_cargar"
+signal fallo(cual: String)  ## "chispazo", "roja", "sin_enchufar", "puerta" o "sin_cargar"
 
 var tiempo := 0.0
 var fallos := 0
@@ -13,7 +13,7 @@ var hecho := false
 var llave := true  ## El contacto está dado
 var puerta := false  ## Abierta
 var enchufada := true
-var encajada := true  ## Hay una batería en su sitio exacto
+var encajada := true  ## Hay una batería dentro
 var carga := 0.0  ## La de la que está dentro
 var maquina := ""  ## Con la que se mueven las baterías. Con varias, la que más tiempo da
 var cambiada := false  ## Desde que se abrió la puerta, ya se ha enchufado una: toca cerrar
@@ -91,19 +91,10 @@ func tirar_del_cable() -> void:
 	_chispazo()
 
 
-## Dejada dentro, a esa distancia de su sitio. `x`: hacia fuera. Devuelve si encaja.
-func encajar(lejos: Vector2, p_carga: float) -> bool:
+## Dejada dentro.
+func encajar(p_carga: float) -> void:
 	carga = p_carga
-	encajada = false
-	if lejos.x > Ajustes.BATERIA_ENCAJA.x:
-		_fallar("corta")
-	elif lejos.x < -Ajustes.BATERIA_ENCAJA.x:
-		_fallar("pasada")
-	elif absf(lejos.y) > Ajustes.BATERIA_ENCAJA.y:
-		_fallar("torcida")
-	else:
-		encajada = true
-	return encajada
+	encajada = true
 
 
 func _chispazo() -> void:

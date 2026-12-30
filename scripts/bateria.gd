@@ -2,8 +2,8 @@ class_name Bateria
 extends Node2D
 ## La batería del toro. Se cambia en la sala de máquinas, con cualquier otra máquina y maniobrando
 ## como con un palet: se deja el toro en su recuadro, se apaga, se abre la puerta, se desenchufa, se
-## saca la gastada, se deja en su sitio y se enchufa; y lo mismo al revés con la cargada, que hay que
-## encajar. Las reglas están en cambio_bateria.gd y el nivel es pantalla_1.gd.
+## saca la gastada, se deja en su sitio y se enchufa; y lo mismo al revés con la cargada. Una luz
+## verde dice cuándo se puede levantar o dejar, y entonces se coloca sola. Las reglas están en cambio_bateria.gd y el nivel es pantalla_1.gd.
 
 const Nivel := preload("res://scripts/pantalla_1.gd")
 const TIPO: TipoPalet = preload("res://datos/placas/bateria.tres")
@@ -12,15 +12,12 @@ const TORO := Vector2(840, 520)
 const SITIOS: Array[Vector2] = [Vector2(755, 348), Vector2(980, 348)]
 const HUECO := Vector2(18, -8)  ## Del centro del toro a la batería encajada. Se entra por la derecha
 const FONDO := 18.0  ## Lo que se puede pasar de largo antes de chocar
-const ENTRADA := Vector2(62, 26)  ## Hasta aquí cuenta como dejarla dentro
+const ANCHO := 26.0  ## Lo que puede ir torcida al entrar
 const DEL_TORO := 60.0  ## Dejándolo así de cerca, queda en su recuadro
 const SIN_CABLE := 0.868  ## Hasta aquí, el dibujo sin el cable que cuelga
 const EXPLICA := {
 	"chispazo": "¡CHISPAZO! ESTABA ENCHUFADA. 5 SEGUNDOS PERDIDOS",
 	"chispazo_llave": "¡CHISPAZO! EL TORO ESTABA ENCENDIDO. 5 SEGUNDOS PERDIDOS",
-	"corta": "SE QUEDA CORTA: LEVÁNTALA Y MÉTELA MÁS",
-	"pasada": "TE HAS PASADO: LEVÁNTALA Y SÁCALA UN POCO",
-	"torcida": "NO ENCAJA: LEVÁNTALA Y PONTE MÁS RECTO",
 	"roja": "SE APAGA: LA BATERÍA ESTÁ SIN CARGA",
 	"sin_enchufar": "NO ARRANCA: LA BATERÍA NO ESTÁ ENCHUFADA",
 	"puerta": "CIERRA ANTES LA PUERTA",
@@ -39,6 +36,7 @@ var _chispas: Sprite2D
 var _ver_chispas := 0.0
 var _enchufe: Sprite2D  # el del toro
 var _llave: Sprite2D
+var _luz := Polygon2D.new()  # por encima del toro, para que se vea
 
 
 # --- Lo que queda ------------------------------------------------------------
@@ -88,6 +86,8 @@ func montar() -> void:
 	_enchufe = _poner(nivel, "nave_enchufes", dentro() + Vector2(44, -22))
 	_llave = _poner(nivel, "nave_llave", sitio_toro() + Vector2(-50, -20))
 	_chispas = _poner(nivel, "nave_chispas", Vector2.ZERO)
+	_luz.z_index = 10
+	nivel.add_child(_luz)
 	cambio.fallo.connect(_al_fallar)
 	_dibujar()
 
@@ -135,7 +135,7 @@ func lleva() -> Palet:
 ## La que está en el toro, encajada o no.
 func la_de_dentro() -> Palet:
 	for p in baterias:
-		if not en_maquina(p) and p.position.distance_to(dentro()) < ENTRADA.x + 10:
+		if not en_maquina(p) and p.position.distance_to(dentro()) < 4:
 			return p
 	return null
 
@@ -161,7 +161,7 @@ func _cargada(p: Palet) -> bool:
 func en(punto: Vector2) -> Palet:
 	for p in baterias:
 		var d := (p.position - punto).abs()
-		if d.x < 30 and d.y < 22 and not en_maquina(p) and (p != la_de_dentro() or cambio.puerta):
+		if d.x < Ajustes.BATERIA_COGE.x and d.y < Ajustes.BATERIA_COGE.y and not en_maquina(p) and (p != la_de_dentro() or cambio.puerta):
 			return p
 	return null
 
@@ -176,16 +176,50 @@ func levantar(p: Palet) -> bool:
 	return true
 
 
-## Dónde quedaría: en un sitio de los cargadores o en el toro, tal cual se deje. Si no, INF.
+## Dónde quedaría: en un sitio de los cargadores o encajada en el toro. Si no, INF.
 func donde(punto: Vector2) -> Vector2:
 	for i in 2:
 		var d := (sitio(i) - punto).abs()
 		if d.x < 42 and d.y < 30:
 			return sitio(i) if en_sitio(i) == null else Vector2.INF
 	var falta := (punto - dentro()).abs()
-	if cambio.puerta and toro() and la_de_dentro() == null and falta.x < ENTRADA.x and falta.y < ENTRADA.y:
-		return punto
+	if cambio.puerta and toro() and la_de_dentro() == null and falta.x < Ajustes.BATERIA_ENCAJA.x and falta.y < Ajustes.BATERIA_ENCAJA.y:
+		return dentro()
 	return Vector2.INF
+
+
+func conectada(p: Palet) -> bool:
+	return cambio.enchufada if p == la_de_dentro() else p.get_meta("enchufada")
+
+
+## La cargada, ya en el toro: no hay que volver a sacarla.
+func recien_puesta(p: Palet) -> bool:
+	return p == la_de_dentro() and cambio.encajada and cambio.carga > Ajustes.BATERIA_AVISO
+
+
+## La luz: verde donde se puede levantar o dejar ya, y roja si al levantarla saltaría un chispazo.
+func alumbrar() -> void:
+	var t := nivel.traspaleta
+	var punto := t.punto_horquilla()
+	var va := Vector2.INF
+	var bien := true
+	if nivel.sala == Nave.MAQUINAS and not nivel.a_pie() and t.recta():
+		if lleva():
+			va = donde(punto)
+		elif t.palet == null:
+			var p := en(punto)
+			if p and not recien_puesta(p):
+				va = p.position
+				bien = not conectada(p)
+	var habia := _luz.visible and _luz.color.g > _luz.color.r
+	_luz.visible = va != Vector2.INF
+	if not _luz.visible:
+		return
+	var r := Rect2(va - Palet.HUELLA / 2, Palet.HUELLA).grow(4)
+	_luz.polygon = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	_luz.color = Color(Ui.VERDE if bien else Ui.ROJO, 0.55 + 0.2 * sin(Time.get_ticks_msec() / 150.0))
+	if bien and not habia:
+		Sonido.sonar("palet_suelto", -14)
 
 
 func soltar(p: Palet, punto: Vector2) -> void:
@@ -195,20 +229,11 @@ func soltar(p: Palet, punto: Vector2) -> void:
 	p.rotation = 0.0
 	p.levantar(0)
 	if p == la_de_dentro():
-		if cambio.encajar(p.position - dentro(), p.get_meta("carga")):
-			p.position = dentro()
-			Sonido.sonar("palet_colocado")
-		else:
-			Sonido.sonar("palet_suelto")
+		cambio.encajar(p.get_meta("carga"))
+		Sonido.sonar("palet_colocado")
 	else:
 		Sonido.sonar("palet_suelto")
 	_dibujar()
-
-
-## Si encajaría soltándola ahora.
-func encaja(punto: Vector2) -> bool:
-	var d := (punto - dentro()).abs()
-	return d.x <= Ajustes.BATERIA_ENCAJA.x and d.y <= Ajustes.BATERIA_ENCAJA.y
 
 
 ## Las que están en los cargadores estorban como un palet.
@@ -220,7 +245,7 @@ func estorba(r: Rect2, ignorar: Array[Palet]) -> bool:
 ## Con la puerta abierta, la batería entra en el toro por la derecha.
 func deja_entrar(r: Rect2) -> bool:
 	var c := r.get_center() - dentro()
-	return lleva() != null and cambio.puerta and la_de_dentro() == null and absf(c.y) < ENTRADA.y and c.x > -FONDO
+	return lleva() != null and cambio.puerta and la_de_dentro() == null and absf(c.y) < ANCHO and c.x > -FONDO
 
 
 # --- A pie -------------------------------------------------------------------
@@ -363,18 +388,18 @@ func que_toca() -> Array:
 	var maquina := "" if a_pie else "BÁJATE Y "
 	if l:
 		if _cargada(l) and suya == null:
-			return [_boton("PARA DEJARLA ENCAJADA") if encaja(nivel.traspaleta.punto_horquilla()) else "MÉTELA EN EL TORO POR LA DERECHA: NI CORTA NI PASADA", lado]
+			return [_boton("PARA DEJARLA EN EL TORO") if donde(nivel.traspaleta.punto_horquilla()) == dentro() else "MÉTELA EN EL TORO POR LA DERECHA, HASTA LA LUZ VERDE", lado]
 		for i in 2:
 			if en_sitio(i) == null:
 				return [_boton("PARA BAJARLA AQUÍ") if donde(nivel.traspaleta.punto_horquilla()) == sitio(i) else "DEJA LA BATERÍA EN EL SITIO LIBRE, BAJO EL CARGADOR", sitio(i) - Vector2(0, 50)]
 	if not a_pie:
 		var delante := en(nivel.traspaleta.punto_horquilla())
-		if delante and not (delante == suya and c.encajada and c.carga > Ajustes.BATERIA_AVISO):
+		if delante and not recien_puesta(delante):
+			if conectada(delante):
+				return ["BÁJATE Y APAGA EL TORO" if delante == suya and c.llave else "BÁJATE Y DESENCHUFA ANTES LA BATERÍA", Vector2.ZERO]
 			return [_boton("PARA LEVANTARLA"), Vector2.ZERO]
 	if c.llave:
 		return [maquina + "APAGA EL TORO", cabina]
-	if suya and not c.encajada:
-		return ["NO ESTÁ ENCAJADA: LEVÁNTALA OTRA VEZ" if not a_pie else "NO ESTÁ ENCAJADA: COGE LA MÁQUINA Y LEVÁNTALA", lado]
 	if suya and c.carga <= Ajustes.BATERIA_AVISO:
 		match c.toca_lado():
 			"abrir":
@@ -437,6 +462,9 @@ func seguir(d: Dictionary) -> void:
 		var x: Dictionary = d.baterias[i]
 		var p := baterias[i]
 		p.position = Vector2(x.pos[0], x.pos[1])
+		if x.lleva == "" and p.position.distance_to(dentro()) < 72:  # en las partidas de antes podía quedar a medio meter
+			p.position = dentro()
+			cambio.encajada = true
 		p.set_meta("carga", float(x.carga))
 		p.set_meta("enchufada", x.enchufada)
 		var m: Traspaleta = nivel.traspaleta if x.lleva == nivel.maquina else nivel._aparcadas.get(x.lleva)

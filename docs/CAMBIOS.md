@@ -4,6 +4,11 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 
 ## 30-12-2026, falta que Héctor lo pruebe
 
+- La batería del toro ya no hay que encajarla justa: una luz verde dice cuándo se puede levantar o dejar, sin llegar al fondo, y se coloca sola. En rojo, si sigue enchufada
+- Dentro del camión, el toro y las traspaletas se paran a la distancia de coger el palet y ya no quedan tapados por él
+- Tienda: la lista baja y sube con lo que se señala, con la rueda o con el dedo, y dos flechas dicen si hay más filas
+- Subirse y bajarse de las máquinas tiene su botón: Y en el mando y F en el teclado, también con carga
+- El medidor de equilibrio enseña a los lados con qué se endereza, Q y E o LB y RB, y se enciende el que toca
 - Las dos traspaletas y Alex, nuevos en todo el juego, también en la web: hechos en 3D como el toro, en 64 direcciones, y Alex a pie en 32. Giran sin torcerse ni fundirse. Los dibujos de antes están en `arte_original/traspaletas_antiguas/`
 - Toro nuevo en todo el juego, también en la web: hecho en 3D y sacado en 64 direcciones con cel shading. Gira sin parpadear, sin torcerse ni fundirse. También se ve vacío desde cualquier lado y con la puerta de la batería abierta. Los dibujos de antes están en `arte_original/toro_antiguo/`
 - Alex se baja de las máquinas y anda por la nave. Las máquinas se quedan donde se dejan, con su carga, y se guardan. A pie se cambia la batería, se precinta y se arreglan los huecos

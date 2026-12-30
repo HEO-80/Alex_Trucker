@@ -12,6 +12,7 @@ const FONDO := 0.5  ## Lo que se aplasta el suelo con la cámara del modelo
 ## Lo que baja el dibujo de frente y de espaldas, para que pise donde pisa el toro de siempre
 const BAJA_FRENTE := 14.0
 const BAJA_ESPALDAS := 30.0
+const DELANTE := 24.0  ## De las púas al mástil, a lo hondo
 const SUBE_LIBRE := 38.0  ## Lo que sube el carro antes de sacar el mástil
 
 var _toro: Toro
@@ -52,7 +53,8 @@ func colocar(alzado: float, desvio: Vector2) -> void:
 		atras = minf(atras, p.position.y - _toro.position.y)
 		delante = maxf(delante, p.position.y - _toro.position.y)
 	_capa("puas", baja - sube, atras - 0.1, desvio)
-	if punto.y < -2.0:  # de espaldas, todo lo demás tapa el palet
+	if punto.y < -2.0:  # de espaldas, todo lo demás tapa el palet, también el que tiene delante sin cogerlo
+		delante = maxf(delante, atras - DELANTE * fondo)
 		_capa("carro", baja - sube, delante + 0.1, desvio)
 		_capa("mastil", baja - saca, delante + 0.2, desvio)
 		_capa("mastil2", baja - saca * 2 / 3, delante + 0.3, desvio)

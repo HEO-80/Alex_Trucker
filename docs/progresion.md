@@ -377,7 +377,7 @@ Una vez por vuelta, al llegar al destino, hay que meter el camión de culo en el
 
 Alex se baja de la máquina y anda por la nave. Va más rápido que cualquier traspaleta.
 
-- **Subirse y bajarse:** A en el mando, E en el teclado y, en el móvil, un botón que sale solo. Solo se baja con la máquina parada, fuera del camión y con sitio al lado. Con carga: en el mando, la A mantenida; en el teclado, un toque corto de la E, porque mantenida inclina.
+- **Subirse y bajarse:** Y en el mando, F en el teclado y, en el móvil, un botón que sale solo. Solo se baja con la máquina parada, fuera del camión y con sitio al lado. Con carga, igual.
 - **Usar:** X en el mando, C en el teclado. Lo que se puede usar lleva un borde amarillo.
 - **Ayudas:** encima de lo que se puede tocar, coger o dejar sale un letrero con la tecla y lo que hace: APAGAR, ABRIR, DESENCHUFAR, LEVANTAR... En el móvil, el botón lleva ese mismo nombre. La primera vez que toca cada cosa, el jefe la explica con el juego parado y dice con qué botón: subirse, coger y dejar, descargar y cada paso de la batería. En la sala de máquinas, el botón "!" enseña los pasos del cambio. Las frases están en `scripts/lecciones.gd`.
 - **Las máquinas se quedan donde se dejan**, con su carga y su horquilla, también al cambiar de sala o salir de la partida. Estorban. En la rampa, el camión no sale hasta que se quitan.
@@ -396,11 +396,12 @@ La batería del toro dura unos dos pedidos moviéndose y avisa al 20 %. Se cambi
 2. A pie, con X (C en teclado): apagar el toro, abrir la puerta y desenchufar la batería.
 3. Con otra máquina, se levanta la batería por la derecha del toro y se baja en el sitio libre, debajo de un cargador.
 4. A pie: enchufar la gastada a su cargador y desenchufar la cargada, la de la luz verde.
-5. Con la máquina, se levanta la cargada y se mete en el toro. Tiene que quedar encajada: corta, pasada o torcida, hay que levantarla otra vez.
+5. Con la máquina, se levanta la cargada y se mete en el toro hasta que sale la luz verde. No hace falta llegar al fondo: al bajarla se coloca sola.
 6. A pie: enchufarla, cerrar la puerta y encender el toro.
 
-- **Con qué:** la traspaleta normal, la eléctrica u otro toro, si se tiene. La mecánica es la de cada una: la normal y la eléctrica maniobran en poco sitio; el toro es largo y cuesta más encajarla.
-- **Fallos:** desenchufar o levantar con algo conectado (chispazo, 5 segundos), no encajarla, encender sin enchufar, con la puerta abierta o con una sin carga, y acabar sin dejar la gastada cargando. Si no se deja cargando, la próxima vez no hay ninguna llena y hay que esperar 30 segundos.
+- **Con qué:** la traspaleta normal, la eléctrica u otro toro, si se tiene. La mecánica es la de cada una: la normal y la eléctrica maniobran en poco sitio; el toro es largo y cuesta más.
+- **La luz:** con las púas debajo de una batería, o con ella donde se puede dejar, se ilumina el sitio en verde, como con los palets. En rojo, si aún está enchufada.
+- **Fallos:** desenchufar o levantar con algo conectado (chispazo, 5 segundos), encender sin enchufar, con la puerta abierta o con una sin carga, y acabar sin dejar la gastada cargando. Si no se deja cargando, la próxima vez no hay ninguna llena y hay que esperar 30 segundos.
 - **Estrellas:** tres, sin fallos y a tiempo; la batería dura entonces un 50 % más. Dos, con un fallo o más despacio. El tiempo depende de la máquina: 60 y 90 segundos con las traspaletas, 110 y 165 con el toro ágil, y 120 y 180 con el barato. Un bot sin fallos tarda 47, 87 y 95. Se cobran 10, 20 o 30 € y 1 mérito. No cuenta en la vuelta de 12.
 - Se puede dejar a medias y salir de la partida: todo sigue donde estaba.
 - Suelto, entre pedidos, en RETOS y en PRUEBAS, se juega en la misma sala, sin palets.

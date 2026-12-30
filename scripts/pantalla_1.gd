@@ -11,6 +11,8 @@ const CAMION_MITAD_FONDO := 78.4
 const CAMION_MITAD_PUERTA := 90.0
 const NINGUNA := Vector2i(-1, -1)
 
+const MASTIL := 28.0  ## La mitad de lo que ocupa a lo ancho
+const SE_PASA := 6.0  ## Px que la horquilla puede pasar del centro del palet
 const HUECO_SUELO := Vector2(92, 46)  ## Cada sitio para dejar un palet al descargar
 ## Dónde sale otro palet si uno se rompe y su sitio no vale
 const RESERVA: Array[Vector2] = [Vector2(200, 535), Vector2(1085, 535)]
@@ -71,7 +73,6 @@ var _btn_usar: Control
 var _aviso_pie := ""  # por qué no se puede bajar o subir
 var _ver_aviso_pie := 0.0
 var _parada := 0.0  # segundos que lleva quieta la máquina
-var _boton_montar := -1.0  # segundos con el botón de bajarse apretado, llevando carga
 var _a_mano := Vector2.INF  # el puesto en el que Alex precinta él
 var _estantes := []  # las del almacén mediano
 var _txt_antesala: Label  # los palets que hay en ella
@@ -1079,37 +1080,20 @@ func cabe_a_pie(r: Rect2) -> bool:
 	return cabe(r, [])
 
 
-## El botón de subirse y bajarse, y el de usar. Dice si se lo ha quedado. Con el mando, la A es
-## también la horquilla: baja si no hay nada que coger y, con carga, manteniéndola. Con el teclado,
-## la E también inclina: con carga, solo baja un toque corto.
+## El botón de subirse y bajarse, y el de usar. Dice si se lo ha quedado.
 func _boton_de_montar(evento: InputEvent) -> bool:
-	var con_mando := evento is InputEventJoypadButton
-	if a_pie():
-		if evento.is_action_pressed("montar"):
+	if evento.is_action_pressed("montar"):
+		if a_pie():
 			_montarse()
-			return true
+		else:
+			_bajarse()
+		return true
+	if a_pie():
 		if evento.is_action_pressed("usar"):
 			_usar()
 			return true
 		return evento.is_action_pressed("horquilla")
-	if evento.is_action_released("montar") and _boton_montar >= 0.0:
-		var corto := _boton_montar < Ajustes.TOQUE_CORTO
-		_boton_montar = -1.0
-		if con_mando:
-			_pulsar_accion()
-			_soltar_accion()
-		elif corto and absf(traspaleta.equilibrio) < Ajustes.EQUILIBRIO_CUIDADO / 2.0:
-			_bajarse()
-		return true
-	if not evento.is_action_pressed("montar"):
-		return false
-	if traspaleta.palet and (not con_mando or _no_se_baja() == ""):
-		_boton_montar = 0.0
-		return con_mando
-	if con_mando and (_no_se_baja() != "" or palet_en(traspaleta.punto_horquilla()) or _para_arreglar() != Vector2.INF):
-		return false  # es para la horquilla
-	_bajarse()
-	return true
+	return false
 
 
 # --- A pie: usar ---------------------------------------------------------------
@@ -1224,10 +1208,12 @@ func _ver_letrero(que: Dictionary, id: String) -> void:
 		if l == null:
 			var p := palet_en(punto)
 			var vale := p != null and traspaleta.recta() and traspaleta.vel.length() < 90.0
+			if vale and bateria and p in bateria.baterias and (bateria.conectada(p) or bateria.recien_puesta(p)):
+				vale = false
 			_letrero.poner("horquilla", "LEVANTAR" if vale else "", punto - Vector2(0, p.alto_para_apilar() + 46.0 if vale else 0.0))
 		else:
 			var de_bateria: bool = bateria != null and bateria.lleva() == l
-			var vale: bool = bateria.encaja(punto) or bateria.donde(punto) in [Bateria.sitio(0), Bateria.sitio(1)] if de_bateria else _aqui_se_deja(punto, l)
+			var vale: bool = bateria.donde(punto) != Vector2.INF if de_bateria else _aqui_se_deja(punto, l)
 			_letrero.poner("horquilla", "BAJAR" if vale and traspaleta.vel.length() < 90.0 else "", Vector2(punto.x, traspaleta.parte_mas_alta() - 40.0))
 
 
@@ -1762,11 +1748,6 @@ func _trabajar(delta: float) -> void:
 	if _ver_aviso_pie <= 0.0:
 		_aviso_pie = ""
 	_parada = _parada + delta if traspaleta.vel.length() < 5.0 else 0.0
-	if _boton_montar >= 0.0:
-		_boton_montar += delta
-		if Mando.activo and _boton_montar >= Ajustes.BAJARSE:
-			_boton_montar = -1.0
-			_bajarse()
 	if bateria:
 		bateria.tic(delta)
 	if a_pie():
@@ -1847,6 +1828,20 @@ func cabe(r: Rect2, ignorar: Array[Palet]) -> bool:
 ## Para el palet que el toro lleva en alto: solo estorban paredes, camión y objetos.
 func cabe_en_alto(r: Rect2) -> bool:
 	return cabe(r, palets)
+
+
+## Dentro del camión: ni el mástil se mete en los palets ni lo que lleva atraviesa uno.
+func topa(t: Traspaleta, punto: Vector2) -> bool:
+	if sala != Nave.MUELLE or punto.y > CAMION.end.y:
+		return false
+	var carga := Rect2(punto - Palet.HUELLA / 2, Palet.HUELLA).grow(-4)
+	var no_sube := t.palet != null and not t.palet.tipo.placa and _destino(punto, t.palet).is_empty()
+	return palets.any(func(p: Palet) -> bool:
+		if t.lleva(p):
+			return false
+		var h := p.huella()
+		var delante: bool = h.position.x < punto.x + MASTIL and h.end.x > punto.x - MASTIL and p.position.y < t.position.y
+		return (delante and punto.y < p.position.y - SE_PASA) or (no_sube and h.intersects(carga)))
 
 
 func en_camion(t: Traspaleta) -> bool:
@@ -2278,15 +2273,11 @@ func _tapada(c: Vector2i, sin: Palet, puerta := 1) -> bool:
 func _marcar_casilla() -> void:
 	var p := traspaleta.palet
 	_casilla.visible = false
-	if p == null:
+	if bateria:
+		bateria.alumbrar()
+	if p == null or p.tipo == Bateria.TIPO:
 		return
 	var punto := traspaleta.punto_horquilla()
-	if p.tipo == Bateria.TIPO:
-		var va := bateria.donde(punto)
-		if va != Vector2.INF:
-			_pintar_casilla(Rect2(va - Palet.HUELLA / 2, Palet.HUELLA))
-			_casilla.color = Color(Ui.VERDE if va != punto or bateria.encaja(punto) else Ui.ROJO, 0.45)
-		return
 	if p.tipo.placa:
 		var sitio := _destino_placa(punto, p)
 		if sitio in huecos or sitio in baches:

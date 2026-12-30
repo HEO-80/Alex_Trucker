@@ -118,7 +118,7 @@ func _arrimar(sitio: Vector2, eje: int) -> void:
 		await _tic(m)
 
 
-## El cambio entero. `mal`: "" bien, "enchufada" sin desenchufar, "corta" sin llegar al fondo.
+## El cambio entero. `mal`: "" bien, "enchufada" sin desenchufar, "lejos" soltándola antes de la luz.
 func cambiar(con: String, mal := "") -> bool:
 	var b: Bateria = e.bateria
 	var toro := Bateria.sitio_toro()
@@ -183,12 +183,11 @@ func _meter(b: Bateria, mal: String) -> bool:
 	await _recular(90)
 	if not await _delante_del_toro():
 		return false
-	await _arrimar(Bateria.dentro() + Vector2(36 if mal == "corta" else 0, 0), 0)
+	await _arrimar(Bateria.dentro() + Vector2(62 if mal == "lejos" else 38, 0), 0)
 	await _pulsar()
-	if mal == "corta":
-		if b.cambio.encajada or b.cambio.fallos != 1:
+	if mal == "lejos":
+		if b.lleva() == null or b._luz.visible:
 			return false
-		await _pulsar()
 		await _arrimar(Bateria.dentro(), 0)
 		await _pulsar()
 	await _recular(60)

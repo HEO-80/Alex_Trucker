@@ -104,7 +104,7 @@ static func _controles_almacen() -> Array:
 	if Ui.tactil:
 		return [[FLECHAS, "Moverse. También arrastrando el dedo"], [["SUBIR / BAJAR"], "Coger y soltar el palet"], [["GIRAR"], "Endereza un palet cruzado"],
 			[["INCLINAR"], "Mantén y desliza: endereza la carga"], [["BAJAR"], "Bajarse, con la máquina parada, y andar"]]
-	return [[FLECHAS + [Mando.tecla("moverse")], "Moverse"], [[Mando.tecla("montar")], "Subirse y bajarse. Con carga, mantenida" if Mando.activo else "Subirse y bajarse, con la máquina parada"],
+	return [[FLECHAS + [Mando.tecla("moverse")], "Moverse"], [[Mando.tecla("montar")], "Subirse y bajarse, con la máquina parada"],
 		[[Mando.tecla("usar")], "A pie: batería, precintar y arreglar"], [[Mando.tecla("horquilla")], "Coger y soltar el palet"],
 		[[Mando.tecla("inclinar_izquierda"), Mando.tecla("inclinar_derecha")], "Enderezar la carga"],
 		[[Mando.tecla("despacio")], "A medias: ir despacio" if Mando.activo else "Mantenida: ir despacio"],

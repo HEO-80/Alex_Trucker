@@ -251,15 +251,24 @@ func _revisar_ignorados() -> void:
 			func(r: Rect2) -> bool: return r.intersects(p.huella()))))
 
 
-func _se_acerca_a_ignorado(paso: Vector2) -> bool:
-	return _ignorados.any(func(p: Palet) -> bool:
+func _estorbado(paso: Vector2) -> bool:
+	return _se_pasa(paso) or _ignorados.any(func(p: Palet) -> bool:
 		return not lleva(p) and paso.dot(p.position - position) > 0)
+
+
+## De espaldas, el mástil no se mete en los palets: hasta donde se cogen y nada más. Si al girar ya se
+## ha quedado dentro, puede salir.
+func _se_pasa(paso: Vector2) -> bool:
+	if dir != Vector2i.UP:
+		return false
+	var punto := punto_horquilla()
+	return nivel.topa(self, punto + paso) and (paso.y < 0 or not nivel.topa(self, punto))
 
 
 func _avanzar(paso: Vector2) -> void:
 	if paso == Vector2.ZERO:
 		return
-	if _cabe_en(position + paso, dir) and not _se_acerca_a_ignorado(paso):
+	if _cabe_en(position + paso, dir) and not _estorbado(paso):
 		position += paso
 		return
 	# Choque: se para en seco ese eje

@@ -2,6 +2,8 @@ extends PantallaMenu
 ## Los productos de datos/productos/, en tres páginas. Lo que aún no hace nada sale con candado.
 
 
+const ARRIBA := 192.0  ## Donde empiezan las filas
+
 var productos: Array[Producto] = []  ## Los de la página abierta
 var fichas: Array[Ficha] = []
 var pagina := 0
@@ -10,6 +12,9 @@ var _meta := Meta.new(1180)
 var _pestanas: Array[Button] = []
 var _dinero: Contador
 var _flecha: Control
+var _zona := ScrollContainer.new()  # baja y sube con lo que se señala, con la rueda o con el dedo
+var _lista := Control.new()
+var _mas: Array[Control] = []  # hay más filas por arriba y por abajo
 
 
 func _ready() -> void:
@@ -37,6 +42,24 @@ func _ready() -> void:
 	consejo.offset_left = -625
 	consejo.offset_right = 625
 	consejo.offset_top = 156
+	_zona.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_zona.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_zona.follow_focus = true
+	interfaz.add_child(_zona)
+	_zona.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_zona.offset_top = ARRIBA
+	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lista.mouse_filter = Control.MOUSE_FILTER_PASS
+	_zona.add_child(_lista)
+	for lado: String in ["arriba", "abajo"]:
+		var f := Ayuda.flecha(lado, 60)
+		interfaz.add_child(f)
+		f.set_anchors_preset(Control.PRESET_CENTER_TOP if lado == "arriba" else Control.PRESET_CENTER_BOTTOM)
+		f.offset_left = -30
+		f.offset_right = 30
+		f.offset_top = ARRIBA - 8 if lado == "arriba" else -62.0
+		f.offset_bottom = f.offset_top + 60
+		_mas.append(f)
 	for i in 3:
 		var b := Ui.boton(["ALMACÉN", "CRECER" if Partida.propio() else "MÁS COSAS", "CAMIÓN"][i], [240, 270, 220][i])
 		interfaz.add_child(b)
@@ -71,12 +94,20 @@ func abrir_pagina(n: int) -> void:
 	for p in productos:
 		var f := Ficha.new()
 		f.pressed.connect(_elegir.bind(p))
-		interfaz.add_child(f)
+		f.mouse_filter = Control.MOUSE_FILTER_PASS  # para arrastrar la lista con el dedo encima
+		_lista.add_child(f)
 		fichas.append(f)
 		if String(p.id) in Vueltas.ayudan(Vueltas.proximo()):
 			f.resaltar()
-	Ficha.repartir(fichas, 192)
+	Ficha.repartir(fichas, 0)
+	_lista.custom_minimum_size.y = fichas[-1].offset_bottom + 8
+	_zona.scroll_vertical = 0
 	_pintar()
+
+
+func _process(_delta: float) -> void:
+	_mas[0].visible = _zona.scroll_vertical > 8
+	_mas[1].visible = _zona.scroll_vertical + _zona.size.y < _lista.size.y - 8
 
 
 ## Todas, porque al gastar cambia lo que falta para las demás.
@@ -110,12 +141,15 @@ func _senalar(id: String) -> void:
 			continue
 		fichas[i].grab_focus()
 		_flecha = Ayuda.flecha("abajo", 72)
-		interfaz.add_child(_flecha)
+		_lista.add_child(_flecha)
 		_flecha.position = Vector2(interfaz.size.x / 2 + fichas[i].offset_left + Ficha.TAM.x / 2 - 36, 0)
-		var y := fichas[i].offset_top - 34
+		var y := maxf(0.0, fichas[i].offset_top - 34)
 		var bota := _flecha.create_tween().set_loops()
 		bota.tween_property(_flecha, "position:y", y + 24, 0.35).from(y).set_trans(Tween.TRANS_SINE)
 		bota.tween_property(_flecha, "position:y", y, 0.35).set_trans(Tween.TRANS_SINE)
+		await get_tree().process_frame  # hasta entonces la lista no tiene su tamaño
+		if i < fichas.size():
+			_zona.ensure_control_visible(fichas[i])
 
 
 func _quitar_flecha() -> void:

@@ -141,7 +141,8 @@ const BATERIA_AVISO := 0.2  ## Desde aquí avisa y se puede cambiar
 const BATERIA_LENTO := 0.3  ## A cero, lo que queda de velocidad
 const BATERIA_PREMIO := 1.5  ## Con tres estrellas, dura esto
 const BATERIA_CHISPAZO := 5.0  ## Segundos que se pierden
-const BATERIA_ENCAJA := Vector2(12, 10)  ## Lo que se puede apartar de su sitio en el toro, a lo largo y a lo ancho
+const BATERIA_ENCAJA := Vector2(46, 26)  ## Lo que se puede apartar de su sitio en el toro, a lo largo y a lo ancho: se coloca sola
+const BATERIA_COGE := Vector2(50, 26)  ## Y lo mismo para levantar cualquiera de las dos
 const BATERIA_CARGA := 30.0  ## Si la última se quedó sin enchufar, lo que tarda en haber una llena
 ## Para cada estrella, como mucho, según con qué se mueven las baterías: el toro maniobra peor en ese
 ## hueco. Un bot sin fallos tarda 47 con las traspaletas, 87 con el ágil y 95 con el otro
@@ -153,7 +154,6 @@ const ALEX: TipoVehiculo = preload("res://datos/vehiculos/alex.tres")
 const A_PIE_SEGUNDOS := 15.0  ## De más si se empieza sin el toro teniéndolo: ir a por él y volver
 const A_PIE_CERCA := 40.0  ## Px a los que alcanza una máquina
 const A_PIE_AYUDA := 2.0  ## Precintando él, se tarda la mitad
-const BAJARSE := 0.45  ## Segundos con la A del mando para bajarse con carga
 
 # --- Herramientas ---
 const SEGUNDOS_CEMENTO := 3.0  ## Arreglar un bache o un hueco, con el botón pulsado

@@ -19,7 +19,7 @@ func _grupos() -> Array:
 			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["TRABAJOS DEL ALMACÉN", _trabajos], ["DE VUELTA CON PALETS", _de_vuelta], ["ELEGIR TRABAJO SIN RATÓN", _elegir_trabajo], ["INFORMACIÓN DEL MUELLE", _info_muelle], ["LA PRIMERA VEZ", _primera_vez], ["TECLA C", _tecla_c], ["LA ELÉCTRICA", _electrica], ["MUELLE CASI LLENO", _casi_lleno], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
 		[["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["CONDUCIR HACIA DONDE SE PULSA", _apuntar], ["CONDUCIR CON VOLANTE", _conducir_volante],
 			["CAMINOS DE TIERRA Y PLANTAS", _campo]],
-		[["EL TORO", _toro], ["ESTANTERÍAS", _estanterias], ["MUELLE LLENO", _camiones],
+		[["EL TORO", _toro], ["EL TORO DENTRO DEL CAMIÓN", _toro_en_camion], ["ESTANTERÍAS", _estanterias], ["MUELLE LLENO", _camiones],
 			["CHOCAR CON LA POLICÍA", _choque_policia], ["BOTÓN COBRAR", _boton_cobrar], ["EL JEFE EXPLICA EL COBRO", _explica_cobro]],
 		[["LAS SALAS", _salas], ["LA ANTESALA", _antesala], ["LO QUE ROMPE CAJAS", _romper_cajas], ["SEGUIR EN CADA SALA", _seguir_en_sala]],
 		[["BATERÍA DEL TORO", _bateria]],
@@ -831,10 +831,11 @@ func _bateria() -> void:
 	_es("a cero va lento", [vacia > 30, vacia < llena * 0.4], [true, true])
 	e.free()
 	_reglas_bateria()
+	await _luz_bateria()
 	for con: String in ["traspaleta", "electrica", "toro_agil", "toro"]:
 		await _cambio_entero(con)
 	await _cambio_entero("traspaleta", "enchufada")
-	await _cambio_entero("traspaleta", "corta")
+	await _cambio_entero("traspaleta", "lejos")
 	await _cambio_entero("traspaleta", "", true)
 
 
@@ -850,8 +851,9 @@ func _reglas_bateria() -> void:
 	_es("enchufada no se levanta", [c.levantar(), c.chispazos], [false, 2])
 	c.tocar_lado()
 	_es("desenchufada, sí", c.levantar(), true)
-	_es("corta, pasada, torcida y bien", [Vector2(30, 0), Vector2(-15, 0), Vector2(0, 14), Vector2(5, 5)].map(func(v: Vector2) -> bool: return c.encajar(v, 1.0)), [false, false, false, true])
-	_es("y dice cuál", dados.slice(2), ["corta", "pasada", "torcida"])
+	_es("se levanta y ya no está", c.encajada, false)
+	c.encajar(1.0)
+	_es("dejada, encaja sin fallos", [c.encajada, c.carga, dados.size()], [true, 1.0, 2])
 	c.tocar_llave()
 	_es("con la puerta abierta no arranca", [c.llave, dados[-1]], [false, "puerta"])
 	c.tocar_lado()
@@ -863,6 +865,43 @@ func _reglas_bateria() -> void:
 	c.carga = 1.0
 	c.tocar_llave()
 	_es("cargada, arranca", [c.hecho, c.listo()], [true, true])
+
+
+## La luz sale en cuanto se está debajo, sin llegar al fondo.
+func _luz_bateria() -> void:
+	var n: Node = await _almacen(["toro", "electrica"])
+	n.set_physics_process(false)
+	Guardado.escribir("bateria", 0.0)
+	n.dejar_en_su_plaza()
+	n._subir("traspaleta")
+	var toro: Traspaleta = n._aparcadas.toro
+	toro.position = Bateria.sitio_toro()
+	toro.dir = Vector2i.UP
+	toro.set("rumbo", -PI / 2)
+	n._ocupan.erase("toro")
+	n.sala = Nave.MAQUINAS
+	var b: Bateria = n.bateria
+	var m: Traspaleta = n.traspaleta
+	m.dir = Vector2i.LEFT
+	var mira := func(lejos: float) -> Array:
+		m.position = Bateria.dentro() + Vector2(lejos, 8) - m._punto(m.dir)
+		b.alumbrar()
+		return [b._luz.visible, b._luz.color.g > b._luz.color.r]
+	b.cambio.tocar_llave()
+	b.cambio.tocar_lado()
+	_es("enchufada, luz roja", mira.call(40), [true, false])
+	b.cambio.tocar_lado()
+	_es("lejos no hay luz", mira.call(70)[0], false)
+	_es("debajo, verde", mira.call(45), [true, true])
+	n._usar_horquilla()
+	_es("y se levanta desde ahí", b.lleva() != null, true)
+	b.lleva().set_meta("carga", 1.0)
+	_es("con ella fuera no hay luz", mira.call(70)[0], false)
+	_es("medio dentro, verde", mira.call(42), [true, true])
+	n._usar_horquilla()
+	_es("y se coloca sola", [b.lleva() == null, b.la_de_dentro() != null and b.la_de_dentro().position == Bateria.dentro(), b.cambio.encajada, b.cambio.fallos], [true, true, true, 0])
+	_es("puesta la cargada, se apaga", mira.call(40)[0], false)
+	n.free()
 
 
 ## Jugado de verdad: a pie, con la máquina y maniobrando.
@@ -912,9 +951,9 @@ func _cambio_entero(con: String, mal := "", ensena := false) -> void:
 		_es("y no vuelve a explicarlos", Lecciones.DE_BATERIA.all(func(l: String) -> bool: return l in Guardado.leer("explicado")), true)
 		_es("con la puerta abierta a la vista", [abierta[0], t._dibujo._capas.puerta.visible], [true, false])
 		_es("ningún botón sin poner", dichas.any(func(f: String) -> bool: return "{" in f), false)
-	_es("batería con %s%s" % [con, ", " + mal if mal else ""], [bien, c.hecho, dados], [true, true, {"": [], "enchufada": ["chispazo"], "corta": ["corta"]}[mal]])
+	_es("batería con %s%s" % [con, ", " + mal if mal else ""], [bien, c.hecho, dados], [true, true, {"": [], "enchufada": ["chispazo"], "lejos": []}[mal]])
 	print("    batería con %s %s: %.1f s, %d estrellas" % [con, mal, c.tiempo, c.estrellas()])
-	_es("batería con %s: las estrellas, con su tiempo" % con, [c.maquina, c.estrellas()], [con, 3 if mal == "" else 2])
+	_es("batería con %s: las estrellas, con su tiempo" % con, [c.maquina, c.estrellas()], [con, 2 if mal == "enchufada" else 3])
 	_es("la nueva, llena; la gastada, cargando; y paga", [Bateria.queda(), Guardado.leer("bateria_cargando"), Guardado.leer("apuntes").size()], [1.0, true, 1])
 	_es("el tiempo del pedido casi no corre", cuenta - n.tiempo < 6.0, true)
 	_es("y se puede volver a subir", n.bateria.impide(t), "")
@@ -1214,21 +1253,15 @@ func _a_pie_botones() -> void:
 		_es(modo + ": sube", n.maquina, "traspaleta")
 		var p := _con_carga(n)
 		_pasos(n, 30)
-		if modo == "mando":
-			await pulsa.call("montar")
-			_es("mando: un toque con carga la suelta", [n.traspaleta.palet, n.a_pie()], [null, false])
-			n.traspaleta.usar_horquilla()
-			await pulsa.call("montar", 0.6)
-			_es("mando: mantenida, baja con ella", [n.a_pie(), n._aparcadas.traspaleta.palet], [true, p])
+		if modo != "dedo":
+			var k: Control = n._medidor._teclas[1]
+			_es(modo + ": el equilibrio dice su tecla", [k.visible, k.get_child(0).text], [true, "RB" if modo == "mando" else "E"])
+			n._input(_evento("inclinar_derecha", modo == "mando"))
+			_es(modo + ": enderezar no baja de la máquina", n.a_pie(), false)
 		else:
-			await pulsa.call("montar")
-			_es(modo + ": baja con carga", [n.a_pie(), n._aparcadas.traspaleta.palet], [true, p])
-			if modo == "teclado":
-				_pasos(n, 5)
-				await pulsa.call("montar")
-				await pulsa.call("montar", 0.5)
-				_es("teclado: mantenida solo inclina", n.a_pie(), false)
-				n._bajarse()
+			_es("dedo: el equilibrio, sin teclas", n._medidor._teclas[1].visible, false)
+		await pulsa.call("montar")
+		_es(modo + ": baja con carga", [n.a_pie(), n._aparcadas.traspaleta.palet], [true, p])
 		# Y arreglar un hueco
 		var h: Vector2 = n.huecos[0]
 		n.traspaleta.position = h + Vector2(0, 30)
@@ -1418,7 +1451,7 @@ func _a_pie_primera() -> void:
 	for i in 700:
 		n._physics_process(1 / 60.0)
 	_es("comprado el toro, sigue con la última", n.maquina, "traspaleta")
-	_es("y le manda a por él", n._pista.text, "PULSA E PARA BAJARTE Y VE A LA SALA DE MÁQUINAS A POR EL TORO")
+	_es("y le manda a por él", n._pista.text, "PULSA F PARA BAJARTE Y VE A LA SALA DE MÁQUINAS A POR EL TORO")
 	var con_ella: float = n.tiempo_total
 	n._subir("toro")
 	n.free()
@@ -1677,6 +1710,7 @@ func _vueltas() -> void:
 
 
 func _tienda() -> void:
+	await _filas_tienda()
 	Guardado.escribir("pedido", 11.0)
 	Partida.a_la_tienda = true
 	_es("dice qué ayuda", Vueltas.consejo(), "Próximo pedido: carretera helada. Te ayudan: dirección, frenos y refrigeración")
@@ -2486,6 +2520,57 @@ func _almacen(compras: Array) -> Node:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	return n
+
+
+## Todo lo que se vende se puede señalar y ver entero, y las filas vuelven a subir.
+func _filas_tienda() -> void:
+	_nueva()
+	var t: Node = load("res://escenas/tienda.tscn").instantiate()
+	add_child(t)
+	for pagina in 3:
+		t.abrir_pagina(pagina)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for vuelta in 2:
+			var orden: Array = t.fichas.duplicate()
+			if vuelta:
+				orden.reverse()
+			var vistas := 0
+			for f: Control in orden:
+				f.grab_focus()
+				await get_tree().process_frame
+				vistas += int(t._zona.get_global_rect().grow(1).encloses(f.get_global_rect()))
+			_es("tienda, página %d %s: se ven enteras" % [pagina, "subiendo" if vuelta else "bajando"], vistas, orden.size())
+	t.free()
+
+
+## Los toros no se meten en los palets del camión, pero llegan a cogerlos.
+func _toro_en_camion() -> void:
+	for id: String in ["toro", "toro_agil", "electrica", "traspaleta"]:
+		var n: Node = await _almacen(["toro", "toro_agil", "electrica"])
+		n.set_physics_process(false)
+		n._subir(id)
+		n.sala = Nave.MUELLE
+		n.huecos.clear()
+		n.baches.clear()
+		var t: Traspaleta = n.traspaleta
+		for p: Palet in n.palets:
+			p.position = Vector2(-3000, -3000)
+		var p: Palet = n.palets.filter(func(x: Palet) -> bool: return not x.girado)[0]
+		p.puerta = 1
+		p.casilla = Vector2i(1, 0)
+		p.position = n._caja.centro(p.casilla, p.casillas())
+		t.dir = Vector2i.UP
+		t.set("rumbo", -PI / 2)
+		t.position = Vector2(p.position.x, 330)
+		_pasos(n, 240, Vector2.UP)
+		_es("%s: se para donde se coge" % id, [t.punto_horquilla().y >= p.position.y - n.SE_PASA - 0.1, n.palet_en(t.punto_horquilla()) == p], [true, true])
+		t.usar_horquilla()
+		_es("%s: lo coge y sale" % id, t.palet == p, true)
+		var antes := t.position.y
+		_pasos(n, 60, Vector2.DOWN)
+		_es("%s: marcha atrás" % id, t.position.y > antes + 40, true)
+		n.free()
 
 
 ## Mil tableros de cada tamaño: empiezan sin resolver y, con los cambios que se pueden

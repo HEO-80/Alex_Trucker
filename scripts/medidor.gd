@@ -5,8 +5,11 @@ extends Node2D
 const ANCHO := 104.0
 const ALTO := 16.0
 const TRAMOS := 26
+const AVISA := 25.0  ## Desde aquí se enciende la tecla del lado que endereza
 
 var valor := 0.0
+
+var _teclas: Array[Control] = []  # con qué se endereza, a cada lado
 
 
 func _ready() -> void:
@@ -16,12 +19,26 @@ func _ready() -> void:
 	t.size.x = 120
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(t)
+	for accion: String in ["inclinar_izquierda", "inclinar_derecha"]:
+		var k := Ayuda._tecla("Q")
+		k.custom_minimum_size = Vector2(44, 40)
+		add_child(k)
+		k.set_meta("accion", accion)
+		_teclas.append(k)
 
 
 func mostrar(p_valor: float, donde: Vector2) -> void:
 	visible = true
 	valor = p_valor
 	position = donde.round()
+	for i in 2:
+		var k := _teclas[i]
+		k.visible = not Ui.tactil
+		k.get_child(0).text = Mando.tecla(k.get_meta("accion"))
+		k.reset_size()
+		k.position = Vector2(-ANCHO / 2 - 10 - k.size.x if i == 0 else ANCHO / 2 + 10, -k.size.y / 2)
+		var toca := valor > AVISA if i == 0 else valor < -AVISA
+		k.modulate = Color(1.3, 1.3, 1.3) if toca else Color(1, 1, 1, 0.55)
 	queue_redraw()
 
 
