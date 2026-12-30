@@ -209,7 +209,7 @@ func _empezar() -> void:
 		d.queue_free()
 		Guardado.escribir("moto_presentada", true)
 	estado = AYUDA
-	_panel = Ayuda.mostrar(_interfaz, "EL PAQUETE URGENTE", "OBJETIVO: entrega el paquete en %d segundos.\nEn el aire, inclina la moto para caer con las dos ruedas: ganas velocidad.\nPor la rampa, rápido, se va por arriba. Al tercer golpe, el paquete se rompe.\nCABRA LOCA: en el suelo, inclina atrás para el caballito. En el aire, deja\npulsado inclinar para dar la vuelta, o frena para un tirabuzón." % int(_limite), _controles(), "EMPEZAR", _salir)
+	_panel = Ayuda.mostrar(_interfaz, "EL PAQUETE URGENTE", "OBJETIVO: entrega el paquete en %d segundos.\nEn el aire, inclina la moto para caer con las dos ruedas: ganas velocidad.\nPor la rampa, rápido, se va por arriba. Al tercer golpe, el paquete se rompe.\nCABRA LOCA: en el suelo, inclina atrás para el caballito. En el aire, deja\npulsado inclinar para dar la vuelta, o frena para un tirabuzón." % int(_limite), _controles, "EMPEZAR", _salir)
 
 
 func _controles() -> Array:

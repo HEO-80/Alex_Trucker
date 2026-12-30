@@ -120,8 +120,7 @@ func _montar_movil() -> void:
 func _boton(icono: String, accion: String, x: float, al_tocar: Callable) -> BotonTactil:
 	var b := BotonTactil.crear(icono, Vector2(112, 112))
 	b.poner_en(self, 1.0, Vector2(x, -290))
-	if not Ui.tactil:
-		b.letrero("", accion)
+	b.letrero("", accion)
 	b.tocado.connect(al_tocar)
 	return b
 
@@ -333,8 +332,7 @@ func _poner_opciones(lista: Array) -> void:
 		b.custom_minimum_size = Vector2(390, 96)
 		b.size = b.custom_minimum_size
 		var t := Ui.texto(lista[i].texto, 24)
-		if not Ui.tactil:
-			Mando.rotular(t, str(i), ". " + lista[i].texto)
+		Mando.rotular(t, str(i), ". " + lista[i].texto, lista[i].texto)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

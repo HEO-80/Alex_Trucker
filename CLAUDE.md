@@ -130,6 +130,7 @@ Scripts que hay que conocer:
 - `pista.gd`: campo abierto para tocar el camión, solo en PRUEBAS.
 - `toro.gd` (el ágil y el dibujo en 8 direcciones) y `toro_barato.gd`, que hereda de él.
 - `dibujo_toro.gd`: el toro en 64 direcciones y por capas. No se tuerce ni se funde. Sale de `herramientas/modelos/toro.py`, que se ejecuta primero en Blender y luego en Python, y saca también los iconos. Los dibujos de antes, en `arte_original/toro_antiguo/`.
+- `dibujo_modelo.gd`: las dos traspaletas y Alex del modelo 3D, con el mismo Alex empujando y a pie. Solo en PRUEBAS (`Probar.con_modelo()`) hasta que Héctor diga. Sale de `herramientas/modelos/traspaletas.py`; lo común con el toro está en `taller.py`. Si pasa al juego, hay que quitar sus archivos de lo que no va en la web, en `export_presets.cfg`.
 - `electrica.gd`: la traspaleta eléctrica y su batería (`queda()`, `gastar()`, `cargar()`). El dibujo en 8 direcciones de las dos traspaletas está en `traspaleta.gd`.
 - `nave.gd` (las salas y los pasos, sin gráficos), `nave_guardada.gd` (el almacén a medias) y `plano_nave.gd` (el de la pausa). Las salas están en la misma escena, separadas hacia abajo.
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
@@ -154,7 +155,7 @@ Scripts que hay que conocer:
 - `encargo.gd`: lo que dice el jefe al volver al almacén, con las frases en `datos/encargos.json`.
 - `carga_viaje.gd`: el daño de la carga en la carretera. `pruebas/comparar_viaje.tscn` hace un viaje con un bot y dice cuántas se rompen.
 - `probar.gd` y `menu_pruebas.gd`: el menú de PRUEBAS (F1), solo en versiones de depuración que no sean web. Usa otra partida con `Guardado.apartar()`. Un minijuego nuevo se añade en `Probar.LISTA`; sus botones de pausa y de final pasan por `Probar.al_pausar()` y `Probar.al_acabar()`.
-- `mando.gd`: los botones del mando y los nombres de tecla o botón de los carteles. No se escribe "ESPACIO" a mano: `Mando.tecla()`.
+- `mando.gd`: los botones del mando y los nombres de tecla o botón de los carteles. No se escribe "ESPACIO" a mano: `Mando.tecla()`. Si se cambia de teclado a mando o dedo, avisa a los del grupo "mandos": un cartel nuevo se apunta con `Mando.al_cambiar()` o `Mando.rotular()`.
 - `sonido.gd`: todo el audio pasa por aquí.
 
 Un producto se puede comprar con `disponible = true`, que se pone cuando ya hace algo. `parte` dice en qué parte se vende; con -1 no sale.

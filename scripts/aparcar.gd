@@ -216,7 +216,7 @@ func _empezar() -> void:
 	_jugando(false)
 	estado = AYUDA
 	var texto := "OBJETIVO: mete el camión de culo en la plaza verde,\nrecto y pegado al muelle, sin rozar nada."
-	_panel = Ayuda.mostrar(_interfaz, "MARCHA ATRÁS", texto, _controles(), "SEGUIR" if _primera() else "EMPEZAR", _segundo_cartel)
+	_panel = Ayuda.mostrar(_interfaz, "MARCHA ATRÁS", texto, _controles, "SEGUIR" if _primera() else "EMPEZAR", _segundo_cartel)
 
 
 func _primera() -> bool:
@@ -228,7 +228,7 @@ func _segundo_cartel() -> void:
 	if not _primera():
 		_arrancar()
 		return
-	_panel = Ayuda.mostrar(_interfaz, "CÓMO SE HACE", "Entra, ponte de lado y ve hacia atrás girando.\nMarcha atrás, el culo se va hacia el lado del volante\ny el morro, hacia el otro. Hazle caso al obrero.\nPuedes ir adelante y atrás las veces que quieras.", [], "EMPEZAR", func() -> void:
+	_panel = Ayuda.mostrar(_interfaz, "CÓMO SE HACE", "Entra, ponte de lado y ve hacia atrás girando.\nMarcha atrás, el culo se va hacia el lado del volante\ny el morro, hacia el otro. Hazle caso al obrero.\nPuedes ir adelante y atrás las veces que quieras.", func() -> Array: return [], "EMPEZAR", func() -> void:
 		_panel.queue_free()
 		_arrancar())
 

@@ -84,10 +84,18 @@ func usar_horquilla() -> void:
 
 func _animar(delta: float) -> void:
 	_paso = _paso + vel.length() * delta if vel.length() > 8.0 else 0.0
+	if _modelo:
+		_modelo.andar(vel, delta)
 	_dibujar()
 
 
 func _dibujar() -> void:
+	if Probar.con_modelo() != (_modelo != null):
+		_cambiar_dibujo()
+		_maquina.visible = false
+	if _modelo:
+		_modelo.colocar(0.0, Vector2.ZERO)
+		return
 	var vista := "lado" if dir.x != 0 else ("arriba" if dir.y < 0 else "abajo")
 	var n := int(_paso / LARGO_PASO) % 4 if _paso > 0.0 else 1  # parado, el segundo
 	_alex.texture = _fotogramas[vista][CICLOS[vista][n] - 1]

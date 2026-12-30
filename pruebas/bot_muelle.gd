@@ -87,6 +87,8 @@ func _ir(eje: int, hasta: float) -> bool:
 	var torcido := 14 if _azar.randf() < TORCERSE else 0
 	if teclas == 2 and _alta():
 		torcido = 0  # sin la C, con carga alta no se gira en marcha
+	if _t() is ToroBarato and e.sala == Nave.MAQUINAS:
+		torcido = 0  # un toque de lado lo gira entero, y ahí se va con cuidado
 	var lado := 1.0 if _azar.randf() < 0.5 else -1.0
 	var parado := 0
 	var prisa := 0.75 if _t().palet and not _t().palet.precintado else 1.0  # suelto, con cuidado
@@ -100,8 +102,9 @@ func _ir(eje: int, hasta: float) -> bool:
 			return true
 		var m := Vector2.ZERO
 		m[eje] = clampf(falta / (130.0 if teclas and e.con_toro else 60.0), -prisa, prisa)  # con teclas se suelta antes
-		if absf(m[eje]) < 0.25:
-			m[eje] = 0.25 * signf(falta)
+		var flojo := 0.45 if _t() is ToroBarato and e.sala == Nave.MAQUINAS else 0.25  # marcha atrás, con menos ni se mueve
+		if absf(m[eje]) < flojo:
+			m[eje] = flojo * signf(falta)
 		if torcido > 0 and i > 8:
 			torcido -= 1
 			m[1 - eje] = lado
@@ -140,6 +143,7 @@ func _camino(metas: Array) -> Array:
 			finales[Vector3i(roundi((m[0].x - desde.x) / PASO), roundi((m[0].y - desde.y) / PASO), DIRS.find(m[1]))] = m
 	if finales.is_empty():
 		return []
+	var estrecho: bool = t is ToroBarato and e.sala == Nave.MAQUINAS
 	var centro := Vector3i.ZERO
 	centro = finales.keys()[0]
 	var inicio := Vector3i(0, 0, DIRS.find(t.dir))
@@ -172,11 +176,14 @@ func _camino(metas: Array) -> Array:
 				else:
 					tramos.append([eje, p[eje], pasos[i].z])
 			return [tramos, finales[n]]
-		for d in 4:
+		for giro in (5 if estrecho else 4):
+			var d: int = giro if giro < 4 else n.z
 			var s := Vector3i(n.x, n.y, d) if d != n.z else Vector3i(n.x + DIRS[d].x, n.y + DIRS[d].y, d)
-			if not vale.call(Vector2i(s.x, s.y), d):
+			if giro == 4:  # marcha atrás
+				s = Vector3i(n.x - DIRS[d].x, n.y - DIRS[d].y, d)
+			if not vale.call(Vector2i(s.x, s.y), d) or (estrecho and d != n.z and not _da_la_vuelta(desde + Vector2(n.x, n.y) * PASO, DIRS[n.z], DIRS[d])):
 				continue
-			var c: int = actual + (4 if d != n.z else 1) + (3 if malo.call(Vector2i(s.x, s.y)) else 0)
+			var c: int = actual + (4 if d != n.z else 1 + int(giro == 4)) + (3 if malo.call(Vector2i(s.x, s.y)) else 0)
 			if c < coste.get(s, 1 << 30):
 				coste[s] = c
 				viene[s] = n
@@ -185,6 +192,28 @@ func _camino(metas: Array) -> Array:
 				cubos[c].append(s)
 				ultimo = maxi(ultimo, c)
 	return []
+
+
+## El toro barato, en la sala de máquinas, gira en el sitio antes de moverse.
+func _encarar(d: Vector2i) -> void:
+	if not (_t() is ToroBarato and e.sala == Nave.MAQUINAS):
+		return
+	if absf(angle_difference(_t().rumbo, Vector2(d).angle())) > 1.9:  # para dar la vuelta, primero a un lado
+		await _encarar(Vector2i(-d.y, d.x) if _da_la_vuelta(_t().position, d, Vector2i(-d.y, d.x)) else Vector2i(d.y, -d.x))
+	for k in 90:
+		if absf(angle_difference(_t().rumbo, Vector2(d).angle())) < 0.02:
+			return
+		await _tic(Vector2(d) * 0.3)
+
+
+## Si el toro barato cabe en todos los ángulos de ese cuarto de vuelta. Media vuelta de golpe no sabe.
+func _da_la_vuelta(p: Vector2, de: Vector2i, a: Vector2i) -> bool:
+	if de == -a:
+		return false
+	for k in range(1, 7):
+		if not _t()._cabe_a(p, lerp_angle(Vector2(de).angle(), Vector2(a).angle(), k / 7.0)):
+			return false
+	return true
 
 
 ## Va a una de las metas, dentro de la sala, y se queda encarado.
@@ -198,6 +227,7 @@ func _a_metas(metas: Array) -> bool:
 		var bien := true
 		for tramo: Array in c[0]:
 			await esperar()
+			await _encarar(DIRS[tramo[2]])
 			bien = await _ir(tramo[0], tramo[1])
 			if sigue() and e.sala != sala:  # ha cruzado un paso antes de tiempo: ese camino ya no vale
 				await _frenar()
@@ -209,8 +239,15 @@ func _a_metas(metas: Array) -> bool:
 		if bien:
 			await _frenar()
 			var meta: Array = c[1]
-			await _ir(0, meta[0].x)
-			await _ir(1, meta[0].y)
+			var a_lo_largo := int(meta[1].x == 0)
+			if _t() is ToroBarato and e.sala == Nave.MAQUINAS:  # primero de lado, y ya encarado no se tuerce
+				await _ir(1 - a_lo_largo, meta[0][1 - a_lo_largo])
+				await _frenar()
+				await _encarar(meta[1])
+				await _ir(a_lo_largo, meta[0][a_lo_largo])
+			else:
+				await _ir(0, meta[0].x)
+				await _ir(1, meta[0].y)
 			for k in 3:
 				await _tic(Vector2(meta[1]) * (1.0 if teclas else 0.3))
 			await _frenar()

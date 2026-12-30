@@ -143,7 +143,9 @@ const BATERIA_PREMIO := 1.5  ## Con tres estrellas, dura esto
 const BATERIA_CHISPAZO := 5.0  ## Segundos que se pierden
 const BATERIA_ENCAJA := Vector2(12, 10)  ## Lo que se puede apartar de su sitio en el toro, a lo largo y a lo ancho
 const BATERIA_CARGA := 30.0  ## Si la última se quedó sin enchufar, lo que tarda en haber una llena
-const BATERIA_SEGUNDOS := {3: 60.0, 2: 90.0}  ## Para cada estrella, como mucho
+## Para cada estrella, como mucho, según con qué se mueven las baterías: el toro maniobra peor en ese
+## hueco. Un bot sin fallos tarda 47 con las traspaletas, 87 con el ágil y 95 con el otro
+const BATERIA_SEGUNDOS := {"traspaleta": {3: 60.0, 2: 90.0}, "electrica": {3: 60.0, 2: 90.0}, "toro_agil": {3: 110.0, 2: 165.0}, "toro": {3: 120.0, 2: 180.0}}
 const BATERIA_FALLOS := {3: 0, 2: 1}
 const BATERIA_EUROS := {1: 10.0, 2: 20.0, 3: 30.0}  ## Al cobrar, por estrellas
 const BATERIA_MERITOS := 1

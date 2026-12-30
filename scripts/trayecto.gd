@@ -689,6 +689,7 @@ func _montar_interfaz() -> void:
 	_btn_pausa.offset_right = -16
 	_btn_pausa.offset_top = 16
 	_btn_pausa.offset_bottom = 112
+	Mando.al_cambiar(_interfaz, _poner_mandos)
 
 
 ## Los botones del modo de conducir elegido en Opciones. Se puede cambiar en la pausa.
@@ -757,7 +758,7 @@ func _ver_controles(texto_boton := "CONTINUAR") -> void:
 	if is_instance_valid(_cuadro):
 		_cuadro.queue_free()
 	_cuadro = Ayuda.mostrar(_interfaz, _objetivo()[0], _objetivo()[1],
-		Ayuda.controles_trayecto(), texto_boton, _pausar)
+		Ayuda.controles_trayecto, texto_boton, _pausar)
 
 
 func _notification(que: int) -> void:

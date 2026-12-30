@@ -53,11 +53,11 @@ static func tono(apretado: bool) -> Color:
 	return c
 
 
-## `accion`: en vez del texto, el botón del teclado o del mando que la hace.
+## `accion`: con teclado o mando, en vez del texto, el botón que la hace.
 func letrero(contenido: String, accion := "") -> void:
 	var t := Ui.texto(contenido, 24)
 	if accion != "":
-		Mando.rotular(t, accion)
+		Mando.rotular(t, accion, "", contenido)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(t)
 	t.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)

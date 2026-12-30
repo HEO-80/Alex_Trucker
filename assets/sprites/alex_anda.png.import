@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dphos34xstkd6"
-path="res://.godot/imported/enchufes_unidos.png-c85675de7fff3923fee19f8eab852c09.ctex"
+uid="uid://duu8mr5df1fl1"
+path="res://.godot/imported/alex_anda.png-98f2e690309e4547cf903c2d94617889.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/enchufes_unidos.png"
-dest_files=["res://.godot/imported/enchufes_unidos.png-c85675de7fff3923fee19f8eab852c09.ctex"]
+source_file="res://assets/sprites/alex_anda.png"
+dest_files=["res://.godot/imported/alex_anda.png-98f2e690309e4547cf903c2d94617889.ctex"]
 
 [params]
 

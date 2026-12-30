@@ -121,7 +121,7 @@ func _montar_interfaz() -> void:
 		_botones[lado] = b
 	var lanza := BotonTactil.crear("nevera", Vector2(190, 130))
 	lanza.poner_en(_interfaz, 1.0, Vector2(-202, -142))
-	lanza.letrero("LANZAR", "" if Ui.tactil else "horquilla")
+	lanza.letrero("LANZAR", "horquilla")
 	lanza.tocado.connect(lanzar)
 	_botones.lanzar = lanza
 	# La barra de fuerza, encima del botón
@@ -331,6 +331,6 @@ func _ver_controles(texto_boton := "CONTINUAR") -> void:
 	estado = PAUSA
 	if is_instance_valid(_panel):
 		_panel.queue_free()
-	var filas := [[["izquierda", "derecha"], "Apuntar"], [["LANZAR" if Ui.tactil else Mando.tecla("horquilla")], "Lanzar con la fuerza de la barra"]]
+	var filas := func() -> Array: return [[["izquierda", "derecha"], "Apuntar"], [["LANZAR" if Ui.tactil else Mando.tecla("horquilla")], "Lanzar con la fuerza de la barra"]]
 	_panel = Ayuda.mostrar(_interfaz, "PEDIDO %d: CURLING DE NEVERAS" % pedido,
 		"OBJETIVO: lanza las %d neveras a las dianas.\nCada punto son %s. Puedes empujar las que ya están." % [_rotas.size(), Ui.euros(Ajustes.CURLING_EUROS)], filas, texto_boton, _pausar)

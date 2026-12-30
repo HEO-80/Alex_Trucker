@@ -45,7 +45,7 @@ var _toques := {}  # dedo -> "mover" | "inclinar" | "horquilla"
 var _inicio_mover := Vector2.ZERO
 var _inicio_inclinar := 0.0
 var _arrastre := Vector2.ZERO
-var _cruz := {}  # solo en el móvil: lado -> BotonTactil
+var _cruz := {}  # lado -> BotonTactil. Solo se ve jugando con el dedo
 var _inclinar_tactil := 0.0
 
 var _mundo: Node2D
@@ -568,7 +568,7 @@ func _ver_controles(texto_boton := "CONTINUAR") -> void:
 	if is_instance_valid(_panel):
 		_panel.queue_free()
 	var o := _objetivo()
-	_panel = Ayuda.mostrar(_interfaz, o[0], o[1], Ayuda.controles_almacen(), texto_boton, _continuar)
+	_panel = Ayuda.mostrar(_interfaz, o[0], o[1], Ayuda.controles_almacen, texto_boton, _continuar)
 
 
 func _continuar() -> void:
@@ -618,7 +618,7 @@ func _poner_dedo(dedo: int, pos: Vector2) -> void:
 	if _btn_pausa.get_global_rect().has_point(pos):
 		return
 	for b: BotonTactil in _cruz.values():
-		if b.get_global_rect().has_point(pos):
+		if b.visible and b.get_global_rect().has_point(pos):
 			return
 	if _btn_horquilla.visible and _btn_horquilla.get_global_rect().has_point(pos):
 		_toques[dedo] = "horquilla"
@@ -678,13 +678,13 @@ func _montar_interfaz() -> void:
 	_txt_estado = _marcador("CARGA:", 0.0, Vector2(4, 48))
 
 	# En el móvil, la cruz de flechas a la izquierda y los otros dos, uno sobre otro a la derecha
-	if Ui.tactil:
-		_cruz = BotonTactil.cruz(_interfaz)
-	_btn_horquilla = _boton_tactil("SUBIR / BAJAR", 1.0 if Ui.tactil else 0.0, -136.0 if Ui.tactil else -12.0)
+	_cruz = BotonTactil.cruz(_interfaz)
+	_btn_horquilla = _boton_tactil("SUBIR / BAJAR", 1.0, -136.0)
 	_btn_inclinar = _boton_tactil("INCLINAR", 1.0, -12.0)
-	if not Ui.tactil:
-		_letrero_tecla(_btn_horquilla, "horquilla")
-		_letrero_tecla(_btn_inclinar, "inclinar")
+	_letrero_tecla(_btn_horquilla, "horquilla")
+	_letrero_tecla(_btn_inclinar, "inclinar")
+	_colocar_botones()
+	Mando.al_cambiar(_interfaz, _al_cambiar_mando)
 	var icono := TextureRect.new()
 	icono.texture = load("res://assets/sprites/icono_horquilla.png")
 	_centrar_icono(_btn_horquilla, icono, Rect2(56, 8, 68, 68))
@@ -703,8 +703,31 @@ func _montar_interfaz() -> void:
 	_anclar(_btn_pausa, 1.0, 0.0, Vector2(-8, 6))
 
 
+## Con el dedo, los botones van a mano; con teclado o mando solo dicen qué tecla es.
+func _colocar_botones() -> void:
+	for b: BotonTactil in _cruz.values():
+		b.visible = Ui.tactil and estado != Estado.FIN
+	_recolocar(_btn_horquilla, 1.0 if Ui.tactil else 0.0, -136.0 if Ui.tactil else -12.0)
+	_btn_inclinar.modulate = BotonTactil.tono(false)
+
+
+## Se ha pasado del teclado al mando o al dedo, o al revés.
+func _al_cambiar_mando() -> void:
+	_soltar_dedos()
+	_colocar_botones()
+
+
+func _recolocar(b: Control, x: float, y: float) -> void:
+	_pegar(b, x, 1.0, Vector2(12 if x == 0.0 else -12, y))
+	b.modulate = BotonTactil.tono(false)
+
+
 func _anclar(c: Control, x: float, y: float, desvio: Vector2) -> void:
 	_interfaz.add_child(c)
+	_pegar(c, x, y, desvio)
+
+
+func _pegar(c: Control, x: float, y: float, desvio: Vector2) -> void:
 	c.anchor_left = x
 	c.anchor_right = x
 	c.anchor_top = y
@@ -740,8 +763,8 @@ func _boton_tactil(contenido: String, x: float, y: float) -> Control:
 	p.add_theme_stylebox_override("panel", Ui.estilo_panel(0.82))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.custom_minimum_size = Vector2(180, 112)
-	_anclar(p, x, 1.0, Vector2(12 if x == 0.0 else -12, y))
-	p.modulate = BotonTactil.tono(false)
+	_interfaz.add_child(p)
+	_recolocar(p, x, y)
 	var t := Ui.texto(contenido, 21)
 	t.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	t.offset_top = -36

@@ -36,7 +36,8 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Muelle lleno: vaciar y llenar varios camiones | Hecho |
 | La nave: antesala, sala de máquinas y almacén mediano | Hecho. Falta que Héctor la pruebe |
 | Traspaleta eléctrica | Hecho. Falta que Héctor la pruebe |
-| Giro sin saltos de toros y traspaletas | Hecho, con los dibujos de siempre. Falta que Héctor lo pruebe |
+| Giro sin saltos de toros y traspaletas | Hecho: el toro, en 3D; las traspaletas, con los dibujos de siempre. Falta que Héctor lo pruebe |
+| Traspaletas y Alex sacados de un modelo 3D | Solo en PRUEBAS, hasta que Héctor dé el visto bueno |
 | Toro en 64 direcciones, sacado de un modelo 3D | Hecho: es el toro del juego. Los de antes están en `arte_original/toro_antiguo/` |
 | Trabajos del almacén: descargar, guardar, preparar y traer palets | Hecho. Falta que Héctor los pruebe |
 | Tres sitios de descarga distintos, cada uno con su minijuego | Pendiente. Ahora es siempre el mismo |
@@ -400,7 +401,7 @@ La batería del toro dura unos dos pedidos moviéndose y avisa al 20 %. Se cambi
 
 - **Con qué:** la traspaleta normal, la eléctrica u otro toro, si se tiene. La mecánica es la de cada una: la normal y la eléctrica maniobran en poco sitio; el toro es largo y cuesta más encajarla.
 - **Fallos:** desenchufar o levantar con algo conectado (chispazo, 5 segundos), no encajarla, encender sin enchufar, con la puerta abierta o con una sin carga, y acabar sin dejar la gastada cargando. Si no se deja cargando, la próxima vez no hay ninguna llena y hay que esperar 30 segundos.
-- **Estrellas:** tres, sin fallos y en 60 segundos; la batería dura entonces un 50 % más. Dos, con un fallo y en 90. Se cobran 10, 20 o 30 € y 1 mérito. No cuenta en la vuelta de 12.
+- **Estrellas:** tres, sin fallos y a tiempo; la batería dura entonces un 50 % más. Dos, con un fallo o más despacio. El tiempo depende de la máquina: 60 y 90 segundos con las traspaletas, 110 y 165 con el toro ágil, y 120 y 180 con el barato. Un bot sin fallos tarda 47, 87 y 95. Se cobran 10, 20 o 30 € y 1 mérito. No cuenta en la vuelta de 12.
 - Se puede dejar a medias y salir de la partida: todo sigue donde estaba.
 - Suelto, entre pedidos, en RETOS y en PRUEBAS, se juega en la misma sala, sin palets.
 

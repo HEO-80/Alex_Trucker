@@ -56,8 +56,7 @@ func _preguntar(linea: Dictionary, opciones: Array) -> int:
 	pila.offset_bottom = -286
 	for i in opciones.size():
 		var b := Ui.boton(opciones[i], 860)
-		if not Ui.tactil:
-			Mando.rotular(b, str(i), ". " + opciones[i])
+		Mando.rotular(b, str(i), ". " + opciones[i], opciones[i])
 		b.add_theme_font_size_override("font_size", 32)
 		b.pressed.connect(elegida.emit.bind(i))
 		pila.add_child(b)

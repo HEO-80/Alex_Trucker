@@ -70,7 +70,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `53_campo_obstaculos.jpeg` | Sí | Árboles y matorrales de la carretera |
 | `56_motor_turbo.jpeg` | Sí | Fichas de motor y turbo |
 | `57_bateria_toro_1.jpeg` | No | El primer toro de lado y sin nadie, y con el hueco abierto |
-| `57_bateria_toro_2.jpeg` | En parte | Cambio de batería: toro desde atrás, enchufes y llave. El hueco se abre por detrás y no vale. Las baterías y el cargador son ya los de `64_toro_auxiliar`. Sobran la mesa de rodillos y los guantes |
+| `57_bateria_toro_2.jpeg` | No | Era de la pantalla antigua del cambio de batería, ya borrada: toro desde atrás, enchufes y llave |
 | `57_camino_tierra.jpeg` | Sí | Los atajos |
 | `60_sala_maquinas.jpeg` | Sí | La sala de máquinas |
 | `62_almacen_mediano_entradas.jpeg` | Sí | El almacén mediano, con sus dos entradas |
@@ -85,6 +85,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | Imagen | De dónde sale | Dónde |
 |---|---|---|
 | `assets/sprites/toro.png` | `herramientas/modelos/toro.py` y `toro.blend`. Su recorte está en `datos/toro.json` | El toro en 64 direcciones, con y sin Alex, y la puerta de la batería. De ahí salen también `toro_lado` (tienda), `toro_lado_vacio` (botones y aparcado) y `toro_horquilla` (estanterías) |
+| `assets/sprites/traspaletas.png`, `alex_empuja.png` y `alex_anda.png` | `herramientas/modelos/traspaletas.py`, `taller.py` y `traspaletas.blend`. Sus recortes, en `datos/` con el mismo nombre | Las dos traspaletas y Alex con ellas, en 64 direcciones, y Alex a pie en 32. Solo en PRUEBAS; no van en la web |
 
 ## Del cambio de batería, sin colocar del todo
 
@@ -114,7 +115,7 @@ El texto para Leonardo está en `docs/prompts_leonardo.md`.
 
 ## Preparadas que no usa nadie
 
-En `assets/sprites/`: las de la pantalla antigua de la batería (`bateria_*`, `enchufe*`, menos `bateria_verde`), `estanteria`, `palet_gris_deco`, `alex_cara_tranquilo`, `icono_derecha`, `icono_izquierda`, `icono_mudo`, `icono_sonido` y `trafico_rival_*`.
+En `assets/sprites/`: `estanteria`, `palet_gris_deco`, `alex_cara_tranquilo`, `icono_derecha`, `icono_izquierda`, `icono_mudo`, `icono_sonido` y `trafico_rival_*`.
 
 ## Otras carpetas
 

@@ -19,7 +19,7 @@ const NOMBRES := {  ## Con teclado y con mando
 	"acelerar": ["FLECHA ARRIBA", "RT"], "atras": ["FLECHA ABAJO", "LT"], "volante": ["FLECHAS", "PALANCA"], "freno": ["ESPACIO", "LT"],
 	"despacio": ["C", "PALANCA"], "horquilla": ["ESPACIO", "A"], "girar": ["R", "X"], "pausa": ["ESC", "START"], "info": ["I", "SELECT"],
 	"inclinar_izquierda": ["Q", "LB"], "inclinar_derecha": ["E", "RB"], "inclinar": ["Q / E", "LB / RB"],
-	"moverse": ["WASD", "PALANCA"], "plantarse": ["INTRO", "Y"], "montar": ["E", "A"], "usar": ["C", "X"],
+	"moverse": ["WASD", "PALANCA"], "plantarse": ["INTRO", "Y"], "montar": ["E", "A"], "usar": ["C", "X"], "saltar": ["ESC", "B"],
 	"0": ["1", "X"], "1": ["2", "Y"], "2": ["3", "B"],
 }
 const PEDALES := {"acelerar": JOY_AXIS_TRIGGER_RIGHT, "atras": JOY_AXIS_TRIGGER_LEFT}  ## Los gatillos, solo en la carretera
@@ -54,22 +54,51 @@ static func preparar() -> void:
 		InputMap.action_add_event(accion, g)
 
 
-## Si con esto se pasa de teclado a mando o al revés.
+## Si con esto se pasa del teclado al mando o al dedo, o al revés. Los toques que inventa Godot con el
+## ratón, y al revés, no cuentan; tampoco las teclas del móvil al escribir ni su botón de volver.
 static func cambia(evento: InputEvent) -> bool:
-	var antes := activo
+	var antes := [activo, Ui.tactil]
 	if evento is InputEventJoypadButton or (evento is InputEventJoypadMotion and absf(evento.axis_value) > 0.5):
 		activo = true
-	elif evento is InputEventKey or evento is InputEventMouseButton or evento is InputEventScreenTouch:
+		Ui.tactil = false
+	elif evento.device == InputEvent.DEVICE_ID_EMULATION:
+		return false
+	elif evento is InputEventScreenTouch:
 		activo = false
-	return activo != antes
+		Ui.tactil = true
+	elif evento is InputEventMouseButton or (evento is InputEventKey and not _del_movil(evento)):
+		activo = false
+		Ui.tactil = false
+	return [activo, Ui.tactil] != antes
+
+
+static func _del_movil(evento: InputEventKey) -> bool:
+	return Ui.tactil and (DisplayServer.virtual_keyboard_get_height() > 0 or evento.keycode in [KEY_BACK, KEY_VOLUMEUP, KEY_VOLUMEDOWN, KEY_VOLUMEMUTE] or (evento.keycode == KEY_NONE and evento.physical_keycode == KEY_NONE))
+
+
+## Lo que haga falta rehacer al pasar de uno a otro. Dura lo que dure el nodo.
+static func al_cambiar(nodo: Node, que: Callable) -> void:
+	nodo.set_meta("al_cambiar", que)
+	nodo.add_to_group("mandos")
+
+
+## Avisa a todo lo que hay a la vista. Lo llama pantalla.gd.
+static func avisar(arbol: SceneTree) -> void:
+	for t: Control in arbol.get_nodes_in_group("teclas"):
+		repasar(t)
+	for n: Node in arbol.get_nodes_in_group("mandos"):
+		if is_instance_valid(n) and not n.is_queued_for_deletion():
+			n.get_meta("al_cambiar").call()
 
 
 static func tecla(accion: String) -> String:
 	return NOMBRES[accion][int(activo)]
 
 
-## Un cartel fijo con el nombre del botón: cambia solo al coger o dejar el mando.
-static func rotular(t: Control, accion: String, resto := "") -> void:
+## Un cartel fijo con el nombre del botón: cambia solo al coger o dejar el mando. `dedo`: lo que pone
+## jugando con el dedo, que no hay tecla.
+static func rotular(t: Control, accion: String, resto := "", dedo := "") -> void:
+	t.set_meta("dedo", dedo)
 	t.set_meta("accion", accion)
 	t.set_meta("resto", resto)
 	t.add_to_group("teclas")
@@ -77,7 +106,7 @@ static func rotular(t: Control, accion: String, resto := "") -> void:
 
 
 static func repasar(t: Control) -> void:
-	t.set("text", tecla(t.get_meta("accion")) + t.get_meta("resto"))
+	t.set("text", t.get_meta("dedo") if Ui.tactil else tecla(t.get_meta("accion")) + t.get_meta("resto"))
 
 
 ## La respuesta que se elige con 1, 2, 3 o con X, Y, B, desde 0, o -1.

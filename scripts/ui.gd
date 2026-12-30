@@ -1,7 +1,8 @@
 class_name Ui
 ## Estilo común de la interfaz: paneles, textos y botones como en la referencia.
 
-## Si se juega con el dedo: decide si los avisos hablan de teclas o de botones
+## Si se juega con el dedo: decide si los avisos hablan de teclas o de botones. Cambia solo al usar
+## otra cosa: ver mando.gd
 static var tactil := OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 
 
@@ -67,12 +68,15 @@ static func boton(contenido: String, ancho := 260.0) -> Button:
 	var normal := _estilo_boton("boton_vacio", 0)
 	var pulsado := _estilo_boton("boton_vacio_pulsado", 4)
 	var foco := _estilo_boton("boton_vacio", 0)
-	foco.modulate_color = Color(1.25, 1.25, 1.25) if tactil else Color(1.9, 1.6, 0.75)  # con mando o teclado hay que ver cuál es
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", foco)
 	b.add_theme_stylebox_override("pressed", pulsado)
 	b.add_theme_stylebox_override("hover_pressed", pulsado)
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new() if tactil else foco)
+	var resalta := func() -> void:  # con mando o teclado hay que ver cuál es
+		foco.modulate_color = Color(1.25, 1.25, 1.25) if tactil else Color(1.9, 1.6, 0.75)
+		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new() if tactil else foco)
+	resalta.call()
+	Mando.al_cambiar(b, resalta)
 	return b
 
 
@@ -267,12 +271,13 @@ static func avisar(padre: Node, titulo: String, mensaje: String) -> Control:
 	return c
 
 
-static func poner_mensaje(c: Control, contenido: String) -> void:
+static func poner_mensaje(c: Control, contenido: String) -> Label:
 	var t := texto(contenido, 26)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var columna: Control = c.get_meta("columna")
 	columna.add_child(t)
 	columna.move_child(t, 1)
+	return t
 
 
 static func boton_icono(nombre: String) -> Button:

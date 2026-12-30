@@ -422,8 +422,13 @@ func _montar_interfaz() -> void:
 ## En la primera parte no hay que conducir.
 func _ver_mandos(si: bool) -> void:
 	for c in _tactiles:
-		c.visible = si and c != _btn_horquilla
+		c.visible = si and c != _btn_horquilla and (Ui.tactil or c == _btn_inclinar)
 	_c_tiempo.visible = si
+
+
+func _al_cambiar_mando() -> void:
+	super()
+	_ver_mandos(fase == Fase.LLEVAR and estado != Estado.FIN)
 
 
 func _input(evento: InputEvent) -> void:

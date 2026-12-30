@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dociamyn6dpbc"
-path="res://.godot/imported/bateria_roja.png-42954c9cc59bd30b5f1b5e1921d3cc59.ctex"
+uid="uid://cg2lttdx3pnd1"
+path="res://.godot/imported/traspaletas.png-3f9bdfbe7f9861b9551b5c0441999183.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/bateria_roja.png"
-dest_files=["res://.godot/imported/bateria_roja.png-42954c9cc59bd30b5f1b5e1921d3cc59.ctex"]
+source_file="res://assets/sprites/traspaletas.png"
+dest_files=["res://.godot/imported/traspaletas.png-3f9bdfbe7f9861b9551b5c0441999183.ctex"]
 
 [params]
 

@@ -864,32 +864,9 @@ def iconos():
 
 
 def bateria():
-    """El cambio de batería: el toro desde atrás y lo de alrededor. El hueco de esta hoja se
-    abre por detrás y no vale; si llega el que se abre por la derecha, se prepara solo."""
-    print("Cambio de batería (57 y 64)")
-    h = quitar_magenta(abrir("57_bateria_toro_2.jpeg"))
-    pieza(h, (600, 100, 1120, 1020), 270, "bateria_toro")
-    pieza(h, (1600, 1180, 1830, 1300), 130, "enchufes_unidos")
-    pieza(h, (1850, 1150, 2135, 1330), 160, "enchufes_chispas")
-    # Cada enchufe por separado, sin las chispas
-    for x0, x1, nombre in ((1850, 1988, "enchufe_izquierdo"), (1994, 2135, "enchufe_derecho")):
-        a = limpiar(h[1180:1300, x0:x1], solo_mayor=True)
-        guardar(reducir(a, 72 * DOBLE / a.shape[1]), nombre)
-    pieza(h, (2150, 1150, 2370, 1330), 84, "bateria_llave")
-    # El otro toro, el que la saca y la mete, con la horquilla aparte; las baterías, y su soporte
-    h = quitar_magenta(abrir("64_toro_auxiliar.png,.jpeg"))
-    pieza(h, (440, 90, 1370, 880), 418, "bateria_otro_toro")
-    pieza(h, (90, 1120, 610, 1450), 226, "bateria_horquilla")
-    pieza(h, (670, 1065, 1180, 1450), 174, "bateria_verde")
-    pieza(h, (1225, 1065, 1735, 1450), 174, "bateria_roja")
-    pieza(h, (1920, 960, 2160, 1232), 58, "bateria_cargador")
-    pieza(h, (1780, 1232, 2230, 1450), 118, "bateria_soporte")
-    if (ORIGEN / "57_bateria_toro.png").exists():
-        # La mitad derecha de la fila de arriba: abierto por el lateral, al mismo tamaño
-        n = quitar_magenta(abrir("57_bateria_toro.png"))
-        alto, ancho = n.shape[:2]
-        cerrado, abierto = (limpiar(n[:int(alto * 0.68), a:b], solo_mayor=True) for a, b in ((0, ancho // 2), (ancho // 2, ancho)))
-        guardar(reducir(abierto, 270 * DOBLE / cerrado.shape[1]), "bateria_toro_abierto")
+    """La batería verde, que es el icono del cambio de batería."""
+    print("Cambio de batería (64)")
+    pieza(quitar_magenta(abrir("64_toro_auxiliar.png,.jpeg")), (670, 1065, 1180, 1450), 174, "bateria_verde")
 
 
 def alex_andando():

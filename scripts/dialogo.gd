@@ -22,6 +22,7 @@ const TIPOS := {
 ## Cada línea: {"nombre", "cara", "texto"} y, si no es normal, "tipo": "grito" o "piensa".
 ## Alex sale a la derecha y los demás a la izquierda.
 var lineas: Array = []
+var saltar := false  ## Con un botón SALTAR, que lo quita entero. Se pone antes de enseñarlo
 var indice := -1
 
 var _fila := Control.new()
@@ -68,6 +69,8 @@ func _ready() -> void:
 	_bocadillo.add_child(_texto)
 	_sigue = Ui.texto("...", 30, TINTA, 0)
 	_bocadillo.add_child(_sigue)
+	if saltar:
+		_poner_saltar()
 	siguiente()
 
 
@@ -116,8 +119,48 @@ func _process(delta: float) -> void:
 	_sigue.modulate.a = 0.0 if _texto.visible_ratio < 1.0 else 0.5 + 0.5 * sin(Time.get_ticks_msec() / 200.0)
 
 
+func _poner_saltar() -> void:
+	var b := Ui.boton("SALTAR", 220)
+	b.focus_mode = Control.FOCUS_NONE  # la horquilla es para avanzar
+	b.pressed.connect(acabar)
+	add_child(b)
+	b.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	b.offset_left = -110
+	b.offset_right = 110
+	b.offset_top = 14
+	b.offset_bottom = 110
+	var t := Ui.texto("", 24, Ui.AMARILLO, 10)
+	Mando.rotular(t, "saltar")
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_child(t)
+	t.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	t.offset_top = -4
+	t.offset_bottom = 28
+
+
+## Quita lo que queda por decir.
+func acabar() -> void:
+	if indice < lineas.size():
+		indice = lineas.size() - 1
+		siguiente()
+
+
+## Lo mismo con otras palabras, por donde iba: al cambiar de teclado a mando o a dedo.
+func reescribir(nuevas: Array) -> void:
+	lineas = nuevas
+	if indice < lineas.size() and _texto.text != lineas[indice].texto:
+		var entero := _texto.visible_ratio >= 1.0
+		_texto.text = lineas[indice].texto
+		if entero:
+			_texto.visible_ratio = 1.0
+
+
 # Sin tratar: así los botones (Saltar) se quedan con su propia pulsación.
 func _unhandled_input(evento: InputEvent) -> void:
+	if saltar and evento.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		acabar()
+		return
 	var toca: bool = evento is InputEventScreenTouch and evento.pressed
 	if toca or evento.is_action_pressed("horquilla") or evento.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()

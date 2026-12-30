@@ -277,6 +277,7 @@ func _ver_cartel() -> void:
 		if _explica == 0:
 			texto %= ["la palanca" if Mando.activo else "las flechas", Mando.tecla("horquilla")]
 	_cartel = Cartel.new(texto)
+	Mando.al_cambiar(_cartel, _ver_cartel)
 	_tablero.add_child(_cartel)
 	_cartel.position = Vector2(4, 80)
 

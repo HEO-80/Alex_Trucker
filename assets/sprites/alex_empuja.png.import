@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bfmbyujkns0ei"
-path="res://.godot/imported/enchufes_chispas.png-6a258a319c859c45d891403413406267.ctex"
+uid="uid://ekx6c7w2gjic"
+path="res://.godot/imported/alex_empuja.png-59da4d5a70fb2e277015884a6294c780.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/enchufes_chispas.png"
-dest_files=["res://.godot/imported/enchufes_chispas.png-6a258a319c859c45d891403413406267.ctex"]
+source_file="res://assets/sprites/alex_empuja.png"
+dest_files=["res://.godot/imported/alex_empuja.png-59da4d5a70fb2e277015884a6294c780.ctex"]
 
 [params]
 

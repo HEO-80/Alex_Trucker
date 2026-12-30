@@ -138,7 +138,7 @@ func cambiar(con: String, mal := "") -> bool:
 	await bajar()
 	ok = await usar_en(Bateria.sitio(1) + Vector2(0, 40), "ENCHUFARLA") and await usar_en(Bateria.sitio(0) + Vector2(0, 40), "DESENCHUFARLA")
 	ok = ok and await coger_maquina(con)
-	if not ok or not await _a_metas([[Bateria.sitio(0) - Vector2(0, -90) - Vector2(0, _t()._punto(Vector2i.UP).y), Vector2i.UP]]):
+	if not ok or not await _a_metas([[Bateria.sitio(0) + Vector2(0, _lejos()) - Vector2(0, _t()._punto(Vector2i.UP).y), Vector2i.UP]]):
 		return false
 	await _arrimar(Bateria.sitio(0), 1)
 	await _pulsar()
@@ -146,6 +146,11 @@ func cambiar(con: String, mal := "") -> bool:
 		return false
 	await bajar()
 	return await usar_en(lado, "ENCHUFAR") and await usar_en(lado, "CERRAR") and await usar_en(toro + Vector2(-58, 0), "ENCENDER")
+
+
+## A cuánto de los cargadores se encara. El toro barato necesita más sitio para girar con la batería.
+func _lejos() -> float:
+	return 125.0 if _t() is ToroBarato else 90.0
 
 
 func _delante_del_toro() -> bool:
@@ -166,7 +171,7 @@ func _sacar(p: Palet) -> bool:
 
 
 func _dejar(sitio: Vector2) -> bool:
-	if not await _a_metas([[sitio + Vector2(0, 90) - _t()._punto(Vector2i.UP), Vector2i.UP]]):
+	if not await _a_metas([[sitio + Vector2(0, _lejos()) - _t()._punto(Vector2i.UP), Vector2i.UP]]):
 		return false
 	await _arrimar(sitio, 1)
 	await _pulsar()

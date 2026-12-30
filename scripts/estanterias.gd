@@ -591,6 +591,10 @@ func _ver_controles(texto_boton := "CONTINUAR") -> void:
 	if is_instance_valid(_panel):
 		_panel.queue_free()
 	var o := _objetivo()
+	_panel = Ayuda.mostrar(_interfaz, o[0], o[1], _controles, texto_boton, _continuar)
+
+
+func _controles() -> Array:
 	var filas := [[Ayuda.FLECHAS, "Moverse. De frente: centrar y subir la horquilla"]]
 	if Ui.tactil:
 		filas.append([["BOTÓN"], "Delante de una estantería, verla de frente"])
@@ -598,7 +602,7 @@ func _ver_controles(texto_boton := "CONTINUAR") -> void:
 	else:
 		filas.append([[Mando.tecla("horquilla")], "Ver la estantería. De frente, mantener para entrar"])
 		filas.append([[Mando.tecla("girar")], "De frente, salir"])
-	_panel = Ayuda.mostrar(_interfaz, o[0], o[1], filas, texto_boton, _continuar)
+	return filas
 
 
 func _montar_interfaz() -> void:

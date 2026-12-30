@@ -17,13 +17,25 @@ static func toca(clave: String) -> bool:
 	return true
 
 
-## `filas`: [teclas o iconos, qué hacen].
-static func mostrar(padre: Node, titulo: String, objetivo: String, filas: Array, texto_boton: String, cerrar: Callable) -> Control:
+## `filas`: da una lista de [teclas o iconos, qué hacen]. Se vuelve a pedir al cambiar de mando.
+static func mostrar(padre: Node, titulo: String, objetivo: String, filas: Callable, texto_boton: String, cerrar: Callable) -> Control:
 	var c := Ui.cuadro(padre, titulo, [], [[texto_boton, cerrar]], -1, false)
 	var columna: Control = c.get_meta("columna")
 	var meta := Ui.texto(objetivo, 27)
 	meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var lista: Array[Control] = [meta]
+	columna.add_child(meta)
+	columna.move_child(meta, 1)
+	_poner_filas(c, filas.call())
+	Mando.al_cambiar(c, func() -> void: _poner_filas(c, filas.call()))
+	return c
+
+
+static func _poner_filas(c: Control, filas: Array) -> void:
+	var columna: Control = c.get_meta("columna")
+	for vieja: Control in c.get_meta("filas", []):
+		columna.remove_child(vieja)
+		vieja.queue_free()
+	var lista: Array[Control] = []
 	for f in filas:
 		var linea := HBoxContainer.new()
 		linea.add_theme_constant_override("separation", 8)
@@ -39,9 +51,9 @@ static func mostrar(padre: Node, titulo: String, objetivo: String, filas: Array,
 		lista.append(linea)
 	for i in lista.size():
 		columna.add_child(lista[i])
-		columna.move_child(lista[i], 1 + i)
+		columna.move_child(lista[i], 2 + i)
+	c.set_meta("filas", lista)
 	_encoger(c)
-	return c
 
 
 ## Con mucho texto y muchas filas no cabría en la pantalla: se ve entero, más pequeño.
@@ -50,6 +62,8 @@ static func _encoger(c: Control) -> void:
 	await c.get_tree().process_frame
 	if not is_instance_valid(c):
 		return
+	c.scale = Vector2.ONE
+	c.position.y = 0
 	var alto: float = c.get_meta("columna").get_parent().size.y
 	if alto > c.size.y - 12.0:  # al no caber, empieza en el borde de arriba
 		c.pivot_offset = Vector2(c.size.x / 2, 0)

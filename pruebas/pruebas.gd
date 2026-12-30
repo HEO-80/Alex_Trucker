@@ -831,7 +831,7 @@ func _bateria() -> void:
 	_es("a cero va lento", [vacia > 30, vacia < llena * 0.4], [true, true])
 	e.free()
 	_reglas_bateria()
-	for con: String in ["traspaleta", "electrica", "toro_agil"]:
+	for con: String in ["traspaleta", "electrica", "toro_agil", "toro"]:
 		await _cambio_entero(con)
 	await _cambio_entero("traspaleta", "enchufada")
 	await _cambio_entero("traspaleta", "corta")
@@ -869,20 +869,21 @@ func _reglas_bateria() -> void:
 ## Con `ensena`, el jefe va explicando cada paso.
 func _cambio_entero(con: String, mal := "", ensena := false) -> void:
 	var dichas := []
-	var n: Node = await _almacen(["toro", "electrica"] + (["toro_agil"] if con == "toro_agil" else []))
+	var enfermo := "toro_agil" if con == "toro" else "toro"
+	var n: Node = await _almacen(["toro", "electrica"] + (["toro_agil"] if con.begins_with("toro") else []))
 	n.set_physics_process(false)
 	Guardado.escribir("bateria", 0.0)
 	Guardado.escribir("explicado", ["maquinas"])
 	n.dejar_en_su_plaza()
-	var t: Traspaleta = n._aparcadas.toro
+	var t: Traspaleta = n._aparcadas[enfermo]
 	t.position = Bateria.sitio_toro() + Vector2(9, 12)
 	t.dir = Vector2i.UP
-	t.rumbo = -PI / 2
+	t.set("rumbo", -PI / 2)
 	n.traspaleta.queue_free()
 	n.traspaleta = t
-	n._aparcadas.erase("toro")
-	n._ocupan.erase("toro")
-	n.maquina = "toro"
+	n._aparcadas.erase(enfermo)
+	n._ocupan.erase(enfermo)
+	n.maquina = enfermo
 	n.con_toro = true
 	n.sala = Nave.MAQUINAS
 	n._bajarse()
@@ -913,6 +914,7 @@ func _cambio_entero(con: String, mal := "", ensena := false) -> void:
 		_es("ningún botón sin poner", dichas.any(func(f: String) -> bool: return "{" in f), false)
 	_es("batería con %s%s" % [con, ", " + mal if mal else ""], [bien, c.hecho, dados], [true, true, {"": [], "enchufada": ["chispazo"], "corta": ["corta"]}[mal]])
 	print("    batería con %s %s: %.1f s, %d estrellas" % [con, mal, c.tiempo, c.estrellas()])
+	_es("batería con %s: las estrellas, con su tiempo" % con, [c.maquina, c.estrellas()], [con, 3 if mal == "" else 2])
 	_es("la nueva, llena; la gastada, cargando; y paga", [Bateria.queda(), Guardado.leer("bateria_cargando"), Guardado.leer("apuntes").size()], [1.0, true, 1])
 	_es("el tiempo del pedido casi no corre", cuenta - n.tiempo < 6.0, true)
 	_es("y se puede volver a subir", n.bateria.impide(t), "")
@@ -1049,8 +1051,10 @@ func _a_pie() -> void:
 	await _a_pie_rampa()
 	await _a_pie_guardar()
 	await _a_pie_botones()
+	await _cambiar_de_mando()
 	await _a_pie_usar()
 	await _a_pie_primera()
+	await _dibujo_modelo()
 
 
 ## Con una máquina en la rampa, el camión espera a que se quite.
@@ -1238,6 +1242,55 @@ func _a_pie_botones() -> void:
 		Mando.activo = false
 
 
+## Se pasa del teclado al mando y al dedo jugando: lo que hay a la vista cambia en el momento.
+func _cambiar_de_mando() -> void:
+	var n: Node = await _almacen([])
+	n.set_physics_process(false)
+	n.set_process(false)
+	var mando := InputEventJoypadButton.new()
+	mando.button_index = JOY_BUTTON_B
+	mando.pressed = true
+	var tecla := InputEventKey.new()
+	tecla.physical_keycode = KEY_W
+	tecla.pressed = true
+	var dedo := InputEventScreenTouch.new()
+	dedo.pressed = true
+	dedo.position = Vector2(-50, -50)
+	var falso: InputEventScreenTouch = dedo.duplicate()
+	falso.device = InputEvent.DEVICE_ID_EMULATION
+	n._explicar("l_coger", Lecciones.frases.bind("l_coger", n))
+	var d: Dialogo = n._interfaz.get_children().filter(func(c: Node) -> bool: return c is Dialogo)[0]
+	var saltar := _boton(d, "SALTAR")
+	_es("la explicación se puede saltar", saltar != null, true)
+	n._letrero.poner("usar", "ABRIR")
+	n._aviso_nuevo = "x"
+	n._aviso_otra_vez = func() -> String: return n.TEXTO_DESPACIO[n._carga_alta()]
+	var panel := Ui.cuadro(n._interfaz, "INFORMACIÓN", [], [], -1, false)
+	var pasos := Ui.poner_mensaje(panel, "")
+	Mando.al_cambiar(pasos, func() -> void: pasos.text = Lecciones.pasos())
+	for c: Array in [[mando, "pulsa A", "X", "B", "pulsa X"], [tecla, "pulsa ESPACIO", "C", "ESC", "pulsa C"], [dedo, "toca SUBIR / BAJAR", "", "", "toca el botón"],
+			[tecla, "pulsa ESPACIO", "C", "ESC", "pulsa C"], [falso, "pulsa ESPACIO", "C", "ESC", "pulsa C"]]:
+		if Mando.cambia(c[0]):
+			Mando.avisar(get_tree())
+		var que: String = c[1]
+		_es(que + ": lo dice el jefe", que in d._texto.text, true)
+		n._letrero.poner("usar", "ABRIR")
+		_es(que + ": el letrero", [n._letrero._tecla.visible, n._letrero._nombre.text if c[2] != "" else ""], [c[2] != "", c[2]])
+		_es(que + ": el de saltar", saltar.get_child(0).text, c[3])
+		_es(que + ": los pasos del botón !", c[4] in pasos.text, true)
+		_es(que + ": la cruz y los botones de la pantalla", [n._cruz.arriba.visible, n._btn_horquilla.anchor_left, n._btn_usar.anchor_left], [Ui.tactil, float(Ui.tactil), float(Ui.tactil)])
+		_es(que + ": el cartel de abajo", "C" in n._aviso_nuevo.substr(5), que == "pulsa ESPACIO")
+	saltar.pressed.emit()
+	await get_tree().process_frame
+	_es("y al saltarla se sigue jugando", [n._hablando, n.estado], [false, n.Estado.JUGANDO])
+	for cual: String in Lecciones.TEXTOS:
+		var t: String = Lecciones.frases(cual, n)[0]
+		_es("%s: una frase corta" % cual, [t.count(". "), t.length() < 105], [0, true])
+	Ui.tactil = false
+	Mando.activo = false
+	n.free()
+
+
 func _a_pie_usar() -> void:
 	var n: Node = await _almacen(["herramientas"])
 	n.set_physics_process(false)
@@ -1277,7 +1330,72 @@ func _a_pie_usar() -> void:
 
 
 ## Partida nueva: empieza andando, el tiempo espera y coge la traspaleta. Y al comprar el toro.
+## Las traspaletas y Alex del modelo 3D: solo en PRUEBAS, y solo cambia el dibujo.
+func _dibujo_modelo() -> void:
+	var hace := func(con: bool, id: String) -> Array:
+		Probar.activa = con
+		Probar.actual = {"id": "traspaleta"} if con else {}
+		var n: Node = await _almacen(["electrica"])
+		n.set_physics_process(false)
+		n.set_process(false)
+		if not n.a_pie():
+			n._bajarse()
+		n._subir(id)
+		for p: Palet in n.palets:
+			p.position = Vector2(200 + 140 * n.palets.find(p), 606)
+		n.traspaleta.position = Vector2(640, 440)
+		n.traspaleta.dir = Vector2i.RIGHT
+		var t: Traspaleta = n.traspaleta
+		var suyo := _con_carga(n)
+		var sitios := []
+		var peor := 0.0
+		for i in 160:
+			_pasos(n, 1, Vector2.from_angle(i * TAU / 80) * 0.8)
+			sitios.append(t.position)
+			if con and i > 10:
+				var va: Vector2 = suyo.position - t.position - t._desvio
+				peor = maxf(peor, absf(angle_difference(va.angle(), t.tipo.punto_en(t._modelo.rumbo()).angle())))
+		var tiene := t._modelo != null
+		if con:  # y se cambia sin salir
+			Probar.modelo = false
+			t._dibujar()
+			tiene = tiene and t._modelo == null and t._maquina.visible
+			Probar.modelo = true
+			t._dibujar()
+			tiene = tiene and t._modelo != null and not t._maquina.visible
+			_pasos(n, 60)
+			n._bajarse()
+			_es("%s vacía, sin Alex, y Alex a pie" % id, [t._modelo._capas.alex.visible, t._modelo._capas.timon.visible, n.traspaleta._modelo != null], [false, true, true])
+		n.free()
+		Probar.activa = false
+		Probar.actual = {}
+		NaveGuardada.borrar()
+		return [sitios, rad_to_deg(peor), tiene]
+	for id: String in ["traspaleta", "electrica"]:
+		var antes: Array = await hace.call(false, id)
+		var nuevo: Array = await hace.call(true, id)
+		_es("%s: en el juego, el dibujo de siempre; en PRUEBAS, el nuevo" % id, [antes[2], nuevo[2]], [false, true])
+		_es("%s: se mueve igual con los dos" % id, nuevo[0], antes[0])
+		_es("%s: la carga, sobre las púas" % id, nuevo[1] < 6.0, true)
+		print("    %s: la carga se aparta %.1f grados de las púas" % [id, nuevo[1]])
+
+
 func _a_pie_primera() -> void:
+	# La sala de máquinas, abierta en cualquier partida nueva: con todos los suelos y sin comprar nada
+	for semilla in 4:
+		_nueva()
+		_es("una partida nueva empieza sin compras", [Guardado.leer("pedido"), Guardado.leer("compras"), Guardado.leer("maquina")], [1.0, [], ""])
+		Guardado.escribir("fase", "carga")
+		Guardado.escribir("explicado", ["almacen", "maquinas"])
+		Guardado.escribir("explicacion", 4.0)
+		Guardado.escribir("suelo_semilla", semilla)
+		var m: Node = await _abrir_muelle()
+		var b := BotBateria.new(m, false)
+		m.add_child(b)
+		m.set_physics_process(true)
+		_es("sala de máquinas abierta en una partida nueva (suelo %d)" % semilla, [await b.ir_a_sala(Nave.MAQUINAS), m._aparcadas.keys(), Nave.sala_de(m._aparcadas.traspaleta.position)], [true, ["traspaleta"], Nave.MAQUINAS])
+		m.free()
+		NaveGuardada.borrar()
 	_nueva()
 	Guardado.escribir("fase", "carga")
 	Guardado.escribir("explicado", ["almacen", "maquinas"])

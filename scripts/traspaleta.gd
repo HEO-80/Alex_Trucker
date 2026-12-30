@@ -31,6 +31,7 @@ var _giro := 0.0  # lo que se inclina ese dibujo para llegar al ángulo de verda
 var _giro_carga := 0.0  # y la carga con él, sin saltar al cambiar de dibujo
 var _pies := Vector2.INF  # dónde está Alex: tampoco salta, y no se funde para que no se vean dos
 var _antes: Array[Sprite2D] = []  # el dibujo anterior, mientras se funde con el nuevo
+var _modelo: DibujoModelo  # el sacado del modelo 3D, si toca
 var _maquina := Sprite2D.new()
 var _alex := Sprite2D.new()
 var _fotogramas := {}
@@ -106,7 +107,23 @@ func dejar(sola: bool) -> void:
 
 
 func _ver_alex() -> void:
-	_alex.visible = not vacia
+	_alex.visible = not vacia and _modelo == null
+
+
+## Pasa de los 8 dibujos a los del modelo 3D, o al revés. Se puede hacer jugando.
+func _cambiar_dibujo() -> void:
+	if _modelo:
+		_modelo.quitar()
+		_modelo = null
+	else:
+		_modelo = DibujoModelo.new(self)
+	for s in _piezas():
+		s.visible = _modelo == null
+	for s in _antes:
+		s.modulate.a = 0.0
+	_giro = 0.0
+	_giro_carga = 0.0
+	_ver_alex()
 
 
 ## Hacia dónde puede ir la máquina con lo que se pulsa.
@@ -141,7 +158,7 @@ func punto_horquilla(d := dir) -> Vector2:
 
 ## Dónde se ve la horquilla mientras el dibujo gira.
 func _punto_visto() -> Vector2:
-	return position + tipo.punto_en(_vista)
+	return position + tipo.punto_en(_modelo.rumbo() if _modelo else _vista)
 
 
 ## Del centro de la máquina a la horquilla, mirando hacia `d`.
@@ -414,7 +431,7 @@ func _elegir_octavo() -> void:
 
 
 func _vuelta_carga() -> float:
-	return VUELTA_CARGA
+	return 1e6 if _modelo else VUELTA_CARGA
 
 
 ## Las piezas del dibujo que se funden.
@@ -425,6 +442,9 @@ func _piezas() -> Array[Sprite2D]:
 ## De lado, lo que lleva va por delante de la horquilla aunque se tuerza hacia arriba. Baja el
 ## orden de la máquina lo justo, sin mover lo que se ve.
 func _ordenar() -> void:
+	if _modelo:
+		_modelo.colocar(_alzado, _desvio)
+		return
 	if palet == null:
 		return
 	var baja := position.y + _desvio.y - palet.position.y + 0.5
@@ -469,6 +489,8 @@ func _animar(delta: float) -> void:
 	for s in _antes:
 		s.modulate.a = move_toward(s.modulate.a, 0.0, delta / Vista.SEGUNDOS)
 	_paso += vel.length() * delta
+	if _modelo:
+		_modelo.andar(vel, delta)
 	_dibujar()
 	_giro_carga = rotate_toward(_giro_carga, _giro, _vuelta_carga() * delta)
 	_pies = _pies.lerp(_alex.position, 1.0 - exp(-18.0 * delta)) if _pies.is_finite() else _alex.position
@@ -495,6 +517,11 @@ func _animar(delta: float) -> void:
 
 
 func _dibujar() -> void:
+	if Probar.con_modelo() != (_modelo != null):
+		_cambiar_dibujo()
+	if _modelo:
+		_modelo.mirar(_vista)
+		return
 	_elegir_octavo()
 	var mira := Vector2.from_angle(_octavo * PI / 4)
 	var refleja := mira.x < -0.1

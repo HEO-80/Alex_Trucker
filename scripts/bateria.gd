@@ -189,6 +189,7 @@ func donde(punto: Vector2) -> Vector2:
 
 
 func soltar(p: Palet, punto: Vector2) -> void:
+	cambio.con(nivel.maquina)
 	p.position = Vector2.INF  # que no se estorbe a sí misma
 	p.position = donde(punto)
 	p.rotation = 0.0

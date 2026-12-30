@@ -4,31 +4,38 @@ extends RefCounted
 ## es y con qué botón. Sale una vez, con el juego parado, justo cuando hace falta. Se guarda en
 ## "explicado", como lo demás. El nivel es pantalla_1.gd.
 
-## Entre llaves, el botón: cambia con el teclado, el mando y el dedo
+## Entre llaves, el botón: cambia con el teclado, el mando y el dedo. Cortas: una frase cada una
 const TEXTOS := {
-	"l_subir": ["Ponte al lado de la máquina. Cuando se le ponga el borde amarillo, {montar} y es tuya. Para bajarte, lo mismo."],
-	"l_coger": ["Mete las púas debajo y {horquilla}: se levanta. Para dejarlo, {horquilla} otra vez."],
-	"l_descargar": ["Descargar es al revés: entra en el camión, {horquilla} para coger un palet, sal marcha atrás y déjalo en un sitio marcado."],
-	"l_toro_pie": ["La batería se cambia a pie y con otra máquina. Deja el toro en su recuadro, mirando hacia arriba, y {bajar}."],
-	"l_llave": ["Lo que tenga el borde amarillo se puede tocar. Primero, la llave: por la izquierda del toro, {usar} y se apaga."],
-	"l_puerta": ["Ahora, por la derecha del toro: {usar} para abrir la puerta y otra vez para desenchufar la batería.", "Si la levantas enchufada, chispazo. Tú verás."],
-	"l_sacar": ["Coge la traspaleta: a su lado, {montar}. Entra por la derecha del toro hasta tener las púas debajo de la batería y {horquilla} para levantarla."],
-	"l_dejar": ["Esa está gastada. Llévala al sitio libre, debajo del cargador, y {horquilla} para bajarla."],
-	"l_cargar": ["Bájate: {bajar}. Ponte al lado de la gastada y {usar} para enchufarla al cargador. Así estará llena la próxima vez."],
-	"l_buena": ["La de la luz verde está llena. Desenchúfala: {usar}. Después vuelve a la máquina y levántala con las púas."],
-	"l_meter": ["Métela en el toro por la derecha, despacio. Cuando salga el aviso, {horquilla} para bajarla.", "Si te quedas corto o te pasas no encaja: levántala y prueba otra vez."],
-	"l_cerrar": ["Ya está encajada. Bájate y, por la derecha del toro, {usar} para enchufarla y otra vez para cerrar la puerta."],
-	"l_arrancar": ["Solo queda la llave. Por la izquierda del toro, {usar} y arranca."],
+	"l_subir": "Para llevar la máquina o bajarte de ella, {montar}.",
+	"l_coger": "Con las púas debajo del palet, {horquilla} para levantarlo y para dejarlo.",
+	"l_descargar": "Entra en el camión, {horquilla} para coger un palet y déjalo en un sitio marcado.",
+	"l_toro_pie": "Para cambiar la batería, deja el toro en su recuadro mirando hacia arriba y {bajar}.",
+	"l_llave": "Primero apágalo: por la izquierda del toro, {usar}.",
+	"l_puerta": "Por la derecha del toro, {usar} para abrir la puerta y otra vez para desenchufar.",
+	"l_sacar": "Coge la traspaleta, mete las púas bajo la batería por la derecha y {horquilla}.",
+	"l_dejar": "Llévala al sitio libre, bajo el cargador, y {horquilla} para bajarla.",
+	"l_cargar": "Bájate y, al lado de la gastada, {usar} para enchufarla.",
+	"l_buena": "Desenchufa la de la luz verde: {usar}, y levántala con la máquina.",
+	"l_meter": "Métela en el toro por la derecha, despacio, y cuando salga el aviso, {horquilla}.",
+	"l_cerrar": "Bájate y, por la derecha del toro, {usar} para enchufarla y otra vez para cerrar.",
+	"l_arrancar": "Por la izquierda del toro, {usar} y arranca.",
 }
 const DE_BATERIA: Array[String] = ["l_llave", "l_puerta", "l_sacar", "l_dejar", "l_cargar", "l_buena", "l_meter", "l_cerrar", "l_arrancar"]
 ## Para el botón "!": el cambio entero, en corto
-const PASOS := "1. Apaga el toro. 2. Abre la puerta y desenchufa la batería. 3. Sácala con otra máquina y déjala bajo el cargador libre. 4. Enchúfala y desenchufa la de la luz verde. 5. Mete la cargada hasta que encaje. 6. Enchúfala, cierra y enciende."
+const PASOS := "1: A pie, {usar} para apagar el toro, abrir la puerta y desenchufar. 2: Con otra máquina, {horquilla} para sacar la batería y dejarla bajo el cargador libre. 3: A pie, {usar} para enchufarla y desenchufar la de la luz verde. 4: Con la máquina, {horquilla} para meter la cargada hasta que encaje. 5: A pie, {usar} para enchufarla, cerrar y encender."
 
 
 static func frases(cual: String, nivel: Node) -> Array:
-	return TEXTOS[cual].map(func(t: String) -> String: return t.format({
-		"montar": _boton("montar", "SUBIR" if nivel.a_pie() and nivel._para_montar() in nivel.TOROS else "COGER"),
-		"bajar": _boton("montar", "BAJAR"), "usar": _boton("usar", ""), "horquilla": _boton("horquilla", "SUBIR / BAJAR")}))
+	return [_con_botones(TEXTOS[cual], "SUBIR" if nivel.a_pie() and nivel._para_montar() in nivel.TOROS else "COGER")]
+
+
+static func pasos() -> String:
+	return _con_botones(PASOS, "")
+
+
+static func _con_botones(t: String, montar: String) -> String:
+	return t.format({"montar": _boton("montar", montar), "bajar": _boton("montar", "BAJAR"),
+		"usar": _boton("usar", ""), "horquilla": _boton("horquilla", "SUBIR / BAJAR")})
 
 
 static func _boton(accion: String, dedo: String) -> String:

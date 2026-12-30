@@ -98,6 +98,7 @@ var _enflejadora := false
 var _retractiladora := false
 var _candado_film: Sprite2D
 var _aviso_nuevo := ""  # lo que se explica una sola vez, en la barra de abajo
+var _aviso_otra_vez := Callable()  # el mismo, con el botón de lo que se use
 var _ver_aviso_nuevo := 0.0  # segundos a la vista que le quedan
 var _hablando := false  # el jefe está explicando algo
 var _se_lee := false  # se está viendo una explicación
@@ -105,14 +106,12 @@ var _btn_info: Button
 var _info_hay := -1  # cuántas explicaciones hay en él
 ## Lo que cuenta el jefe la primera vez. Sin jefe, sale abajo
 const PRIMERA_VEZ := {
-	"almacen": ["Este es el almacén. Ya tienes aquí los palets para cargar, y ahí al lado, los flejes.",
-		"Si no los flejas, lo más seguro es que en el camión se vayan y se rompan. Así que ten cuidado."],
-	"camiones": ["Cuando hay varios camiones, cada palet lleva el número del suyo. Los que llevan una M se quedan aquí.",
-		"A la izquierda tienes el almacén pequeño. Si descargas camiones y te estorban los palets, déjalos ahí."],
-	"antesala": ["Este es el almacén pequeño. Deja aquí los palets que no necesites ahora. Cuando vuelvas, estarán donde los dejaste."],
-	"maquinas": ["Esta es la sala de máquinas. Aquí cambias de máquina y se cargan las baterías."],
+	"almacen": ["Estos son los palets del camión, y si no los flejas ahí al lado, se rompen por el camino."],
+	"camiones": ["Cada palet lleva el número de su camión, y los de la M se quedan aquí o en el almacén pequeño."],
+	"antesala": ["Este es el almacén pequeño: deja aquí los palets que te estorben."],
+	"maquinas": ["Esta es la sala de máquinas: aquí cambias de máquina y se cargan las baterías."],
 }
-const A_POR_LA_PRIMERA := "Ve a la sala de máquinas, a la derecha, pilla la traspaleta y empieza a cargar el camión."
+const A_POR_LA_PRIMERA := "Ve a la sala de máquinas, a la derecha, pilla la traspaleta y empieza a cargar."
 const TOROS: Array[String] = ["toro", "toro_agil"]
 const DIBUJOS := {"": preload("res://assets/sprites/alex_pie_abajo_2.png"), "traspaleta": preload("res://assets/sprites/traspaleta_lado.png"),
 	"electrica": preload("res://assets/sprites/electrica_aparcada.png"), "toro": preload("res://assets/sprites/toro_lado_vacio.png"), "toro_agil": preload("res://assets/sprites/toro_lado_vacio.png")}
@@ -486,16 +485,16 @@ func _process(delta: float) -> void:
 		Guardado.escribir("explicado", Guardado.leer("explicado") + ["electrica"])
 		_ensenar_cartel(TEXTO_ELECTRICA)
 	if estado == Estado.JUGANDO and traspaleta.palet and not traspaleta.palet.tipo.placa and _altura(traspaleta.todos()) >= 2 and _explica.texto == "" and _aviso_nuevo == "":
-		var cual := "carga_alta_palanca" if Ui.tactil or Mando.activo else "carga_alta_teclado"
+		var cual := _carga_alta()
 		if cual not in Guardado.leer("explicado"):
 			Guardado.escribir("explicado", Guardado.leer("explicado") + [cual])
-			_ensenar_cartel(TEXTO_DESPACIO[cual])
+			_ensenar_cartel(TEXTO_DESPACIO[cual], func() -> String: return TEXTO_DESPACIO[_carga_alta()])
 	if estado == Estado.JUGANDO and _explica.texto == "":
 		_primera_vez("almacen" if pedido == 1 and not descarga and sala == Nave.MUELLE else "camiones" if camiones and sala == Nave.MUELLE else {Nave.ANTESALA: "antesala", Nave.MAQUINAS: "maquinas"}.get(sala, ""))
 	if estado == Estado.JUGANDO and Ayuda.automatica:
 		var cual := Lecciones.toca(self)
 		if cual != "":
-			_explicar(cual, Lecciones.frases(cual, self))
+			_explicar(cual, Lecciones.frases.bind(cual, self))
 	if estado == Estado.JUGANDO and pedido == Ajustes.PEDIDO_TIENDA and not descarga and not Guardado.leer("tienda_presentada") and not Probar.activa and not Partida.propio():
 		_presentar_tienda()
 
@@ -555,19 +554,25 @@ func _por_que() -> String:
 func _primera_vez(que: String) -> void:
 	if que == "" or que in Guardado.leer("explicado") or (en_casa() and not Guardado.leer("sala_vista")):
 		return
-	_explicar(que, PRIMERA_VEZ[que] + ([A_POR_LA_PRIMERA] if que == "almacen" and por_estrenar() else []))
+	_explicar(que, func() -> Array: return PRIMERA_VEZ[que] + ([A_POR_LA_PRIMERA] if que == "almacen" and por_estrenar() else []))
 
 
-func _explicar(que: String, frases: Array) -> void:
+## `frases`: las da una función, para volver a pedirlas si se cambia de mando.
+func _explicar(que: String, frases: Callable) -> void:
 	Guardado.escribir("explicado", Guardado.leer("explicado") + [que])
 	if Partida.propio():
-		_ensenar_cartel(" ".join(frases))
+		var junto := func() -> String: return " ".join(frases.call())
+		_ensenar_cartel(junto.call(), junto)
 		return
 	estado = Estado.PAUSA
 	_soltar_dedos()
 	traspaleta.vel = Vector2.ZERO
 	_letrero.visible = false
-	var d := Dialogo.new(frases.map(func(t: String) -> Dictionary: return {"nombre": "JEFE", "cara": "jefe_cara_serio", "texto": t}))
+	var lineas := func() -> Array:
+		return frases.call().map(func(t: String) -> Dictionary: return {"nombre": "JEFE", "cara": "jefe_cara_serio", "texto": t})
+	var d := Dialogo.new(lineas.call())
+	d.saltar = true
+	Mando.al_cambiar(d, func() -> void: d.reescribir(lineas.call()))
 	_hablando = true
 	_interfaz.add_child(d)
 	await d.terminado
@@ -583,15 +588,16 @@ func _presentar_film() -> void:
 
 
 ## Una sola vez, en la barra de abajo. Después se lee con el botón "!".
-func _ensenar_cartel(texto: String) -> void:
+func _ensenar_cartel(texto: String, otra_vez := Callable()) -> void:
 	_ver_aviso_nuevo = 7.0
+	_aviso_otra_vez = otra_vez
 	_aviso_nuevo = texto
 
 
 ## Todo lo explicado que vale para este pedido.
 func _informacion() -> Array[String]:
 	if bateria and sala == Nave.MAQUINAS and bateria.toca():
-		return [Lecciones.PASOS]
+		return [Lecciones.pasos()]
 	if descarga or cinta:
 		return []
 	var r := _explica.vistas()
@@ -605,10 +611,13 @@ func _informacion() -> Array[String]:
 		r.append(TEXTO_FILM)
 	if camiones and camiones.lleno and Guardado.leer("antesala_explicada"):
 		r.append(TEXTO_ANTESALA)
-	var de_ahora: String = "carga_alta_palanca" if Ui.tactil or Mando.activo else "carga_alta_teclado"
 	if TEXTO_DESPACIO.keys().any(func(k: String) -> bool: return k in Guardado.leer("explicado")):
-		r.append(TEXTO_DESPACIO[de_ahora])
+		r.append(TEXTO_DESPACIO[_carga_alta()])
 	return r
+
+
+static func _carga_alta() -> String:
+	return "carga_alta_palanca" if Ui.tactil or Mando.activo else "carga_alta_teclado"
 
 
 ## El botón "!": al lado de la pausa. Bota cuando hay algo nuevo.
@@ -619,14 +628,13 @@ func _montar_info() -> void:
 	_btn_info.pressed.connect(_ver_informacion)
 	_anclar(_btn_info, 1.0, 0.0, Vector2(-112, 6))
 	_btn_info.pivot_offset = Vector2(48, 48)
-	if not Ui.tactil:
-		var t := Ui.texto("", 22, Ui.AMARILLO, 10)
-		Mando.rotular(t, "info")
-		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_btn_info.add_child(t)
-		t.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		t.offset_top = -6
-		t.offset_bottom = 24
+	var t := Ui.texto("", 22, Ui.AMARILLO, 10)
+	Mando.rotular(t, "info")
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_btn_info.add_child(t)
+	t.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	t.offset_top = -6
+	t.offset_bottom = 24
 
 
 func _mirar_info() -> void:
@@ -650,7 +658,8 @@ func _ver_informacion() -> void:
 			_explica.saltar()
 			_continuar()])
 	_panel = Ui.cuadro(_interfaz, "INFORMACIÓN", [], botones, -1, false)
-	Ui.poner_mensaje(_panel, _en_lineas("\n".join(_informacion())))
+	var mensaje := Ui.poner_mensaje(_panel, _en_lineas("\n".join(_informacion())))
+	Mando.al_cambiar(mensaje, func() -> void: mensaje.text = _en_lineas("\n".join(_informacion())))
 
 
 ## Endereza el palet que lleva, o lo cruza. Con varios juntos no se puede.
@@ -663,13 +672,12 @@ func _girar_palet() -> void:
 
 
 func _montar_girar() -> void:
-	_btn_girar = _boton_tactil("GIRAR", 1.0, -260.0 if Ui.tactil else -176.0)
+	_btn_girar = _boton_tactil("GIRAR", 1.0, -260.0)
 	var icono := TextureRect.new()
 	icono.texture = load("res://assets/sprites/icono_volver.png")
 	_centrar_icono(_btn_girar, icono, Rect2(56, 8, 68, 68))
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if not Ui.tactil:
-		_letrero_tecla(_btn_girar, "girar")
+	_letrero_tecla(_btn_girar, "girar")
 	_btn_girar.visible = false
 	_montar_info()
 
@@ -1139,17 +1147,36 @@ func _trabajar_a_pie() -> void:
 
 
 func _montar_a_pie() -> void:
-	_btn_montar = _boton_tactil("BAJAR", 1.0 if Ui.tactil else 0.0, -12.0 if Ui.tactil else -176.0)
-	_btn_usar = _boton_tactil("USAR", 1.0 if Ui.tactil else 0.0, -12.0)
+	_btn_montar = _boton_tactil("BAJAR", 1.0, -12.0)
+	_btn_usar = _boton_tactil("USAR", 1.0, -12.0)
 	for b: Control in [_btn_montar, _btn_usar]:
 		var icono := TextureRect.new()
 		_centrar_icono(b, icono, Rect2(46, 6, 88, 72))
 		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		b.set_meta("icono", icono)
 		b.visible = false
-	if not Ui.tactil:
-		_letrero_tecla(_btn_montar, "montar")
-		_letrero_tecla(_btn_usar, "usar")
+	_letrero_tecla(_btn_montar, "montar")
+	_letrero_tecla(_btn_usar, "usar")
+	_colocar_botones()
+
+
+func _colocar_botones() -> void:
+	super()
+	if _btn_girar:
+		_recolocar(_btn_girar, 1.0, -260.0 if Ui.tactil else -176.0)
+	if _btn_montar:
+		_recolocar(_btn_montar, 1.0 if Ui.tactil else 0.0, -12.0 if Ui.tactil else -176.0)
+		_recolocar(_btn_usar, 1.0 if Ui.tactil else 0.0, -12.0)
+
+
+## Lo que esté escrito abajo, con el botón de lo que se usa ahora.
+func _al_cambiar_mando() -> void:
+	super()
+	if _aviso_nuevo != "" and _aviso_otra_vez.is_valid():
+		_aviso_nuevo = _aviso_otra_vez.call()
+	if traspaleta and estado != Estado.FIN:  # también con el juego parado: lo que se lee y dónde está cada botón
+		_guiar()
+		_ver_botones()
 
 
 ## Los botones salen solos, según lo que tenga cerca, y lo que se puede usar lleva un borde.
@@ -1163,10 +1190,10 @@ func _ver_botones() -> void:
 		id = ""  # a medias con la batería
 	var que := _para_usar()
 	_btn_montar.visible = jugando and (id != "" or (not pie and _parada > 0.25 and _no_se_baja() == ""))
-	if Ui.tactil:  # con la máquina, al lado de los otros dos; a pie, en su sitio
+	if Ui.tactil:  # con la máquina, al lado de los otros y por encima del texto de abajo; a pie, en su sitio
 		_btn_montar.offset_right = -12.0 if pie else -204.0
 		_btn_montar.offset_left = _btn_montar.offset_right - _btn_montar.custom_minimum_size.x
-		_btn_montar.offset_bottom = -136.0 if pie else -12.0
+		_btn_montar.offset_bottom = -136.0
 		_btn_montar.offset_top = _btn_montar.offset_bottom - _btn_montar.custom_minimum_size.y
 	if _btn_montar.visible:
 		_btn_montar.get_child(0).text = "SUBIR" if id in TOROS else ("COGER" if pie else "BAJAR")
@@ -2359,7 +2386,7 @@ func _que_toca() -> Array:
 		return ["PON EL TORO EN SU RECUADRO, MIRANDO HACIA ARRIBA", Bateria.sitio_toro() - Vector2(0, 60)]
 	var nueva := _por_probar()
 	if nueva != "" and traspaleta.palet == null and palets_cargados() == 0:
-		return [_con_boton("montar", "PARA BAJARTE") + " Y VE A LA SALA DE MÁQUINAS A POR " + NOMBRES[nueva], _aparcadas[nueva].position - Vector2(0, 100)]
+		return [("TOCA BAJAR" if Ui.tactil else _con_boton("montar", "PARA BAJARTE")) + " Y VE A LA SALA DE MÁQUINAS A POR " + NOMBRES[nueva], _aparcadas[nueva].position - Vector2(0, 100)]
 	if con_toro and traspaleta.palet == null and Bateria.avisa() and (Bateria.queda() <= 0.0 or fmod(tiempo, 12.0) < 4.0):
 		return ["TORO SIN BATERÍA: LLÉVALO A CAMBIARLA" if Bateria.queda() <= 0.0 else "QUEDA POCA BATERÍA: LLEVA EL TORO A CAMBIARLA", Bateria.sitio_toro() - Vector2(0, 60)]
 	if maquina == "electrica" and traspaleta.palet == null and Electrica.avisa() and (Electrica.queda() <= 0.0 or fmod(tiempo, 12.0) < 4.0):

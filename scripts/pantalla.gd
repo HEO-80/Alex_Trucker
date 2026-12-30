@@ -13,12 +13,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 100  # después de que cada uno se pinte
 	Mando.preparar()
+	get_window().window_input.connect(_mirar_mando)  # antes que nadie, aunque otro se quede el evento
 
 
-func _input(evento: InputEvent) -> void:
+func _mirar_mando(evento: InputEvent) -> void:
 	if Mando.cambia(evento):
-		for t: Control in get_tree().get_nodes_in_group("teclas"):
-			Mando.repasar(t)
+		Mando.avisar(get_tree())
 
 
 func _process(_delta: float) -> void:

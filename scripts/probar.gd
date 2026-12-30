@@ -59,6 +59,8 @@ static var dinero := 0
 static var todo_comprado := false
 static var sin_limite := false
 
+static var modelo := true  ## Las traspaletas y Alex sacados del modelo 3D, para compararlos con los de siempre
+
 static var activa := false  ## Se está jugando una prueba
 static var actual := {}  ## Cuál: una de LISTA
 static var elegido := ""  ## Quién llama, qué cambia o qué se avería
@@ -286,6 +288,11 @@ static func piquetes(cuantos: int) -> int:
 	return maxi(1, cuantos) if activa and actual.id == "piquete" else cuantos
 
 
+## Mientras Héctor no lo elija, el modelo 3D de las traspaletas y de Alex solo sale aquí.
+static func con_modelo() -> bool:
+	return activa and modelo
+
+
 ## Lo que corre el reloj.
 static func pasa(delta: float) -> float:
 	return 0.0 if activa and sin_limite else delta
@@ -300,7 +307,17 @@ static func _botones() -> Array:
 static func al_pausar(botones: Array) -> Array:
 	if not activa:
 		return botones
-	return botones + _botones()
+	var dibujo := []
+	var t: Variant = _arbol().current_scene.get("traspaleta")
+	if t is Traspaleta and not t is Toro:
+		dibujo = [["DIBUJO ACTUAL" if modelo else "DIBUJO NUEVO", _cambiar_modelo.bind(botones[0][1])]]
+	return botones + dibujo + _botones()
+
+
+## Cambia el dibujo de las traspaletas y de Alex sin salir, y sigue jugando.
+static func _cambiar_modelo(seguir: Callable) -> void:
+	modelo = not modelo
+	seguir.call()
 
 
 ## Se gane o se pierda, en vez de seguir con el pedido.

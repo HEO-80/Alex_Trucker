@@ -9,7 +9,11 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 - Alex se baja de las máquinas y anda por la nave. Las máquinas se quedan donde se dejan, con su carga, y se guardan. A pie se cambia la batería, se precinta y se arreglan los huecos
 - La partida nueva empieza a pie: hay que ir a la sala de máquinas a por la traspaleta. Al comprar el toro, un cartel manda a por él
 - Cada pedido empieza con la última máquina que se usó
-- La batería del toro se cambia en la sala de máquinas, maniobrando con la traspaleta, la eléctrica u otro toro: apagar, abrir, desenchufar, sacar, encajar la nueva, enchufar, cerrar y encender. Sustituye a la pantalla de antes
+- La batería del toro se cambia en la sala de máquinas, maniobrando con la traspaleta, la eléctrica u otro toro: apagar, abrir, desenchufar, sacar, encajar la nueva, enchufar, cerrar y encender. Sustituye a la pantalla de antes, que ya está borrada con sus dibujos
+- Las estrellas de la batería piden un tiempo distinto con cada máquina: 60 segundos con las traspaletas, 110 con el toro ágil y 120 con el barato
+- Los letreros, las explicaciones del jefe, el botón "!" y las indicaciones cambian al momento al pasar del teclado al mando o al dedo, también con el juego parado
+- Las explicaciones del jefe son de una frase y se saltan con SALTAR (ESC o B)
+- Solo en PRUEBAS: las dos traspaletas y Alex, hechos en 3D como el toro, en 64 direcciones. Alex es el mismo empujando y a pie. Se cambian con "TRASPALETAS" en el menú o en la pausa. En el juego siguen los de siempre hasta que Héctor diga
 - Ayudas en el momento: un letrero con la tecla y lo que hace encima de lo que se puede usar, y el jefe explica cada cosa la primera vez que toca, también cada paso de la batería. En la sala de máquinas ya no tapa las indicaciones el cartel de los palets y los flejes
 
 ## 29-12-2026, falta que Héctor lo pruebe

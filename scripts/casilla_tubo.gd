@@ -37,7 +37,9 @@ func _init(lado: float, tono: Color) -> void:
 	var placa := Ui.estilo_imagen("placa_contador", Vector4(26, 26, 26, 26), Vector4.ZERO)
 	for e in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
 		add_theme_stylebox_override(e, placa)
-	add_theme_stylebox_override("focus", StyleBoxEmpty.new() if Ui.tactil else _borde(Color.WHITE))
+	var foco := func() -> void: add_theme_stylebox_override("focus", StyleBoxEmpty.new() if Ui.tactil else _borde(Color.WHITE))
+	foco.call()
+	Mando.al_cambiar(self, foco)
 	_tubo.material = nuevo_liquido(tono)
 	for s: Sprite2D in [_tubo, _tapa]:
 		s.position = size / 2

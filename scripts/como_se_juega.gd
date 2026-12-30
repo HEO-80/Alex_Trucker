@@ -62,6 +62,7 @@ func _ready() -> void:
 	_jugar.offset_right = -20
 	_jugar.offset_top = -112
 	_jugar.offset_bottom = -14
+	Mando.al_cambiar(_teclas, _poner_teclas)
 	_ver(0)
 
 
@@ -116,6 +117,13 @@ func _ver(n: int) -> void:
 
 
 func _poner_teclas() -> void:
+	if not _teclas.visible:
+		return
+	for c in _teclas.get_children():
+		_teclas.remove_child(c)
+		c.queue_free()
+	for c in _foto.get_children():
+		c.queue_free()
 	var movil := Ui.texto("EN EL MÓVIL", 28, Ui.AMARILLO, 8)
 	_foto.add_child(movil)
 	movil.position = Vector2(200, -46)

@@ -15,6 +15,7 @@ var puerta := false  ## Abierta
 var enchufada := true
 var encajada := true  ## Hay una batería en su sitio exacto
 var carga := 0.0  ## La de la que está dentro
+var maquina := ""  ## Con la que se mueven las baterías. Con varias, la que más tiempo da
 var cambiada := false  ## Desde que se abrió la puerta, ya se ha enchufado una: toca cerrar
 
 
@@ -116,14 +117,20 @@ func _fallar(cual: String) -> void:
 	fallo.emit(cual)
 
 
+func con(id: String) -> void:
+	if maquina == "" or Ajustes.BATERIA_SEGUNDOS[id][3] > Ajustes.BATERIA_SEGUNDOS[maquina][3]:
+		maquina = id
+
+
 func estrellas() -> int:
+	var segundos: Dictionary = Ajustes.BATERIA_SEGUNDOS[maquina if maquina else "traspaleta"]
 	for e in [3, 2]:
-		if fallos <= Ajustes.BATERIA_FALLOS[e] and tiempo <= Ajustes.BATERIA_SEGUNDOS[e]:
+		if fallos <= Ajustes.BATERIA_FALLOS[e] and tiempo <= segundos[e]:
 			return e
 	return 1
 
 
-const DATOS: Array[String] = ["tiempo", "fallos", "chispazos", "empezado", "llave", "puerta", "enchufada", "encajada", "carga", "cambiada"]
+const DATOS: Array[String] = ["tiempo", "fallos", "chispazos", "empezado", "llave", "puerta", "enchufada", "encajada", "carga", "cambiada", "maquina"]
 
 
 func guardar() -> Dictionary:
@@ -135,4 +142,4 @@ func guardar() -> Dictionary:
 
 func seguir(d: Dictionary) -> void:
 	for c in DATOS:
-		set(c, d[c])
+		set(c, d.get(c, get(c)))  # las partidas de antes no lo tienen todo
