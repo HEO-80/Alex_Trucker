@@ -11,7 +11,9 @@ const PIES := Vector2(24, 14)
 const ALTO_ALEX := 108.0
 const ALZADO := 9.0
 const VUELTA_VISTA := 8.0  ## Radianes por segundo que gira el dibujo
-const VISTA_DIAGONAL := 60.0  ## Desde esta velocidad, yendo en diagonal se ve en diagonal
+const VISTA_DIAGONAL := 60.0  ## Desde esta velocidad, se ve hacia donde va de verdad
+const VISTA_RECTA := deg_to_rad(8)  ## Torciéndose menos que esto, se ve recta
+const VUELTA_CARGA := 7.0  ## Radianes por segundo que se tuerce la carga con el dibujo
 
 var tipo: TipoVehiculo
 var nivel: Node  ## Tiene cabe(), palet_en(), donde_soltar(), factor_suelo(), bache_en()...
@@ -23,6 +25,10 @@ var equilibrio := 0.0
 
 var _vista := 0.0  # hacia dónde mira el dibujo
 var _octavo := 0  # el dibujo que toca, en octavos de vuelta
+var _giro := 0.0  # lo que se inclina ese dibujo para llegar al ángulo de verdad
+var _giro_carga := 0.0  # y la carga con él, sin saltar al cambiar de dibujo
+var _pies := Vector2.INF  # dónde está Alex: tampoco salta, y no se funde para que no se vean dos
+var _antes: Array[Sprite2D] = []  # el dibujo anterior, mientras se funde con el nuevo
 var _maquina := Sprite2D.new()
 var _alex := Sprite2D.new()
 var _fotogramas := {}
@@ -185,12 +191,12 @@ func _girar(entrada: Vector2, _delta: float) -> void:
 	var sitio := _sitio_para_girar(nueva)
 	if sitio == Vector2.INF:
 		return
-	var antes := _punto_visto()
+	var antes := _punto_visto() + _desvio
 	_desvio += position - sitio
 	position = sitio
 	dir = nueva
 	if palet:
-		_desvio_palet = antes - _punto_visto()
+		_desvio_palet += antes - _punto_visto() - _desvio
 		_desequilibrar(Ajustes.EMPUJE_GIRO * vel.length() / tipo.velocidad * (dir.x if dir.x != 0 else -dir.y), true)
 	_dibujar()
 
@@ -291,7 +297,7 @@ func usar_horquilla() -> void:
 				return
 			position = arrimada
 		palet.casilla = Vector2i(-1, -1)
-		_desvio_palet = palet.position - _punto_visto()
+		_desvio_palet = palet.position - _punto_visto() - _desvio
 		equilibrio = 0.0
 		nivel.palet_cogido(palet)
 		return
@@ -305,6 +311,7 @@ func usar_horquilla() -> void:
 	palet = juntos.pop_back() if juntos else null
 	suelto.tambalear(0)
 	suelto.levantar(0)
+	suelto.rotation = 0.0
 	equilibrio = equilibrio * 0.5 if palet else 0.0
 	_desvio_palet = Vector2.ZERO
 	if suelto.tipo.placa:
@@ -334,12 +341,14 @@ func _volcar() -> void:
 	for p in juntos:
 		_ignorados.erase(p)
 		p.levantar(0)
+		p.rotation = 0.0
 		nivel._al_caer_carga(p, p.volcar(signf(equilibrio)))
 	juntos.clear()
 	var caido := palet
 	palet = null
 	_ignorados.erase(caido)
 	caido.levantar(0)
+	caido.rotation = 0.0
 	var rotas := caido.volcar(signf(equilibrio))
 	equilibrio = 0.0
 	carga_caida.emit(caido, rotas)
@@ -353,26 +362,89 @@ func _velocidad_horquilla() -> float:
 	return 50.0
 
 
-## El dibujo pasa por la diagonal en vez de saltar de un lado a otro, y si se va en diagonal se queda
-## en ella. Es solo lo que se ve: para coger y soltar cuenta `dir`.
+## El dibujo gira poco a poco, y en marcha apunta hacia donde va de verdad. Es solo lo que se ve:
+## para coger y soltar cuenta `dir`.
 func _girar_vista(delta: float) -> void:
 	var va := Vector2(dir).angle()
-	if vel.length() > VISTA_DIAGONAL and vel.dot(Vector2(dir)) > 0 and minf(absf(vel.x), absf(vel.y)) > vel.length() * 0.42 and not nivel.en_camion(self):
-		va = Vector2(signf(vel.x), signf(vel.y)).angle()
+	if vel.length() > VISTA_DIAGONAL and vel.dot(Vector2(dir)) > 0 and not nivel.en_camion(self):
+		var tuerce := angle_difference(va, vel.angle())
+		if absf(tuerce) > VISTA_RECTA:
+			va += minf((absf(tuerce) - VISTA_RECTA) * 45.0 / 37.0, PI / 3) * signf(tuerce)
 	_vista = rotate_toward(_vista, va, VUELTA_VISTA * delta)
 
 
-## El dibujo que más se parece, de los 8. Cambia un poco después de la mitad, para que no baile.
+## Lo que hay que torcer un dibujo para que apunte a donde toca. Se mide en la pantalla, hacia la
+## horquilla: el suelo se ve inclinado y un cuarto de vuelta no siempre son 90 grados.
+func _falta_dibujo(octavo: int) -> float:
+	return angle_difference(tipo.punto_en(octavo * PI / 4).angle(), tipo.punto_en(_vista).angle())
+
+
+## El dibujo que más se parece, de los 8, y lo que se inclina. Como los coches: ver Vista.
 func _elegir_octavo() -> void:
-	if absf(angle_difference(_vista, _octavo * PI / 4)) > deg_to_rad(27):
-		_octavo = posmod(roundi(_vista / (PI / 4)), 8)
+	var mejor := _octavo
+	for i in 8:
+		if absf(_falta_dibujo(i)) < absf(_falta_dibujo(mejor)) - (Vista.MARGEN if mejor == _octavo else 0.0):
+			mejor = i
+	if mejor != _octavo:
+		_fundir()
+		_octavo = mejor
+	_giro = clampf(_falta_dibujo(_octavo), -Vista.INCLINA, Vista.INCLINA)
+
+
+## Las piezas del dibujo que se funden.
+func _piezas() -> Array[Sprite2D]:
+	return [_maquina]
+
+
+## De lado, lo que lleva va por delante de la horquilla aunque se tuerza hacia arriba. Baja el
+## orden de la máquina lo justo, sin mover lo que se ve.
+func _pasar_detras() -> void:
+	var baja := position.y + _desvio.y - palet.position.y + 0.5
+	if _octavo % 4 != 0 or baja <= 0:
+		return
+	for s in _piezas():
+		s.position.y -= baja
+		s.offset += Vector2(0, baja * 2.0).rotated(-s.rotation)
+
+
+## Deja encima el dibujo de antes, que se va borrando.
+func _fundir() -> void:
+	var piezas := _piezas()
+	if piezas[0].texture == null:
+		return
+	if _antes.is_empty():
+		for s in piezas:
+			var nuevo := Sprite2D.new()
+			nuevo.centered = false
+			nuevo.scale = s.scale
+			add_child(nuevo)
+			_antes.append(nuevo)
+	for i in piezas.size():
+		var s := piezas[i]
+		var a := _antes[i]
+		a.texture = s.texture
+		a.region_enabled = s.region_enabled
+		a.region_rect = s.region_rect
+		a.flip_h = s.flip_h
+		a.offset = s.offset
+		a.rotation = s.rotation
+		a.position = s.position + Vector2(0, 0.01)  # se dibuja justo después
+		a.visible = s.visible
+		a.modulate.a = 1.0
 
 
 func _animar(delta: float) -> void:
 	_girar_vista(delta)
 	_alzado = move_toward(_alzado, _altura_horquilla(), _velocidad_horquilla() * delta)
 	_desvio = _desvio.move_toward(Vector2.ZERO, 260.0 * delta)
+	for s in _antes:
+		s.modulate.a = move_toward(s.modulate.a, 0.0, delta / Vista.SEGUNDOS)
 	_paso += vel.length() * delta
+	_dibujar()
+	_giro_carga = rotate_toward(_giro_carga, _giro, VUELTA_CARGA * delta)
+	_pies = _pies.lerp(_alex.position, 1.0 - exp(-18.0 * delta)) if _pies.is_finite() else _alex.position
+	_alex.position = _pies
+	_alex.rotation = _giro_carga
 	if palet:
 		_desvio_palet = _desvio_palet.move_toward(Vector2.ZERO, 620.0 * delta)
 		var alto := 0.0
@@ -380,8 +452,9 @@ func _animar(delta: float) -> void:
 			var viene: Vector2 = p.get_meta("viene", Vector2.ZERO).move_toward(Vector2.ZERO, 420.0 * delta)
 			p.set_meta("viene", viene)
 			# El de arriba, un pelo más abajo para que se dibuje después
-			p.position = _punto_visto() + _desvio_palet + viene + Vector2(0, 0.2 if alto else 0.0) * (1 + juntos.find(p) if p != palet else juntos.size())
+			p.position = _punto_visto() + _desvio + _desvio_palet + viene + Vector2(0, 0.2 if alto else 0.0) * (1 + juntos.find(p) if p != palet else juntos.size())
 			p.scale = Vector2.ONE * float(nivel.escala_en(p.position))
+			p.rotation = _giro_carga
 			p.levantar(_alzado + alto)
 			p.tambalear(equilibrio)
 			# Cuanto más arriba, más se va hacia el lado
@@ -389,7 +462,7 @@ func _animar(delta: float) -> void:
 			p._base.position.x = p._carga.position.x
 			if p != palet:
 				alto += p.alto_para_apilar()
-	_dibujar()
+		_pasar_detras()
 
 
 func _dibujar() -> void:
@@ -416,6 +489,8 @@ func _dibujar() -> void:
 		ancla.x = _maquina.texture.get_width() * 0.5 - ancla.x
 		pies.x = -pies.x
 	_maquina.offset = -ancla * 2.0
+	_maquina.position = _desvio
+	_maquina.rotation = _giro
 	_dibujar_mas(vista, refleja)
 
 	var fotos: Array = _fotogramas[vista]
@@ -425,7 +500,8 @@ func _dibujar() -> void:
 		refleja = tiempo % 4 == 2
 	_alex.texture = foto
 	_alex.flip_h = refleja
-	_alex.position = pies
+	_alex.position = _desvio + pies.rotated(_giro)
+	_alex.rotation = _giro
 	_alex.offset = Vector2(-foto.get_width() / 2.0, -(6 + ALTO_ALEX) * 2.0)
 
 

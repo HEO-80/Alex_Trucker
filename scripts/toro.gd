@@ -11,7 +11,6 @@ const HORQUILLA_ABAJO := Rect2(0, 307, 166, 90)
 const HORQUILLA_ARRIBA := 40.0  # con palet, las puntas quedan debajo de él
 const PUNTAS := Vector2(40, 24)  ## Lo que ocupan las puntas de la horquilla vacía
 const PUNTAS_DIAGONAL := 290.0  # de espaldas en diagonal, con palet, hasta aquí se ve la horquilla
-const INCLINA := deg_to_rad(8)  ## Lo más que se tuerce cada dibujo entre dirección y dirección
 const APARTARSE := 48  ## Px que se puede mover para poder girar
 
 var _horquilla := Sprite2D.new()
@@ -72,10 +71,6 @@ func _cabe_en(pos: Vector2, d: Vector2i) -> bool:
 	return _cabe_horquilla(pos + tipo.punto_palet(d))
 
 
-func _punto_visto() -> Vector2:
-	return punto_horquilla()
-
-
 func _cabe_horquilla(centro: Vector2) -> bool:
 	if palet == null:
 		# Dentro del camión, las puntas tampoco atraviesan la pared
@@ -108,12 +103,10 @@ func _velocidad_horquilla() -> float:
 	return 170.0
 
 
-## El dibujo pasa por la diagonal en vez de saltar de un lado a otro.
-func _girar_vista(delta: float) -> void:
-	_vista = rotate_toward(_vista, Vector2(dir).angle(), VUELTA_VISTA * delta)
+func _piezas() -> Array[Sprite2D]:
+	return [_maquina, _horquilla]
 
 
-## El dibujo que más se parece, de los 8. Cambia un poco después de la mitad, para que no baile.
 func _dibujar() -> void:
 	_elegir_octavo()
 	if absf(vel.dot(Vector2(dir.y, dir.x))) < 5.0:
@@ -161,10 +154,11 @@ func _dibujar() -> void:
 func _colocar(s: Sprite2D, tex: Texture2D, trozo: Rect2, ancla: Vector2, refleja: bool, sube: float) -> void:
 	s.texture = tex
 	s.region_rect = trozo
-	s.rotation = clampf(angle_difference(_octavo * PI / 4, _vista), -INCLINA, INCLINA)
+	s.position = _desvio
+	s.rotation = _giro
 	s.flip_h = refleja
 	var x := trozo.position.x
 	if refleja:
 		x = tex.get_width() - trozo.end.x
 		ancla.x = tex.get_width() * 0.5 - ancla.x
-	s.offset = Vector2(x, trozo.position.y) - ancla * 2.0 + Vector2(_desvio.x, _desvio.y - sube) * 2.0
+	s.offset = Vector2(x, trozo.position.y) - ancla * 2.0 - Vector2(0, sube) * 2.0

@@ -1982,6 +1982,40 @@ func _toro() -> void:
 	n.queue_free()
 	await get_tree().process_frame
 	await _toro_agil()
+	await _giro_visto()
+
+
+## Al girar, el dibujo se inclina 22 grados como mucho y la carga no se separa de la horquilla.
+func _giro_visto() -> void:
+	Guardado.escribir("compras", ["toro"])
+	var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
+	add_child(n)
+	await get_tree().process_frame
+	n.set_physics_process(false)
+	n.set_process(false)
+	var p: Palet = n.palets[0]
+	for id: String in ["traspaleta", "electrica", "toro", "toro_agil"]:
+		n._subirse(id)
+		var t: Traspaleta = n.traspaleta
+		for q: Palet in n.palets:
+			q.position = Vector2(2000, 2000)
+		t.position = Vector2(640, 460)
+		p.position = t.punto_horquilla()
+		t.usar_horquilla()
+		var giro := 0.0
+		var separada := 0.0
+		for k in 150:
+			t.position = Vector2(640, 460)
+			t.mover(Vector2.from_angle(k * TAU / 100), 0.0, 1 / 60.0)
+			t.equilibrio = 0.0
+			giro = maxf(giro, absf(t._giro))
+			var dibujo: float = t.tipo.punto_en(t._octavo * PI / 4).angle() + t._giro
+			separada = maxf(separada, absf(angle_difference((p.position - t.position).angle(), dibujo)))
+		_es("%s: inclina %.0f grados y la carga se separa %.0f" % [id, rad_to_deg(giro), rad_to_deg(separada)],
+			[t.palet == p, giro > 0.3, giro <= Vista.INCLINA, separada < deg_to_rad(12)], [true, true, true, true])
+		t.palet = null
+	n.queue_free()
+	await get_tree().process_frame
 
 
 ## El caro va de lado, coge un palet del suelo y lo deja, y manda sobre el barato.

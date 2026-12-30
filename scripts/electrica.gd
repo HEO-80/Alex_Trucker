@@ -72,12 +72,18 @@ func _velocidad_horquilla() -> float:
 	return 120.0
 
 
+func _piezas() -> Array[Sprite2D]:
+	return [_maquina, _horquilla]
+
+
 func _dibujar_mas(vista: String, refleja: bool) -> void:
 	_horquilla.texture = load("res://assets/sprites/electrica_%s_horquilla.png" % vista)
 	_horquilla.flip_h = refleja
 	var ancla: Vector2 = ANCLAS[vista]
 	if refleja:
 		ancla.x = _horquilla.texture.get_width() * 0.5 - ancla.x
-	_horquilla.offset = (_desvio - ancla - Vector2(0, _alzado)) * 2.0
+	_horquilla.offset = -(ancla + Vector2(0, _alzado)) * 2.0
+	_horquilla.position = _desvio
+	_horquilla.rotation = _giro
 	# De espaldas, la máquina la tapa
 	move_child(_horquilla, 0 if vista.ends_with("arriba") else get_child_count() - 1)

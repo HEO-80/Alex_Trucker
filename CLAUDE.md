@@ -123,7 +123,7 @@ Scripts que hay que conocer:
 - `almacen.gd` y `pantalla_1.gd`, que hereda de él: cargar, descargar y la sala propia.
 - `trayecto.gd` y `viaje.gd`, que hereda de él: la carretera.
 - `llamadas.gd` lee `datos/llamadas.json`: frases, respuestas y excusas. `telefono.gd` es el móvil en pantalla, `eleccion.gd` las respuestas y `entrega.gd` los cambios de destino.
-- `vista.gd`: coge el dibujo que más se parece al ángulo y lo inclina, hasta 22 grados. Camión, tráfico y patrulla.
+- `vista.gd`: coge el dibujo que más se parece al ángulo y lo inclina, hasta 22 grados. Camión, tráfico y patrulla. Las máquinas del almacén hacen lo mismo en `traspaleta.gd`, con la carga siguiendo el dibujo.
 - `minimapa.gd`: el mapa del viaje, si se ha comprado.
 - `patrulla.gd` y `persecucion.gd`: la policía. Corre más en recta, gira peor y va lenta por la hierba.
 - `pista.gd`: campo abierto para tocar el camión, solo en PRUEBAS.

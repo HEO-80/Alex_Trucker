@@ -2,6 +2,10 @@
 
 Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. Lo que pone "falta que Héctor lo pruebe" está hecho, pero solo lo ha probado un bot.
 
+## 30-12-2026, falta que Héctor lo pruebe
+
+- Los toros y las traspaletas giran sin saltos: el dibujo se inclina hasta 22 grados hacia donde van y se funde con el siguiente, como los coches. La carga gira con la horquilla
+
 ## 29-12-2026, falta que Héctor lo pruebe
 
 - Tecla C: mantenida, las máquinas van a media velocidad, como con la palanca a medias. Solo en el muelle y los almacenes. Un cartel lo dice la primera vez que se coge carga alta

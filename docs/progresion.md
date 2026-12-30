@@ -35,6 +35,7 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | Muelle lleno: vaciar y llenar varios camiones | Hecho |
 | La nave: antesala, sala de máquinas y almacén mediano | Hecho. Falta que Héctor la pruebe |
 | Traspaleta eléctrica | Hecho. Falta que Héctor la pruebe |
+| Giro sin saltos de toros y traspaletas | Hecho, con los dibujos de siempre. Falta que Héctor lo pruebe |
 | Trabajos en las estanterías del almacén mediano | Pendiente |
 | Film transparente y retractiladora | Hecho |
 | Parte 2, pequeño | A medias: camión nuevo y sala vacía |
