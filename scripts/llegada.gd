@@ -100,8 +100,9 @@ func _resumen() -> void:
 	if rotas:
 		fila.get_child(-1).add_theme_color_override("font_color", Ui.ROJO)
 	columna.add_child(fila)
-	columna.add_child(Ui.fila("estrella", "Puntos", "+%d" % _puntos))
-	for par: Array in Probar.al_acabar([["A DESCARGAR", _boton]]):
+	if _puntos:
+		columna.add_child(Ui.fila("estrella", "Puntos", "+%d" % _puntos))
+	for par: Array in Probar.al_acabar([["A APARCAR" if Pedido.de_vuelta() else "A DESCARGAR", _boton]]):
 		var b := Ui.boton(par[0], 360)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.pressed.connect(par[1])

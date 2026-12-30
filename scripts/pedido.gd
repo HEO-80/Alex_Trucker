@@ -33,10 +33,22 @@ static func _dado(semilla: int, para: int) -> RandomNumberGenerator:
 
 ## El minijuego de este pedido, o nada si es una carga normal.
 static func especial(n: int) -> String:
+	if de_vuelta():
+		return ""
 	if Probar.activa:
 		return Probar.especial()
 	var j := Vueltas.juego(n)
 	return "" if j == "almacen" else j
+
+
+## Si vuelve al taller con palets de un cliente: un viaje corto y normal.
+static func de_vuelta() -> bool:
+	return Guardado.leer("fase") == "vuelta"
+
+
+## Las cajas que lleva el camión. Los palets de otros, siempre de cartón.
+static func caja() -> String:
+	return "carton" if de_vuelta() else Guardado.leer("caja")
 
 
 ## Si la carga son neveras.
@@ -56,10 +68,10 @@ static func helado(n: int) -> bool:
 
 ## El palet con las cajas elegidas para este pedido. Los que no son de Alex, siempre de cartón.
 static func tipo(id: String, ajeno := false) -> TipoPalet:
-	var caja: String = "carton" if ajeno else Guardado.leer("caja")
-	var clave := id + caja
+	var cual: String = "carton" if ajeno else caja()
+	var clave := id + cual
 	if not _montados.has(clave):
-		_montados[clave] = TIPOS[id].con_caja(CAJAS[caja])
+		_montados[clave] = TIPOS[id].con_caja(CAJAS[cual])
 	return _montados[clave]
 
 
@@ -173,7 +185,7 @@ static func camino(n: int, semilla: int) -> Dictionary:
 	var cruces := {}  # casilla -> lados por los que sale otra carretera
 	var nieve := helado(n)
 	var largo := Ajustes.CAMINO_CURLING if especial(n) == "curling" else mini(Ajustes.CAMINO_BASE + n * Ajustes.CAMINO_PASO, Ajustes.CAMINO_MAX)
-	largo = Probar.largo_camino(largo)
+	largo = Ajustes.CAMINO_VUELTA if de_vuelta() else Probar.largo_camino(largo)
 	var deriva := 0
 	var ramales := {}  # casilla -> lados por los que sale o entra un desvío
 	var desvios := []

@@ -14,6 +14,7 @@ const PUNTAS_DIAGONAL := 290.0  # de espaldas en diagonal, con palet, hasta aqu�
 const APARTARSE := 48  ## Px que se puede mover para poder girar
 
 var _horquilla := Sprite2D.new()
+var _nuevo: DibujoToro  # el de 32 direcciones, si se ha elegido en PRUEBAS
 var _polvo := 0.0  # px recorridos derrapando desde la última nube
 
 
@@ -103,14 +104,45 @@ func _velocidad_horquilla() -> float:
 	return 170.0
 
 
+## Pasa del dibujo de siempre al de 32 direcciones, o al revés.
+func _cambiar_dibujo() -> void:
+	if _nuevo:
+		_nuevo.quitar()
+		_nuevo = null
+	else:
+		_nuevo = DibujoToro.new(self)
+	_maquina.visible = _nuevo == null
+	_horquilla.visible = _nuevo == null
+	for s in _antes:
+		s.modulate.a = 0.0
+
+
+func _ordenar() -> void:
+	if _nuevo:
+		_nuevo.colocar(_alzado, _desvio)
+	else:
+		super()
+
+
+func _vuelta_carga() -> float:
+	return INF if _nuevo else super()
+
+
 func _piezas() -> Array[Sprite2D]:
 	return [_maquina, _horquilla]
 
 
 func _dibujar() -> void:
-	_elegir_octavo()
+	if Probar.con_toro_nuevo() != (_nuevo != null):
+		_cambiar_dibujo()
+	if _nuevo:
+		_giro = _nuevo.mirar(_vista)
+	else:
+		_elegir_octavo()
 	if absf(vel.dot(Vector2(dir.y, dir.x))) < 5.0:
 		_polvo = 0.0
+	if _nuevo:
+		return
 	var mira := Vector2.from_angle(_octavo * PI / 4)
 	var refleja := mira.x < -0.1
 	var tex: Texture2D

@@ -5,9 +5,17 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 ## 30-12-2026, falta que Héctor lo pruebe
 
 - Los toros y las traspaletas giran sin saltos: el dibujo se inclina hasta 22 grados hacia donde van y se funde con el siguiente, como los coches. La carga gira con la horquilla
+- Prueba de un toro nuevo, hecho en 3D y pasado a pixel art en 32 direcciones. Solo sale en PRUEBAS, con el botón "TORO" o desde la pausa. En el juego sigue el de siempre, hasta que Héctor decida
+- Cambio de batería con dibujos nuevos: el otro toro es amarillo, sus púas pasan por debajo de la batería y las baterías están en soportes con su cargador. Se juega igual
 
 ## 29-12-2026, falta que Héctor lo pruebe
 
+- Alex vuelve siempre al taller a cargar. La vuelta es automática, salvo si un cliente le da 4 palets: entonces se conduce, se aparca marcha atrás y se descargan
+- Trabajos del almacén entre pedidos, poco a poco: descargar un camión en el almacén pequeño, guardar esos palets en las estanterías de atrás y sacarlos para un pedido, con el visto bueno del jefe
+- Los palets se quedan donde se dejan, y los que se preparan son los que luego se cargan, con sus flejes y sus golpes
+- En el primer pedido, el jefe presenta el almacén y explica para qué son los flejes
+- En las estanterías del almacén de atrás ya se puede meter un palet
+- En PRUEBAS, "Trabajos del almacén", para jugar cada uno suelto
 - Tecla C: mantenida, las máquinas van a media velocidad, como con la palanca a medias. Solo en el muelle y los almacenes. Un cartel lo dice la primera vez que se coge carga alta
 - Desde la segunda vuelta, antes del muelle lleno, un cartel avisa de que hay que apartar palets. Cuando se está llenando, "Muelle casi lleno" y una flecha hacia el almacén pequeño. Si se pierde por eso, la pantalla final lo dice
 - Traspaleta eléctrica, a 400 €: va igual de rápida que la normal, se maneja mejor y pone palets encima de otros, hasta tres. Gasta batería y solo se carga en su plaza de la sala de máquinas: si no se deja allí, el siguiente pedido puede empezar con la normal

@@ -1,7 +1,7 @@
 extends PantallaMenu
 ## Al pulsar JUGAR: seguir una partida o empezar otra con tu nombre.
 
-const FASES := {"intro": "EMPIEZA", "carga": "CARGA", "viaje": "VIAJE", "descarga": "DESCARGA", "oficina": "OFICINA"}
+const FASES := {"intro": "EMPIEZA", "carga": "CARGA", "viaje": "VIAJE", "descarga": "DESCARGA", "vuelta": "DE VUELTA", "oficina": "OFICINA"}
 const LARGO_NOMBRE := 12
 
 var _nombre: LineEdit

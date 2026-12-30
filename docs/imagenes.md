@@ -70,7 +70,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `53_campo_obstaculos.jpeg` | Sí | Árboles y matorrales de la carretera |
 | `56_motor_turbo.jpeg` | Sí | Fichas de motor y turbo |
 | `57_bateria_toro_1.jpeg` | En parte | El toro aparcado, de lado y sin nadie. El del hueco abierto, no |
-| `57_bateria_toro_2.jpeg` | En parte | Cambio de batería: toro desde atrás, baterías, cargador, enchufes y llave. El hueco se abre por detrás y no vale. Sobran la mesa de rodillos y los guantes |
+| `57_bateria_toro_2.jpeg` | En parte | Cambio de batería: toro desde atrás, enchufes y llave. El hueco se abre por detrás y no vale. Las baterías y el cargador son ya los de `64_toro_auxiliar`. Sobran la mesa de rodillos y los guantes |
 | `57_camino_tierra.jpeg` | Sí | Los atajos |
 | `60_sala_maquinas.jpeg` | Sí | La sala de máquinas |
 | `62_almacen_mediano_entradas.jpeg` | Sí | El almacén mediano, con sus dos entradas |
@@ -79,6 +79,19 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | `65_electrica_diagonal.png.jpeg` | Sí | La eléctrica en diagonal |
 | `66_traspaleta_diagonal.png.jpeg` | Sí | La traspaleta normal en diagonal |
 | `67_alex_diagonal.png.jpeg` | Sí | Alex empujando en diagonal, con las dos traspaletas |
+
+## Sacadas de un modelo 3D
+
+| Imagen | De dónde sale | Dónde |
+|---|---|---|
+| `assets/sprites/toro_nuevo.png` | `herramientas/modelos/toro.py` y `toro.blend`. Su recorte está en `datos/toro_nuevo.json` | El toro en 32 direcciones. A prueba, solo en PRUEBAS |
+
+## Del cambio de batería, sin colocar del todo
+
+| Imagen | ¿Se usa? | Dónde |
+|---|---|---|
+| `64_toro_auxiliar.png,.jpeg` | En parte | Cambio de batería: toro amarillo de lado, su horquilla, baterías y soporte con cargador. El toro de frente y Alex de pie, no |
+| `64_cambio_bateria.png,.jpeg` | No | Alex con la traspaleta normal y con la eléctrica, y el toro rojo de lado. La fila de abajo es la misma que la de la otra |
 
 ## Faltan
 

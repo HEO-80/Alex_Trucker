@@ -403,6 +403,13 @@ func jugar(limite := 60 * 60 * 25) -> void:
 				fallos += 1
 				await _soltarse()
 			continue
+		if e.descarga:
+			var z: int = e.zona_que_conviene(t.palet)
+			viajes += 1
+			if z < 0 or not await dejar_en(e._zonas[z]):
+				fallos += 1
+				await _soltarse()
+			continue
 		var puerta: int = e.puerta_que_conviene()
 		if t.palet.girado:
 			e._girar_palet()

@@ -4,6 +4,22 @@
 		"Cada juego tiene una lista: la primera vez sale la primera; las siguientes veces, las demás por turno.",
 		"cara: jefe_cara_serio, jefe_cara_furioso o jefe_cara_sonriente. tipo (opcional): grito."
 	],
+	"descargar": [
+		{"cara": "jefe_cara_serio", "texto": "Ha llegado un camión. Descárgalo con la traspaleta y deja los palets en el almacén pequeño, el de la izquierda."},
+		{"cara": "jefe_cara_serio", "texto": "Otro camión que descargar. Los palets, al almacén pequeño."}
+	],
+	"guardar": [
+		{"cara": "jefe_cara_serio", "texto": "¿Te acuerdas de los palets que dejaste en el almacén pequeño? Ahora mételos en el almacén de atrás, en las estanterías."},
+		{"cara": "jefe_cara_serio", "texto": "Hay palets en el almacén pequeño. Llévalos a las estanterías."}
+	],
+	"preparar": [
+		{"cara": "jefe_cara_serio", "texto": "Hay un pedido. Saca del almacén de atrás los palets que hacen falta y ponlos en el muelle. Cuando estén todos, te doy el visto bueno y los cargas."},
+		{"cara": "jefe_cara_serio", "texto": "Otro pedido. Trae los palets del almacén de atrás, que les doy el visto bueno."}
+	],
+	"traer": [
+		{"cara": "jefe_cara_serio", "texto": "En ese almacén te piden que te lleves 4 palets. Tráelos al taller, y el camión lo aparcas tú."},
+		{"cara": "jefe_cara_serio", "texto": "Otra vez te dan 4 palets para la vuelta. Tráelos enteros."}
+	],
 	"almacen": [
 		{"cara": "jefe_cara_serio", "texto": "Hoy, carga normal. Pero vienen muchos palets cruzados: enderézalos."}
 	],

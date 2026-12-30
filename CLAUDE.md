@@ -41,7 +41,8 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Un solo cobro por pedido, al descargar. Se carga, se lleva y se descarga; vaciar además un camión que llega es un minijuego corto, no algo de cada pedido. La rapidez cuenta solo en el viaje.
 - La mitad del cobro va a la deuda, en cada viaje. Alex se lleva siempre al menos el 35 % de lo que paga el pedido (`MINIMO_BOLSILLO`). Golpes, multas y mecánico van a la deuda, nunca al bolsillo.
 - Las piezas del camión tienen 3 niveles: en `compras` salen una vez por nivel y se leen con `Partida.pieza()`.
-- Se carga donde se descargó. Con almacén propio, siempre en el suyo.
+- Se descarga donde el cliente y se carga siempre en el taller, o en el almacén propio. La vuelta es automática, salvo si se traen palets.
+- Los trabajos del almacén salen poco a poco: descargar, guardar en las estanterías, preparar con el visto bueno del jefe, y traer palets. Se recuerda dónde queda cada palet.
 - La batería y las máquinas se cambian en la sala de máquinas.
 - Las puertas junto al camión son de otros camiones, que están fuera. No son pasos.
 - El palet se precinta solo al dejarlo en los flejes. Con el muelle lleno, los flejes vuelven a 5 con cada camión.
@@ -128,6 +129,7 @@ Scripts que hay que conocer:
 - `patrulla.gd` y `persecucion.gd`: la policía. Corre más en recta, gira peor y va lenta por la hierba.
 - `pista.gd`: campo abierto para tocar el camión, solo en PRUEBAS.
 - `toro.gd` (el ágil y el dibujo en 8 direcciones) y `toro_barato.gd`, que hereda de él.
+- `dibujo_toro.gd`: el toro en 32 direcciones y en cuatro capas, a prueba. Solo sale en PRUEBAS (`Probar.toro_nuevo`). Sale de `herramientas/modelos/toro.py`, que se ejecuta primero en Blender y luego en Python.
 - `electrica.gd`: la traspaleta eléctrica y su batería (`queda()`, `gastar()`, `cargar()`). El dibujo en 8 direcciones de las dos traspaletas está en `traspaleta.gd`.
 - `nave.gd` (las salas y los pasos, sin gráficos), `nave_guardada.gd` (el almacén a medias) y `plano_nave.gd` (el de la pausa). Las salas están en la misma escena, separadas hacia abajo.
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
@@ -146,6 +148,7 @@ Scripts que hay que conocer:
 - `como_se_juega.gd`: las páginas de ayuda. Sus capturas están en `assets/ayuda/`.
 - `vueltas.gd`: qué minijuego toca en cada pedido, en qué vuelta va y qué ayuda en él.
 - `cortos.gd` (la lista y las rondas, sin gráficos) y `corto.gd`, que lo presenta o deja elegir. Los minijuegos se juegan como en RETOS, y con `Cortos.activo` al acabar siguen con el pedido.
+- `existencias.gd`: los palets guardados en la nave, sin gráficos. `trabajo.gd`, que hereda de `pantalla_1.gd`: los trabajos con ellos. `pruebas/comparar_trabajo.tscn` los juega con el bot torpe.
 - `encargo.gd`: lo que dice el jefe al volver al almacén, con las frases en `datos/encargos.json`.
 - `carga_viaje.gd`: el daño de la carga en la carretera. `pruebas/comparar_viaje.tscn` hace un viaje con un bot y dice cuántas se rompen.
 - `probar.gd` y `menu_pruebas.gd`: el menú de PRUEBAS (F1), solo en versiones de depuración que no sean web. Usa otra partida con `Guardado.apartar()`. Un minijuego nuevo se añade en `Probar.LISTA`; sus botones de pausa y de final pasan por `Probar.al_pausar()` y `Probar.al_acabar()`.
@@ -174,7 +177,7 @@ Un producto se puede comprar con `disponible = true`, que se pone cuando ya hace
 - La clave de firma va fuera del repositorio y sus contraseñas, en variables de entorno. No se suben nunca.
 
 **Vídeos**
-- `python herramientas/videos/videos.py 1 ruta/a/godot.exe` graba y monta en `videos/`, que no se sube.
+- `python herramientas/videos/videos.py 1 ruta/a/godot.exe` graba y monta en `videos/`, que no se sube. `comparar_toro.py` compara los dos toros.
 
 ## Imágenes
 

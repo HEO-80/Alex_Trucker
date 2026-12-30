@@ -1,0 +1,170 @@
+extends "res://scripts/pantalla_1.gd"
+## Los trabajos de nuestra nave, entre dos pedidos: descargar un camión y dejar los palets en el
+## almacén pequeño; guardarlos en las estanterías; y sacarlos para el pedido que viene, que el jefe
+## tiene que dar por bueno antes de cargar. "traer" es descargar lo que se ha traído de un cliente.
+## Se juega como una descarga: coger de un sitio y dejar en los marcados. Los palets siguen en
+## existencias.gd.
+
+const TITULOS := {"descargar": "DESCARGAR UN CAMIÓN", "traer": "PALETS DE VUELTA", "guardar": "GUARDAR LOS PALETS", "preparar": "PREPARAR EL PEDIDO"}
+const TEXTOS := {
+	"descargar": "OBJETIVO: saca los %d palets del camión y déjalos\nen el almacén pequeño, a la izquierda.",
+	"guardar": "OBJETIVO: lleva los %d palets del almacén pequeño a las estanterías\ndel almacén de atrás. En cada una cabe uno, abajo.",
+	"preparar": "OBJETIVO: saca %d palets de las estanterías del almacén de atrás\ny déjalos en los sitios marcados del muelle.",
+}
+const A_DONDE := {"descargar": "AL ALMACÉN PEQUEÑO", "traer": "AL ALMACÉN PEQUEÑO", "guardar": "A UNA ESTANTERÍA VACÍA", "preparar": "AL MUELLE"}
+const VISTO_BUENO := [{"nombre": "JEFE", "cara": "jefe_cara_sonriente", "texto": "Están todos. Te doy el visto bueno: ya los puedes cargar."}]
+
+var _salen: Array = []  # las existencias que se mueven
+var _numeros: Array[int] = []  # al preparar, el del pedido que va en cada sitio marcado
+var _huecos: Array[int] = []  # los sitios de la sala a los que van
+
+
+static func cual() -> String:
+	return Probar.elegido if Probar.activa else Cortos.cual()
+
+
+func _ready() -> void:
+	trabajo = cual()
+	super()
+
+
+func _clave_ayuda() -> String:
+	return "%s%d" % [trabajo, pedido]
+
+
+func _planear() -> Array:
+	var carga: Array = []
+	match trabajo:
+		"descargar", "traer":
+			carga = Existencias.llegan(trabajo)
+			for c: Array in carga:
+				tipos.append(Pedido.tipo(c[0], true))
+				sitios.append(_caja.centro(Vector2i(c[1], c[2]), Vector2i(2, 1)))
+			_huecos = Existencias.libres(Nave.ANTESALA)
+			for i in _huecos:
+				_zonas.append(Existencias.sitios(Nave.ANTESALA)[i])
+		"guardar":
+			_salen = Existencias.para_guardar()
+			_huecos = Existencias.libres(Nave.MEDIANO)
+			for i in _huecos:
+				_zonas.append(Existencias.sitios(Nave.MEDIANO)[i])
+		"preparar":
+			_numeros = Existencias.para_preparar(pedido)
+			_salen = Existencias.en(Nave.MEDIANO).slice(0, _numeros.size())
+			var semilla := int(Guardado.leer("semilla"))
+			var abajo := mini(Pedido.palets(pedido, semilla, tiene_toro).size(), Ajustes.SITIOS_ALMACEN)
+			for i in _numeros:
+				_zonas.append(_sitio_suelo(i, abajo))
+	for e: Dictionary in _salen:
+		tipos.append(Pedido.tipo(e.t, true))
+		sitios.append(Existencias.donde(e))
+	return carga
+
+
+func _montar_nave() -> void:
+	super()
+	_poner_existencias(_salen)
+	for i in _salen.size():
+		if _salen[i].r:
+			palets[i].romper(int(_salen[i].r))
+		if _salen[i].x:
+			palets[i].precintar(_salen[i].f)
+	if trabajo != "preparar":
+		return
+	# Los demás del pedido ya están en el muelle
+	var semilla := int(Guardado.leer("semilla"))
+	var suyos := Pedido.palets(pedido, semilla, tiene_toro)
+	var cruzados := Pedido.cruzados(pedido, semilla, suyos.size())
+	var abajo := mini(suyos.size(), Ajustes.SITIOS_ALMACEN)
+	for i in abajo:
+		if i not in _numeros:
+			var p := _poner_quieto(Pedido.tipo(String(suyos[i].id)), _sitio_suelo(i, abajo))
+			if cruzados[i]:
+				p.girar()
+
+
+func _objetivo() -> Array[String]:
+	return [TITULOS[trabajo], TEXTOS["descargar" if trabajo == "traer" else trabajo] % tipos.size()]
+
+
+# --- Qué toca hacer ----------------------------------------------------------
+
+func _que_toca() -> Array:
+	var r := super()
+	r[0] = r[0].replace("A UN SITIO MARCADO", A_DONDE[trabajo])
+	if con_toro and sala == Nave.MEDIANO and (r[0].begins_with("LLEVA EL PALET A UNA") or r[0].begins_with("VE A POR")):
+		r[0] += ": ENTRA POR DETRÁS"  # es largo: entre dos filas, de frente no cabe
+	if traspaleta.palet and r[1] == Vector2.ZERO and r[0].begins_with("LLEVA"):
+		r[1] = _zona_para(traspaleta.palet)
+	elif trabajo == "preparar" and r[0].begins_with("VE A POR"):
+		var p := siguiente_palet()
+		for i in Nave.ESTANTES.size() if p else 0:
+			if Nave.punto(Nave.MEDIANO, Nave.ESTANTES[i]).distance_to(p.position) < 6:
+				r[0] = "VE A POR EL DE LA ESTANTERÍA " + char(65 + i)
+	return r
+
+
+## El primero vacío, desde el fondo; en las estanterías y en el muelle, el más cercano.
+func zona_que_conviene(p: Palet) -> int:
+	var mejor := -1
+	var coste := INF
+	for i in _zonas.size():
+		if not _pila_sin(_zonas[i], p).is_empty():
+			continue
+		var c := float(i) if trabajo in ["descargar", "traer"] else Nave.distancia(traspaleta.position, _zonas[i])
+		if c < coste:
+			coste = c
+			mejor = i
+	return mejor
+
+
+# --- Al acabar ---------------------------------------------------------------
+
+## Aquí no hay despido: lo que se rompe o se pierde ya se queda así.
+func _contar_caida() -> void:
+	pass
+
+
+func _tras_perder(_destino_palet: int) -> void:
+	if estado == Estado.JUGANDO:
+		_actualizar_marcadores()
+		if _todo_hecho():
+			_ganar()
+
+
+func _puestos() -> Array:
+	return palets.filter(_colocado).map(func(p: Palet) -> Variant:
+		if trabajo == "preparar":
+			return [float(_numeros[p.zona]), p.precintado, float(p.rotas), p.film]
+		return Existencias.nueva(String(p.tipo.id), Nave.MEDIANO if trabajo == "guardar" else Nave.ANTESALA, _huecos[p.zona], p.piso, p.precintado, p.rotas, p.film))
+
+
+## Se guarda antes de enseñar nada, por si se cierra el juego.
+func _ganar() -> void:
+	estado = Estado.FIN
+	var hechos := palets_cargados()
+	Existencias.aplicar(trabajo, pedido, _puestos())
+	Cortos.ganado = hechos > 0
+	NaveGuardada.borrar()
+	if not Probar.activa:
+		Cortos.cerrar()
+	_fin_de_partida()
+	await get_tree().create_timer(0.8).timeout
+	if trabajo == "preparar" and not Partida.propio() and hechos:
+		var d := Dialogo.new(VISTO_BUENO)
+		_interfaz.add_child(d)
+		await d.terminado
+		d.queue_free()
+	Sonido.sonar("puntos")
+	var filas := [["Palets en su sitio", str(hechos), "icono_palet"]]
+	if perdidos:
+		filas.append(["Palets perdidos", str(perdidos), "icono_caja_rota"])
+	_panel = Ui.cuadro(_interfaz, "¡PEDIDO PREPARADO!" if trabajo == "preparar" else "¡TRABAJO HECHO!", filas, Probar.al_acabar([["SEGUIR", _seguir]]), -1, false)
+
+
+func _perder() -> void:
+	estado = Estado.FIN
+	NaveGuardada.borrar()
+	_fin_de_partida()
+	_panel = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], Probar.al_acabar([["OTRA VEZ", _repetir], ["SEGUIR", func() -> void: Cortos.saltar(get_tree())]]), -1, false)
+	Ui.poner_mensaje(_panel, "Lo que falta lo hará otro. El pedido sigue.")

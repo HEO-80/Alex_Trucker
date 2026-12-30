@@ -296,8 +296,17 @@ const PRIMERA_VUELTA: Array[String] = ["almacen", "averia", "aparcar", "torre", 
 const PRIMERA_VUELTA_ANTES: Array[String] = ["almacen", "aparcar", "averia", "muelle", "torre", "moto", "contrarreloj", "cambio", "rivales",
 	"neveras", "helada", "curling"]
 ## Los minijuegos cortos de entre dos pedidos, en su orden. Ver cortos.gd
-const CORTOS: Array[String] = ["tuberia", "torre", "bateria", "aparcar", "camion", "moto", "estanterias"]
+const CORTOS: Array[String] = ["descargar", "guardar", "preparar", "traer", "tuberia", "torre", "bateria", "moto", "estanterias"]
 static var corto_estanterias := false  ## El almacén de estanterías entra en la lista. Hasta que Héctor lo juegue, no
+# Los trabajos del almacén: ver existencias.gd y trabajo.gd
+const TRAER_PALETS := 4  ## Los que da el cliente para la vuelta
+const CAMINO_VUELTA := 14  ## Casillas de la vuelta al taller, cuando se conduce
+const EXISTENCIAS_HUECO := 8  ## Sitios libres que tiene que haber en el almacén pequeño para que llegue otro camión
+const EXISTENCIAS_SOBRAN := 6  ## De los apartados en un muelle lleno, los que se quedan
+const PREPARAR_MIN := 2  ## Palets que tiene que haber que sacar para que merezca la pena
+const PREPARAR_MAX: Array[int] = [4, 6]  ## Con traspaleta y con toro
+const TRABAJO_BASE := 40.0  ## Segundos
+const TRABAJO_PALET := {"descargar": 45.0, "traer": 45.0, "guardar": 55.0, "preparar": 55.0}  ## Más por cada uno
 const CORTO_EUROS := 20.0  ## Al cobrar, por el minijuego corto de entre dos pedidos, si sale bien
 ## Cómo se llama cada uno en la tienda y los productos que se notan en él
 const JUEGOS := {

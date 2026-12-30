@@ -7,10 +7,12 @@ const Nivel := preload("res://scripts/pantalla_1.gd")
 
 
 ## El de este pedido, o vacío.
-static func leer(pedido: int, descarga: bool) -> Dictionary:
+static func leer(pedido: int, descarga: bool, trabajo := "") -> Dictionary:
 	var d: Dictionary = Guardado.leer("nave")
 	if int(d.get("pedido", 0)) != pedido or bool(d.get("descarga", false)) != descarga or float(d.get("semilla", -1)) != float(Guardado.leer("semilla")):
 		return {}
+	if d.get("trabajo", "" if descarga else "de antes") != trabajo:
+		return {}  # de otro trabajo, o de cuando se cargaba en otro almacén
 	if d.has("camiones") and not d.camiones.has("fuera"):
 		return {}  # de cuando los palets no iban numerados: el pedido empieza otra vez
 	return d
@@ -47,7 +49,7 @@ static func guardar(n: Nivel) -> void:
 		return
 	var t := n.traspaleta
 	var d := {
-		"pedido": n.pedido, "descarga": n.descarga, "semilla": Guardado.leer("semilla"), "tiene_toro": n.tiene_toro,
+		"pedido": n.pedido, "descarga": n.descarga, "trabajo": n.trabajo, "semilla": Guardado.leer("semilla"), "tiene_toro": n.tiene_toro,
 		"maquina": n.maquina, "pos": [t.position.x, t.position.y], "dir": [t.dir.x, t.dir.y], "lleva": t.todos().map(_palet),
 		"palets": n.palets.filter(func(p: Palet) -> bool: return not t.lleva(p)).map(_palet), "reponer": n._por_reponer.duplicate(true),
 		"tiempo": n.tiempo, "tiempo_total": n.tiempo_total, "rotas": n.cajas_rotas, "perdidos": n.perdidos, "segundos_lleno": n._segundos_lleno, "flejes": n.flejes, "film": n.film,
@@ -67,7 +69,7 @@ static func guardar(n: Nivel) -> void:
 
 static func _poner(n: Nivel, d: Dictionary) -> Palet:
 	var destino := int(d.get("destino", Palet.SIN_NUMERO))
-	n._poner_palet(Camiones.tipo(d.tipo, destino), Vector2(d.pos[0], d.pos[1]), d.precintado, int(d.rotas), d.film)
+	n._poner_palet(n.tipo_de(d.tipo, destino), Vector2(d.pos[0], d.pos[1]), d.precintado, int(d.rotas), d.film)
 	var p := n.palets[-1]
 	p.doble = d.doble
 	p.fleje = d.fleje
@@ -145,7 +147,7 @@ static func seguir(n: Nivel, d: Dictionary) -> void:
 	for r: Array in d.reponer:
 		n._por_salir += 1
 		var va := int(r[5]) if r.size() > 5 else Palet.SIN_NUMERO
-		n._reponer.call_deferred(Camiones.tipo(r[0], va), Vector2(r[1], r[2]), true, int(r[3]), r[4], va)
+		n._reponer.call_deferred(n.tipo_de(r[0], va), Vector2(r[1], r[2]), true, int(r[3]), r[4], va)
 	n._actualizar_marcadores()
 
 

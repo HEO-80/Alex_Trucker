@@ -9,14 +9,19 @@ const TORO := Vector2(180, 415)  ## Centro de su dibujo
 const SUELO := 578.0  ## Donde apoya la batería, dentro y en las palas
 const DENTRO := 180.0
 const MARCA := 630.0
-const OTRO := Vector2(200, 430)  ## Centro del otro toro, desde el centro de la batería que lleva
+## El otro toro y su horquilla, desde el centro de la batería que lleva
+const OTRO := Vector2(311, 453)
+const HORQUILLA := Vector2(18, 494)
+## Las baterías llevan el cable colgando a la derecha: sitio de la caja y dónde se corta sin él
+const CAJA := 25.0
+const SIN_CABLE := 302.0
 const ENCHUFES := Vector2(375, 400)
 const SEPARADOS := 62.0
 const LLAVE_PUESTA := Vector2(262, 350)
 const LLAVE_QUITADA := Vector2(75, 660)
 const PUERTA := Vector2(325, 500)
-const CARGADAS: Array[Vector2] = [Vector2(640, 205), Vector2(790, 205), Vector2(940, 205)]
-const GASTADA := Vector2(1090, 205)  ## Donde se deja, con su cargador
+const CARGADAS: Array[Vector2] = [Vector2(640, 170), Vector2(790, 170), Vector2(940, 170)]
+const GASTADA := Vector2(1090, 170)  ## Donde se deja, con su cargador
 const DESLIZA := 45.0  ## Px que hay que arrastrar
 const EXPLICA := {
 	"chispazo": "¡CHISPAZO! LA LLAVE ESTABA PUESTA. 5 SEGUNDOS PERDIDOS",
@@ -37,6 +42,7 @@ var _raiz := Control.new()
 var _escena: Control
 var _toro: Sprite2D
 var _otro: Sprite2D  # el que lleva Alex
+var _horquilla: Sprite2D  # la suya, por debajo de la batería
 var _bateria: Sprite2D
 var _llave: Sprite2D
 var _unidos: Sprite2D
@@ -47,7 +53,6 @@ var _flecha_puerta: Sprite2D
 var _flecha_marca: Sprite2D
 var _opciones: Array[Sprite2D] = []  # las tres y la gastada
 var _cable: Sprite2D
-var _cable_suelto: Sprite2D
 var _reloj: Contador
 var _pausa: Button
 var _aviso: Label
@@ -155,15 +160,18 @@ func empezar(semilla := randi()) -> void:
 	_raiz.move_child(_escena, 1)
 	_escena.set_anchors_preset(Control.PRESET_CENTER)
 	_escena.position = _raiz.size / 2 - Vector2(640, 360)
-	_otro = _poner("bateria_otro_toro", OTRO, 0.48)
-	_bateria = _poner("bateria_roja", Vector2(DENTRO, SUELO), 0.46)
+	_horquilla = _poner("bateria_horquilla", HORQUILLA, 0.5)
+	_otro = _poner("bateria_otro_toro", OTRO, 0.5)
+	_bateria = _poner("bateria_roja", Vector2(DENTRO, SUELO), 0.5)
+	_bateria.offset.x = CAJA
 	_bateria.offset.y = -_bateria.texture.get_height() / 2.0
 	_toro = _poner("bateria_toro", TORO, 0.41)
 	for sitio: Vector2 in CARGADAS + [GASTADA]:
-		_poner("bateria_cargador", sitio - Vector2(0, 100), 0.46)
-		_opciones.append(_poner("bateria_roja", sitio, 0.42))
-	_cable = _poner("enchufes_unidos", GASTADA - Vector2(0, 46), 0.42)
-	_cable_suelto = _poner("enchufe_derecho", GASTADA + Vector2(48, 62), 0.42)
+		_poner("bateria_cargador", sitio - Vector2(0, 84), 0.5)
+		_poner("bateria_soporte", sitio + Vector2(0, 70), 0.5)
+		_opciones.append(_poner("bateria_roja", sitio, 0.38))
+		_opciones[-1].offset.x = CAJA
+	_cable = _poner("enchufes_unidos", GASTADA - Vector2(0, 54), 0.42)
 	_unidos = _poner("enchufes_unidos", ENCHUFES, 0.62)
 	_macho = _poner("enchufe_izquierdo", ENCHUFES, 0.62)
 	_hembra = _poner("enchufe_derecho", ENCHUFES, 0.62)
@@ -198,6 +206,8 @@ func _dibujar() -> void:
 	var en_palas := c.donde != CambioBateria.Donde.TORO
 	_bateria.position = Vector2(va if en_palas else DENTRO, SUELO - (10 if en_palas else 0))
 	_otro.position = Vector2(va + OTRO.x, OTRO.y)
+	_horquilla.position = Vector2(va + HORQUILLA.x, HORQUILLA.y)
+	_con_cable(_bateria, en_palas)
 	_llave.position = LLAVE_PUESTA if c.llave else LLAVE_QUITADA
 	_unidos.visible = c.puerta and c.enchufada and _tira == 0.0
 	var sueltos := c.puerta and not _unidos.visible and _ver_chispas <= 0.0
@@ -211,9 +221,9 @@ func _dibujar() -> void:
 	var eligiendo := c.donde == CambioBateria.Donde.ELEGIR
 	_opciones[3].visible = c.fuera
 	_cable.visible = c.cargando
-	_cable_suelto.visible = c.fuera and not c.cargando
+	_con_cable(_opciones[3], not c.cargando)
 	for i in 4:
-		_opciones[i].scale = Vector2.ONE * (0.48 if eligiendo and i == _senalada and not Ui.tactil else 0.42)
+		_opciones[i].scale = Vector2.ONE * (0.43 if eligiendo and i == _senalada and not Ui.tactil else 0.38)
 		if i < 3:
 			_opciones[i].visible = i != c.elegida
 			_opciones[i].texture = load("res://assets/sprites/bateria_%s.png" % ("verde" if c.baterias[i] else "roja"))
@@ -230,6 +240,13 @@ func _dibujar() -> void:
 		_aviso.text = _controles()
 		_aviso.add_theme_color_override("font_color", Ui.AMARILLO)
 	_explicar()
+
+
+## Con el enchufe colgando, o sin él si está enchufada a algo.
+func _con_cable(s: Sprite2D, cuelga: bool) -> void:
+	s.region_enabled = not cuelga
+	s.region_rect = Rect2(0, 0, SIN_CABLE, s.texture.get_height())
+	s.offset.x = CAJA if cuelga else CAJA - (s.texture.get_width() - SIN_CABLE) / 2
 
 
 ## Los gestos, siempre a la vista, sin decir cuál va antes.
@@ -407,7 +424,7 @@ func _empujon(evento: InputEventJoypadMotion) -> bool:
 func _tocar(dedo: int, donde: Vector2) -> void:
 	if cambio.donde == CambioBateria.Donde.ELEGIR:
 		for i in 4:
-			if Rect2((CARGADAS + [GASTADA])[i] - Vector2(74, 160), Vector2(148, 225)).has_point(donde):
+			if Rect2((CARGADAS + [GASTADA])[i] - Vector2(74, 125), Vector2(148, 225)).has_point(donde):
 				_elegir(i)
 				return
 		return

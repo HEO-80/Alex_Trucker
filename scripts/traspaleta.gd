@@ -391,6 +391,10 @@ func _elegir_octavo() -> void:
 	_giro = clampf(_falta_dibujo(_octavo), -Vista.INCLINA, Vista.INCLINA)
 
 
+func _vuelta_carga() -> float:
+	return VUELTA_CARGA
+
+
 ## Las piezas del dibujo que se funden.
 func _piezas() -> Array[Sprite2D]:
 	return [_maquina]
@@ -398,7 +402,9 @@ func _piezas() -> Array[Sprite2D]:
 
 ## De lado, lo que lleva va por delante de la horquilla aunque se tuerza hacia arriba. Baja el
 ## orden de la máquina lo justo, sin mover lo que se ve.
-func _pasar_detras() -> void:
+func _ordenar() -> void:
+	if palet == null:
+		return
 	var baja := position.y + _desvio.y - palet.position.y + 0.5
 	if _octavo % 4 != 0 or baja <= 0:
 		return
@@ -441,7 +447,7 @@ func _animar(delta: float) -> void:
 		s.modulate.a = move_toward(s.modulate.a, 0.0, delta / Vista.SEGUNDOS)
 	_paso += vel.length() * delta
 	_dibujar()
-	_giro_carga = rotate_toward(_giro_carga, _giro, VUELTA_CARGA * delta)
+	_giro_carga = rotate_toward(_giro_carga, _giro, _vuelta_carga() * delta)
 	_pies = _pies.lerp(_alex.position, 1.0 - exp(-18.0 * delta)) if _pies.is_finite() else _alex.position
 	_alex.position = _pies
 	_alex.rotation = _giro_carga
@@ -462,7 +468,7 @@ func _animar(delta: float) -> void:
 			p._base.position.x = p._carga.position.x
 			if p != palet:
 				alto += p.alto_para_apilar()
-		_pasar_detras()
+	_ordenar()
 
 
 func _dibujar() -> void:

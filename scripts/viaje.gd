@@ -57,6 +57,7 @@ var _averia := ""  ## La que toca en este viaje y no se ha arreglado
 var _s_averia := 0.0  # px de la ruta en los que empieza a echar humo
 var _humea := 0.0  # segundos que lleva echándolo
 var _furgoneta: Sprite2D  # la del mecánico
+var de_vuelta := false  ## Trae palets de un cliente al taller
 var _alto_dado := false  # la policía ya ha salido en la contrarreloj
 var _hielo: Array[Vector2] = []
 var _nieve: Array[Vector2] = []
@@ -66,7 +67,8 @@ var _sin_guardar := 0.0  # segundos desde la última vez
 
 func _preparar() -> void:
 	pedido = int(Guardado.leer("pedido"))
-	_semilla = int(Guardado.leer("semilla"))
+	de_vuelta = Pedido.de_vuelta()
+	_semilla = int(Guardado.leer("semilla")) + int(de_vuelta)  # otro camino que el de este pedido
 	nevada = Pedido.helado(pedido)
 	var c := Pedido.camino(pedido, _semilla)
 	mapa = c.recorrido
@@ -308,7 +310,7 @@ func _ready() -> void:
 	_edificio.scale = Vector2.ONE
 	solido(sitio_edificio(llegada) + Vector2(0, -25), Vector2(148, 60))
 	_mundo.add_child(_edificio)
-	_rotulo = Ui.texto("DESTINO", 40, Ui.AMARILLO, 12)
+	_rotulo = Ui.texto("TALLER" if de_vuelta else "DESTINO", 40, Ui.AMARILLO, 12)
 	_rotulo.size = Vector2(300, 50)
 	_rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rotulo.position = sitio_edificio(llegada) + Vector2(-150, 60)
@@ -757,7 +759,12 @@ func _accidente_grave() -> void:
 	camion.vel = 0
 	Partida.devolver_multas()
 	Partida.multar(Ajustes.MULTA_CHOQUE)
-	Partida.game_over(carga.rotas)
+	if de_vuelta:
+		Partida.acabar_vuelta([])
+		Guardado.leer("corto").hecho = true  # si se cierra aquí, sigue el pedido
+		Guardado.guardar()
+	else:
+		Partida.game_over(carga.rotas)
 	Sonido.sonar("frenazo")
 	Sonido.sonar("cajas_accidente")
 	for i in CAJAS.size() + 4:
@@ -771,6 +778,10 @@ func _accidente_grave() -> void:
 		await get_tree().create_timer(0.04).timeout
 	_camara.offset = Vector2.ZERO
 	await get_tree().create_timer(1.2).timeout
+	if de_vuelta:
+		_cuadro = Ui.game_over(_interfaz, "GAME OVER", "Accidente grave: has perdido los palets que traías.", Probar.al_acabar([
+			["SEGUIR", Cortos.perder.bind(get_tree())], ["MENÚ", _al_menu]]))
+		return
 	_cuadro = Ui.game_over(_interfaz, "GAME OVER", "Accidente grave: has perdido toda la carga.\nHay que repetir el pedido.", Probar.al_acabar([
 		["REPETIR PEDIDO", func() -> void: Partida.continuar(get_tree())], ["MENÚ", _al_menu]]))
 
@@ -798,13 +809,18 @@ func _final() -> void:
 	await _contestar_invitacion()
 	if not _propina.is_empty() and tiempo >= Ajustes.SEGUNDOS_PROPINA:
 		Partida.apuntar(_propina.get("motivo", ""), Llamadas.euros(_propina))
-	var c := Partida.acabar_viaje(carga.carga, carga.rotas, tiempo, limite)
+	if de_vuelta:
+		Partida.anotar(0, carga.rotas)
+	var c := 0 if de_vuelta else Partida.acabar_viaje(carga.carga, carga.rotas, tiempo, limite)
 	var frena := create_tween()
 	frena.tween_property(camion, "position", _ida.sample_baked(recorrido + camion.vel * 0.5), 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	camion.vel = 0
 	Sonido.sonar("claxon")
 	await get_tree().create_timer(1.3).timeout
-	_cuadro = Llegada.new(carga.carga, c, func() -> void: Partida.continuar(get_tree()))
+	_cuadro = Llegada.new(carga.carga, c, func() -> void:
+		if de_vuelta:
+			Partida.acabar_vuelta(carga.carga)
+		Partida.continuar(get_tree()))
 	_interfaz.add_child(_cuadro)
 
 
@@ -826,10 +842,15 @@ func _perder() -> void:
 	_recoger_mandos()
 	ViajeGuardado.borrar(false)
 	Partida.devolver_multas()
-	Partida.tarde()
+	if not de_vuelta:
+		Partida.tarde()
 	Partida.anotar(0, carga.rotas)
-	_cuadro = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], Probar.al_acabar([
-		["REINTENTAR", func() -> void: get_tree().reload_current_scene()], ["MENÚ", _al_menu]]))
+	var botones := [["REINTENTAR", func() -> void: get_tree().reload_current_scene()], ["MENÚ", _al_menu]]
+	if de_vuelta:
+		botones.insert(1, ["SEGUIR SIN ELLOS", func() -> void:
+			Partida.acabar_vuelta([])
+			Cortos.perder(get_tree())])
+	_cuadro = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], Probar.al_acabar(botones))
 
 
 func _cuadro_pausa() -> Control:
@@ -847,6 +868,8 @@ func al_comprar(id: String) -> void:
 
 
 func _objetivo() -> Array[String]:
+	if de_vuelta:
+		return ["DE VUELTA AL TALLER", "OBJETIVO: trae los %d palets que te ha dado el cliente.\nAl llegar, aparca marcha atrás y descárgalos." % carga.carga.size()]
 	match Pedido.especial(pedido):
 		"contrarreloj":
 			return ["PEDIDO %d: CONTRARRELOJ" % pedido, "OBJETIVO: llega con el tiempo justo.\nLa policía te dará el alto: si paras, no llegas.\nCorre más que tú, pero gira peor y por la hierba va lenta.\nAléjate hasta que no te vea y aguanta %d segundos." % int(Ajustes.SEGUNDOS_FUGA)]
@@ -860,7 +883,7 @@ func _objetivo() -> Array[String]:
 
 
 func _clave_ayuda() -> String:
-	return "viaje%d" % pedido
+	return ("vuelta%d" if de_vuelta else "viaje%d") % pedido
 
 
 # --- El móvil ----------------------------------------------------------------
@@ -868,7 +891,7 @@ func _clave_ayuda() -> String:
 ## Cuándo suena. Los sitios se eligen igual para todos, para no delatar a quien llama.
 func _planear_llamadas() -> void:
 	# Con el alto de la policía o el hielo ya hay bastante
-	if (pedido < Ajustes.PEDIDO_LLAMADAS and not Probar.suena()) or nevada or Pedido.especial(pedido) == "contrarreloj":
+	if de_vuelta or (pedido < Ajustes.PEDIDO_LLAMADAS and not Probar.suena()) or nevada or Pedido.especial(pedido) == "contrarreloj":
 		return
 	var largo := _s_accidente - recorrido
 	_timbres.append(recorrido + (900.0 if Guardado.leer("novia_prisa") else randf_range(900.0, maxf(1000.0, largo * 0.3))))

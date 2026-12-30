@@ -36,7 +36,9 @@ Estados: **hecho**, comprobado en el juego el 27-12-2026; **a medias**; **pendie
 | La nave: antesala, sala de máquinas y almacén mediano | Hecho. Falta que Héctor la pruebe |
 | Traspaleta eléctrica | Hecho. Falta que Héctor la pruebe |
 | Giro sin saltos de toros y traspaletas | Hecho, con los dibujos de siempre. Falta que Héctor lo pruebe |
-| Trabajos en las estanterías del almacén mediano | Pendiente |
+| Toro en 32 direcciones, sacado de un modelo 3D | A prueba: solo en PRUEBAS. Si a Héctor le gusta, se cambia el toro y después se hacen las traspaletas |
+| Trabajos del almacén: descargar, guardar, preparar y traer palets | Hecho. Falta que Héctor los pruebe |
+| Tres sitios de descarga distintos, cada uno con su minijuego | Pendiente. Ahora es siempre el mismo |
 | Film transparente y retractiladora | Hecho |
 | Parte 2, pequeño | A medias: camión nuevo y sala vacía |
 | Parte 2: personal, mediano, grande y puerto | Pendiente |
@@ -97,22 +99,41 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 ## Entre un pedido y el siguiente
 
-**Hecho.** Después de descargar no se vuelve a cargar directamente: antes de cada pedido hay siempre un minijuego corto. Es `cortos.gd`.
+**Hecho.** Después de descargar no se vuelve a cargar directamente: antes de cada pedido hay un minijuego corto, salvo en el muelle lleno, que a veces va sin ninguno. Es `cortos.gd`.
 
-- **La lista** (`CORTOS` en `ajustes.gd`): tubería, La Torre, batería (con toro), marcha atrás, descargar un camión, la moto y el almacén de estanterías.
+- **La lista** (`CORTOS` en `ajustes.gd`): los cuatro trabajos del almacén, tubería, La Torre, batería (con toro), la moto y el almacén de estanterías. La marcha atrás va dentro de "traer palets".
 - **Por rondas:** sale uno detrás de otro y ninguno se repite hasta que han salido todos.
 - **La primera ronda sale en orden. Desde la segunda, se elige** en un cartel con los que faltan, con su dibujo y su nombre. Con mando o teclado, izquierda y derecha pasan por los trabajos; SALTAR está abajo.
 - Si uno no se puede jugar todavía, se salta y entra en cuanto se pueda.
 - Si el pedido ya trae uno propio, cuenta como jugado. Los que traen los dos pedidos siguientes se guardan para entonces. El de un pedido sí puede haber salido ya en la ronda.
+- Si lo que falta no se puede hacer ese día, se repite un trabajo del almacén.
 - Nunca dos iguales seguidos.
-- **Saltar:** siempre se puede. No quita nada.
+- **Saltar:** siempre se puede. No quita nada. Los trabajos del almacén los hace otro.
 - **Estanterías:** desactivado con `corto_estanterias` en `ajustes.gd`, hasta que Héctor lo juegue.
 - Se pueden repetir o dejar mal: el pedido sigue. Si sale bien, 20 € al cobrar. La batería paga lo suyo.
 - Policía, llamadas, piquetes, competencia y hielo son cosas del camión: no cuentan.
 
+### Los trabajos del almacén
+
+**Hecho. Falta que Héctor los pruebe.** Son `trabajo.gd` y `existencias.gd`. La primera vez salen en este orden:
+
+| Trabajo | Qué se hace |
+|---|---|
+| Descargar | Sacar los palets de un camión y dejarlos en el almacén pequeño |
+| Guardar | Llevarlos del almacén pequeño a las estanterías del almacén de atrás. Uno por estantería, abajo |
+| Preparar | Sacar de las estanterías lo que pide el pedido y ponerlo en el muelle. El jefe da el visto bueno y se cargan esos mismos |
+| Traer | Un cliente da 4 palets: viaje corto de vuelta, marcha atrás y al almacén pequeño |
+
+- **Se recuerda** dónde queda cada palet, con sus flejes y sus cajas rotas. Lo que no toca ese día se ve en su sitio y no se coge.
+- Al cargar, los palets preparados pasan a tener las cajas elegidas.
+- Un palet perdido no tiene castigo ni despido. Si se acaba el tiempo, se repite o lo termina otro.
+- El tiempo es `TRABAJO_BASE` más `TRABAJO_PALET` por palet. Un bot torpe tarda la mitad.
+- Antes del muelle lleno, el almacén pequeño se vacía. Después se quedan hasta 6 palets de los que se apartaron.
+- Con el toro, en las estanterías se entra por detrás: de frente no cabe entre dos filas.
+
 ## El pedido
 
-**Hecho.** Cargar, viajar a un destino al azar, descargar, cobrar y otro pedido más difícil. Se carga donde se acaba de descargar.
+**Hecho.** Cargar, viajar a un destino al azar, descargar, cobrar y otro pedido más difícil. Se descarga en el almacén del cliente y se carga siempre en el taller. La vuelta es automática, salvo si se traen palets.
 
 - El primero tiene 5 palets. Después, 6 con la traspaleta y de 7 a 10 con el toro.
 - Suben los palets altos, los huecos, el largo del camino y el tráfico. 
@@ -125,7 +146,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 - **Camiones:** hay tres, fuera, con la trasera pegada a su puerta. El de Alex es el del centro, abierto. Los de los lados son de otros, y a veces hay una persiana bajada.
 - **Rampa:** única entrada al camión. Empieza en la pared y mide lo mismo que las de los lados.
-- **Suelo:** baches y huecos. El suelo es del almacén: sigue igual entre descargar y volver a cargar.
+- **Suelo:** baches y huecos. El suelo es del almacén: el del taller es siempre el mismo y el de cada cliente, otro.
 - **Material de cada pedido:** 5 flejes, 4 de film desde el pedido 5, 2 tablas de madera y 1 placa de metal. Se repone al volver al almacén. Lo que sobra no se acumula. En cada camión se puede comprar un paquete de 3 flejes más y otro de 2 de film más, a 20 € cada uno. Al empezar sale un aviso corto: "6 palets, 5 flejes".
 - **Placas:** se ponen, se vuelven a coger y se cambian de sitio las veces que haga falta. La madera se rompe si pasa el toro, y no hay otra hasta el siguiente pedido.
 - **Film:** zona a la izquierda, con candado hasta el pedido 5.
@@ -354,7 +375,7 @@ Una vez por vuelta, al llegar al destino, hay que meter el camión de culo en el
 
 La batería del toro dura unos dos pedidos moviéndose y avisa al 20 %. Se cambia en la zona de baterías del muelle, y el tiempo del pedido se para. A cero, el toro va al 30 %, pero nunca se bloquea nada. La primera vez toca en el pedido siguiente a comprar el toro, con carteles.
 
-Se cambia por el lateral con **otro toro**, que lleva Alex:
+Se cambia por el lateral con **otro toro**, amarillo para no confundirlo, que lleva Alex:
 
 1. Quitar la llave, abrir la puerta lateral y desenchufar.
 2. Entrar con el otro toro hasta la marca, sacar la gastada y dejarla en su cargador. Pesa: tarda en arrancar y en frenar.

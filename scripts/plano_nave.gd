@@ -39,7 +39,7 @@ func _draw() -> void:
 		var r: Rect2 = SITIOS[s]
 		var nombre: String = ["MUELLE", "PEQUEÑO", "MÁQUINAS", "MEDIANO"][s]
 		draw_string(letra, Vector2(r.position.x, r.get_center().y + 6), nombre, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Color(1, 1, 1, 0.55))
-	for p in _nivel.palets:
+	for p in _nivel.palets + _nivel.quietos:
 		if not _nivel.traspaleta.lleva(p):
 			draw_rect(Rect2(_en_plano(p.position) - Vector2(4, 3), Vector2(8, 6)), Color("d9a05a"))
 	var alex := _en_plano(_nivel.traspaleta.position)

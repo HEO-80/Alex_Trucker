@@ -77,11 +77,16 @@ func _montar() -> void:
 	_montar_interfaz()
 	_actualizar_marcadores()
 	_guiar()
-	if Ayuda.toca("%s%d" % [Guardado.leer("fase"), Guardado.leer("pedido")]):
+	if Ayuda.toca(_clave_ayuda()):
 		_ver_controles("EMPEZAR")
 
 
 # --- Lo que decide cada prueba -----------------------------------------------
+
+## La pantalla de controles sale una vez por cada una de estas.
+func _clave_ayuda() -> String:
+	return "%s%d" % [Guardado.leer("fase"), Guardado.leer("pedido")]
+
 
 func palets_cargados() -> int:
 	return palets.filter(func(p: Palet): return p.casilla.x >= 0).size()

@@ -27,6 +27,8 @@ const LISTA: Array[Dictionary] = [
 	{"id": "rivales", "nombre": "CAMIONES DE LA COMPETENCIA", "estado": HECHO, "escena": "viaje", "fase": "viaje", "especial": "rivales", "camino": 24},
 	{"id": "muelle", "nombre": "MUELLE LLENO", "estado": HECHO, "escena": "pantalla_1", "fase": "carga", "especial": "muelle"},
 	{"id": "vaciar", "nombre": "DESCARGAR UN CAMIÓN QUE LLEGA", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
+	{"id": "trabajo", "nombre": "TRABAJOS DEL ALMACÉN", "estado": HECHO, "escena": "trabajo", "fase": "carga",
+		"elige": ["¿QUÉ TRABAJO?", [["DESCARGAR", "descargar"], ["GUARDAR", "guardar"], ["PREPARAR", "preparar"], ["TRAER PALETS", "traer"]]]},
 	{"id": "torre_traspaleta", "nombre": "TORRE CON LA TRASPALETA", "estado": HECHO, "escena": "torre", "fase": "carga"},
 	{"id": "torre_toro", "nombre": "TORRE CON EL TORO", "estado": HECHO, "escena": "torre", "fase": "carga"},
 	{"id": "neveras", "nombre": "CARGA DE NEVERAS", "estado": HECHO, "escena": "pantalla_1", "fase": "carga", "especial": "neveras"},
@@ -56,6 +58,7 @@ static var dificultad := 1
 static var dinero := 0
 static var todo_comprado := false
 static var sin_limite := false
+static var toro_nuevo := false  ## El toro de 32 direcciones, para compararlo con el de siempre
 
 static var activa := false  ## Se está jugando una prueba
 static var actual := {}  ## Cuál: una de LISTA
@@ -113,6 +116,8 @@ static func lanzar(prueba: Dictionary, p_elegido := "", p_elegido2 := 0) -> void
 		actual.merge({"escena": "pantalla_1", "fase": "carga"}, true)
 	elif averia() == "frio":
 		actual.especial = "helada"
+	elif actual.id == "trabajo" and elegido == "traer":
+		actual.merge({"escena": "viaje", "fase": "vuelta"}, true)
 	elif actual.id == "bateria" and elegido != "reto":
 		actual.escena = "pantalla_1"
 	_semilla = float(randi() % 1000000)
@@ -188,7 +193,9 @@ static func _preparar() -> void:
 	var aqui: int = dificultad if actual.fase == "descarga" else dificultad - 1
 	pon.call("suelo_pedido", float(aqui))
 	pon.call("suelo_semilla", _semilla)
-	if actual.fase in ["viaje", "descarga"]:
+	if actual.id == "trabajo":
+		_guardados()
+	elif actual.fase in ["viaje", "descarga"]:
 		pon.call("carga", _carga())
 		pon.call("pedido_limite", 300.0)
 		pon.call("pedido_usado", 200.0)
@@ -204,6 +211,16 @@ static func _preparar() -> void:
 		pon.call("pedido", float(Vueltas.ultimo() + 1))
 		Partida.montar_almacen("pequeno")
 	Guardado.guardar()
+
+
+## Para los trabajos: lo que hace falta ya está en la nave.
+static func _guardados() -> void:
+	var lista := []
+	for i in 4:
+		lista.append(Existencias.nueva("estandar", Nave.MEDIANO if elegido == "preparar" else Nave.ANTESALA, i))
+	Guardado.escribir("existencias", [] if elegido == "traer" else lista, false)
+	if elegido == "traer":
+		Partida.empezar_vuelta()
 
 
 ## Lo que lleva el camión: seis palets, alguno sin precintar, o neveras apiladas.
@@ -252,6 +269,11 @@ static func averia_nivel() -> int:
 	return elegido2
 
 
+## Mientras Héctor no lo elija, el toro de 32 direcciones solo sale aquí.
+static func con_toro_nuevo() -> bool:
+	return activa and toro_nuevo
+
+
 ## El patio de marcha atrás, por su pedido.
 static func patio() -> int:
 	return int(elegido) if activa and actual.id == "aparcar" else 0
@@ -282,7 +304,18 @@ static func _botones() -> Array:
 
 
 static func al_pausar(botones: Array) -> Array:
-	return botones + _botones() if activa else botones
+	if not activa:
+		return botones
+	var toro := []
+	if _arbol().current_scene.get("traspaleta") is Toro:
+		toro = [["TORO ACTUAL" if toro_nuevo else "TORO NUEVO", _cambiar_toro.bind(botones[0][1])]]
+	return botones + toro + _botones()
+
+
+## Cambia el dibujo del toro sin salir, y sigue jugando.
+static func _cambiar_toro(seguir: Callable) -> void:
+	toro_nuevo = not toro_nuevo
+	seguir.call()
 
 
 ## Se gane o se pierda, en vez de seguir con el pedido.

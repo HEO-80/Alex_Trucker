@@ -898,12 +898,9 @@ def iconos():
 def bateria():
     """El cambio de batería: el toro desde atrás y lo de alrededor. El hueco de esta hoja se
     abre por detrás y no vale; si llega el que se abre por la derecha, se prepara solo."""
-    print("Cambio de batería (57)")
+    print("Cambio de batería (57 y 64)")
     h = quitar_magenta(abrir("57_bateria_toro_2.jpeg"))
     pieza(h, (600, 100, 1120, 1020), 270, "bateria_toro")
-    pieza(h, (90, 1100, 420, 1380), 156, "bateria_verde")
-    pieza(h, (450, 1100, 780, 1380), 156, "bateria_roja")
-    pieza(h, (1370, 1090, 1570, 1410), 66, "bateria_cargador")
     pieza(h, (1600, 1180, 1830, 1300), 130, "enchufes_unidos")
     pieza(h, (1850, 1150, 2135, 1330), 160, "enchufes_chispas")
     # Cada enchufe por separado, sin las chispas
@@ -911,10 +908,14 @@ def bateria():
         a = limpiar(h[1180:1300, x0:x1], solo_mayor=True)
         guardar(reducir(a, 72 * DOBLE / a.shape[1]), nombre)
     pieza(h, (2150, 1150, 2370, 1330), 84, "bateria_llave")
-    # El otro toro, el que la saca y la mete: el de Alex de lado, grande y mirando a la izquierda
-    rejilla("09_alex_toro.png", 3, 0.58, ["bateria_otro_toro", None, None])
-    otro = Image.open(SPRITES / "bateria_otro_toro.png")
-    guardar(otro.transpose(Image.FLIP_LEFT_RIGHT).crop(otro.transpose(Image.FLIP_LEFT_RIGHT).getbbox()), "bateria_otro_toro")
+    # El otro toro, el que la saca y la mete, con la horquilla aparte; las baterías, y su soporte
+    h = quitar_magenta(abrir("64_toro_auxiliar.png,.jpeg"))
+    pieza(h, (440, 90, 1370, 880), 418, "bateria_otro_toro")
+    pieza(h, (90, 1120, 610, 1450), 226, "bateria_horquilla")
+    pieza(h, (670, 1065, 1180, 1450), 174, "bateria_verde")
+    pieza(h, (1225, 1065, 1735, 1450), 174, "bateria_roja")
+    pieza(h, (1920, 960, 2160, 1232), 58, "bateria_cargador")
+    pieza(h, (1780, 1232, 2230, 1450), 118, "bateria_soporte")
     # El toro de lado sin nadie: el que está aparcado
     lado = quitar_magenta(abrir("57_bateria_toro_1.jpeg"))
     pieza(lado, (110, 150, 1320, 980), 190, "toro_aparcado")

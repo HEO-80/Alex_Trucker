@@ -16,7 +16,7 @@ func _grupos() -> Array:
 		[["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["CAJAS QUE SE GASTAN", _gastar],
 			["PEDIDOS", _pedidos], ["PESO", _peso], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas],
 			["VUELTAS", _vueltas], ["TIENDA", _tienda], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion], ["APILAR", _apilar], ["CARGA ALTA", _carga_alta],
-			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["ELEGIR TRABAJO SIN RATÓN", _elegir_trabajo], ["INFORMACIÓN DEL MUELLE", _info_muelle], ["LA PRIMERA VEZ", _primera_vez], ["TECLA C", _tecla_c], ["LA ELÉCTRICA", _electrica], ["MUELLE CASI LLENO", _casi_lleno], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
+			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["TRABAJOS DEL ALMACÉN", _trabajos], ["DE VUELTA CON PALETS", _de_vuelta], ["ELEGIR TRABAJO SIN RATÓN", _elegir_trabajo], ["INFORMACIÓN DEL MUELLE", _info_muelle], ["LA PRIMERA VEZ", _primera_vez], ["TECLA C", _tecla_c], ["LA ELÉCTRICA", _electrica], ["MUELLE CASI LLENO", _casi_lleno], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
 		[["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["CONDUCIR HACIA DONDE SE PULSA", _apuntar], ["CONDUCIR CON VOLANTE", _conducir_volante],
 			["CAMINOS DE TIERRA Y PLANTAS", _campo]],
 		[["EL TORO", _toro], ["BATERÍA DEL TORO", _bateria], ["ESTANTERÍAS", _estanterias], ["MUELLE LLENO", _camiones],
@@ -82,10 +82,15 @@ func _lista_cortos(hasta: int, semilla: int) -> Array[String]:
 		if Cortos.cual() == Cortos.ELEGIR:
 			var hay := Cortos.para_elegir(n)
 			Cortos.elegir(hay[d.randi() % hay.size()])
+		var este := Cortos.cual()
+		if este in Existencias.TRABAJOS:
+			if not Existencias.se_puede(este, n):
+				salen.append("IMPOSIBLE")
+			Existencias.aplicar(este, n)
 		if Cortos.cual() != "":
 			salen.append(Cortos.cual())
 			Cortos.anotar(Cortos.cual())
-		elif Cortos._del_pedido(n) not in ["torre", "moto", "tuberia"]:
+		elif Cortos._del_pedido(n) == "" and Vueltas.juego(n) != "muelle":  # el muelle lleno ya es bastante
 			salen.append("NINGUNO")
 		if Cortos._del_pedido(n) != "":
 			salen.append("(%s)" % Cortos._del_pedido(n))
@@ -95,6 +100,8 @@ func _lista_cortos(hasta: int, semilla: int) -> Array[String]:
 func _entre_pedidos() -> void:
 	Guardado._bloqueado = true  # que no escriba en el disco cada vez
 	var repetidos := 0
+	var de_mas := 0
+	var imposibles := 0
 	var del_pedido := 0
 	var vacios := 0
 	var seguidos := 0
@@ -114,15 +121,24 @@ func _entre_pedidos() -> void:
 					continue
 				var cual := c.trim_prefix("(").trim_suffix(")")
 				vacios += int(c == "NINGUNO")
+				imposibles += int(c == "IMPOSIBLE")
+				if c in ["NINGUNO", "IMPOSIBLE"]:
+					continue
 				if cual in ronda:
 					if c.begins_with("("):
 						del_pedido += 1
+					elif c in Existencias.TRABAJOS:
+						de_mas += 1  # mientras no se puede el que toca
 					else:
 						repetidos += 1
-				seguidos += int(cual == antes)
+				if cual == antes:
+					seguidos += 1
+					print("    repetido %s, toro %d, semilla %d: %s" % [cual, toro, s, ", ".join(salen)])
 				antes = cual
 				ronda.append(cual)
 	_es("antes de cada pedido hay uno", vacios, 0)
+	_es("y siempre se puede hacer", imposibles, 0)
+	print("    y %d trabajos del almacén repetidos porque el que tocaba no se podía" % de_mas)
 	_es("ninguno se repite hasta que han salido todos", repetidos, 0)
 	_es("nunca dos iguales seguidos", seguidos, 0)
 	print("    en 80 partidas de 40 pedidos, %d veces el pedido trae uno que ya había salido en la ronda" % del_pedido)
@@ -131,7 +147,8 @@ func _entre_pedidos() -> void:
 	Guardado.escribir("pedido", 6.0, false)
 	_es("sin toro, la batería se salta", "bateria" in Cortos.faltan(6), false)
 	Guardado.escribir("compras", ["toro"], false)
-	_es("y entra en cuanto se puede", Cortos.faltan(6)[0], "bateria")
+	_es("y entra en cuanto se puede", "bateria" in Cortos.faltan(6), true)
+	Guardado.escribir("cortos_hechos", ["tuberia", "torre", "descargar", "traer", "guardar", "preparar"], false)
 	_es("las estanterías, todavía no", "estanterias" in Cortos.faltan(6), false)
 	Ajustes.corto_estanterias = true
 	_es("salvo que se activen", "estanterias" in Cortos.faltan(6), true)
@@ -144,9 +161,162 @@ func _entre_pedidos() -> void:
 	_en_disco('{"version": 8, "actual": 0, "partidas": [{"pedido": 5, "fase": "carga"}]}')
 	_es("una partida a medias sigue con su orden", Vueltas.juego(5), "torre")
 	_en_disco('{"version": 9, "actual": 0, "partidas": [{"pedido": 5, "cortos": ["tuberia", "camion", "aparcar"]}]}')
-	_es("de antes: los que ya habían salido cuentan", [Guardado.leer("cortos_hechos"), Guardado.leer("cortos_ronda")], [["tuberia", "aparcar", "camion"], 1.0])
+	_es("de antes: los que ya habían salido cuentan", [Guardado.leer("cortos_hechos"), Guardado.leer("cortos_ronda")], [["tuberia"], 1.0])
 	_en_disco('{"version": 9, "actual": 0, "partidas": [{"pedido": 9, "cortos": ["tuberia", "camion", "aparcar", "torre", "moto"]}]}')
-	_es("de antes: si eran todos, ya se elige", [Guardado.leer("cortos_hechos"), Guardado.leer("cortos_ronda")], [[], 2.0])
+	_es("de antes: los trabajos nuevos aún le faltan", [Guardado.leer("cortos_hechos"), Guardado.leer("cortos_ronda")], [["tuberia", "torre", "moto"], 1.0])
+	_nueva()
+
+
+func _un_trabajo(cual: String, existencias: Array, compras := []) -> Node:
+	_nueva()
+	for d: Array in [["fase", "carga"], ["pedido", 6.0], ["semilla", 4.0], ["explicacion", 4.0], ["compras", compras], ["caja", "plastico"], ["existencias", existencias],
+			["corto", {"pedido": 6.0, "cual": cual, "hecho": false, "previo": ""}]]:
+		Guardado.escribir(d[0], d[1], false)
+	return await _abrir_trabajo()
+
+
+func _abrir_trabajo() -> Node:
+	var n: Node = load("res://escenas/trabajo.tscn").instantiate()
+	add_child(n)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	n.set_process(false)
+	n.set_physics_process(false)
+	return n
+
+
+## Deja un palet en ese sitio, como si lo llevara la máquina.
+func _llevar(n: Node, p: Palet, sitio: Vector2) -> void:
+	var t: Traspaleta = n.traspaleta
+	t.palet = p
+	t.dir = Vector2i.UP
+	t.position = sitio - t._punto(t.dir)
+	n.sala = Nave.sala_de(sitio)
+	t.palet = null
+	t.palet = p
+	n.palet_cogido(p)
+	var d: Dictionary = n._destino(t.punto_horquilla(), p)
+	t.palet = null
+	if d:
+		n.palet_soltado(p)
+
+
+## Descargar, guardar, preparar y cargar: los palets siguen donde se dejaron.
+func _trabajos() -> void:
+	var n: Node = await _un_trabajo("descargar", [])
+	_es("descargar: 4 en el camión, de cartón", [n.palets.size(), n.palets.all(func(p: Palet) -> bool: return p.casilla.x >= 0 and p.tipo.caja == Pedido.CAJAS.carton)], [4, true])
+	var van: Array = [3, 7, 8, 14]
+	for i in 3:
+		_llevar(n, n.palets[i], Nave.sitios_antesala()[van[i]])
+	NaveGuardada.guardar(n)
+	n.free()
+	n = await _abrir_trabajo()
+	_es("si se sale a medias, sigue igual", [n.palets_cargados(), n.palets.size()], [3, 4])
+	n.palets.filter(func(p: Palet) -> bool: return p.zona < 0).map(func(p: Palet) -> void: _llevar(n, p, Nave.sitios_antesala()[van[3]]))
+	_es("se guarda dónde ha quedado cada uno", Existencias.en(Nave.ANTESALA).map(func(e: Dictionary) -> int: return int(e.i)).size(), 4)
+	var donde := Existencias.todas().map(func(e: Dictionary) -> int: return int(e.i))
+	donde.sort()
+	_es("y son los sitios elegidos", donde, van)
+	_es("ya está hecho y paga una vez", [Cortos.toca(), Guardado.leer("apuntes")], [false, [["Trabajos entre pedidos", Ajustes.CORTO_EUROS]]])
+	Cortos.cerrar()
+	_es("no paga dos", Guardado.leer("apuntes")[0][1], Ajustes.CORTO_EUROS)
+	n.free()
+	var antes: Array = Guardado.leer("existencias").duplicate(true)
+
+	n = await _un_trabajo("guardar", antes)
+	_es("guardar: están donde se dejaron", n.palets.map(func(p: Palet) -> bool: return van.any(func(i: int) -> bool: return Nave.sitios_antesala()[i].distance_to(p.position) < 2)), [true, true, true, true])
+	var estantes := Existencias.sitios(Nave.MEDIANO)
+	_es("en una estantería cabe un palet, pero no torcido", [n.cabe(Rect2(estantes[5] - Palet.HUELLA / 2, Palet.HUELLA), n.palets), n.cabe(Rect2(estantes[5] - Vector2(69, 16), Palet.HUELLA), n.palets)], [true, false])
+	# Con todas las máquinas se llega a las doce. El toro barato, además, tiene que poder girar delante
+	for id: String in ["traspaleta", "electrica", "toro", "toro_agil"]:
+		var t: Traspaleta = n._crear_maquina(id)
+		t.nivel = n
+		n._mundo.add_child(t)
+		var palet := Palet.crear(Pedido.tipo("estandar"), Vector2.ZERO)
+		t.palet = palet
+		var llega := estantes.filter(func(s: Vector2) -> bool:
+			for d: Vector2i in [Vector2i.UP, Vector2i.DOWN]:
+				var dentro := s - t._punto(d)
+				var fuera := dentro - Vector2(d) * 38
+				if t._cabe_en(dentro, d) and t._cabe_en(fuera, d) and (id != "toro" or range(0, 91, 5).all(func(g: int) -> bool: return t._cabe_a(fuera, deg_to_rad(g * d.y)))):
+					return true
+			return false)
+		_es("%s llega a todas" % id, llega.size(), 12)
+		palet.free()
+		t.free()
+	for i in 4:
+		_llevar(n, n.palets[i], estantes[i * 2])
+	_es("pasan a las estanterías", [Existencias.en(Nave.ANTESALA).size(), Existencias.en(Nave.MEDIANO).map(func(e: Dictionary) -> int: return int(e.i))], [0, [0, 2, 4, 6]])
+	n.free()
+	antes = Guardado.leer("existencias").duplicate(true)
+	antes[1].x = true
+	antes[1].r = 2.0
+
+	n = await _un_trabajo("preparar", antes)
+	var cuantos: int = n.palets.size()
+	_es("preparar: varios, y los demás ya en el muelle", [cuantos >= Ajustes.PREPARAR_MIN, cuantos + n.quietos.filter(func(p: Palet) -> bool: return Nave.sala_de(p.position) == Nave.MUELLE).size()], [true, 6])
+	var numeros: Array = n._numeros.duplicate()
+	var sitios: Array = n._zonas.duplicate()
+	for i in cuantos:
+		_llevar(n, n.palets[i], n._zonas[i])
+	_es("salen de las estanterías", Existencias.en(Nave.MEDIANO).size(), 4 - cuantos)
+	_es("y quedan apuntados para el pedido", Existencias.preparados(6).keys(), numeros)
+	_es("solo para ese", Existencias.preparados(7), {})
+	n.free()
+	n = await _abrir_muelle()
+	_es("al cargar están donde se dejaron, con las cajas de Alex", numeros.map(func(i: int) -> Array: return [n.palets[i].position.distance_to(sitios[numeros.find(i)]) < 2, n.palets[i].tipo.caja == Pedido.CAJAS.plastico, n.palets[i].girado]), numeros.map(func(_i: int) -> Array: return [true, true, false]))
+	_es("con los flejes y lo roto que traían", [n.palets[numeros[1]].precintado, n.palets[numeros[1]].rotas, n.palets[numeros[0]].precintado], [true, 2, false])
+	_es("lo que queda en la nave se ve y no se coge", [n.quietos.size(), n.palets.size()], [4 - cuantos, 6])
+	_es("se carga en nuestro suelo", [n.baches, n.huecos], [n.BACHES_1, n.HUECOS_1])
+	n.free()
+
+	# Saltarlos: lo hace otro
+	_nueva()
+	Guardado.escribir("pedido", 6.0)
+	Guardado.escribir("semilla", 4.0)
+	Existencias.aplicar("descargar", 6)
+	_es("saltar descargar", Existencias.en(Nave.ANTESALA).size(), 4)
+	Existencias.aplicar("guardar", 6)
+	_es("saltar guardar", [Existencias.en(Nave.ANTESALA).size(), Existencias.en(Nave.MEDIANO).size()], [0, 4])
+	Existencias.aplicar("preparar", 6)
+	_es("saltar preparar", Existencias.preparados(6).size() + Existencias.en(Nave.MEDIANO).size(), 4)
+	# Un palet que se cae se pierde, sin despido
+	n = await _un_trabajo("descargar", [])
+	for i in 4:
+		n._al_caer_carga(n.palets[0], 0)
+		n._contar_caida()
+	await get_tree().process_frame
+	_es("si se caen todos, se acaba sin despido ni premio", [n.estado, Guardado.leer("pedido_caidas"), Existencias.todas(), Guardado.leer("apuntes"), Cortos.toca()], [Almacen.Estado.FIN, 0.0, [], [], false])
+	n.free()
+	# Muelle lleno: la antesala, vacía
+	_nueva()
+	Guardado.escribir("existencias", [Existencias.nueva("estandar", Nave.ANTESALA, 0), Existencias.nueva("estandar", Nave.MEDIANO, 0)])
+	Existencias.despejar_antesala()
+	_es("antes del muelle lleno se despeja", [Existencias.en(Nave.ANTESALA).size(), Existencias.en(Nave.MEDIANO).size()], [0, 2])
+	_nueva()
+
+
+## La vuelta con los palets del cliente: viaje, aparcar y descargar.
+func _de_vuelta() -> void:
+	_nueva()
+	for d: Array in [["fase", "carga"], ["pedido", 9.0], ["semilla", 4.0], ["caja", "plastico"], ["corto", {"pedido": 9.0, "cual": "traer", "hecho": false, "previo": ""}]]:
+		Guardado.escribir(d[0], d[1])
+	_es("el pedido 9 es de competencia", Pedido.especial(9), "rivales")
+	Partida.empezar_vuelta()
+	_es("4 palets con flejes y de cartón", [Guardado.leer("carga").size(), Guardado.leer("carga")[0][4], Pedido.tipo("estandar").caja == Pedido.CAJAS.carton, Pedido.especial(9)], [4, true, true, ""])
+	var v: Node = load("res://escenas/viaje.tscn").instantiate()
+	add_child(v)
+	await get_tree().process_frame
+	_es("es un viaje al taller, corto y sin llamadas", [v._rotulo.text, v._timbres, v.mapa.ruta.size() < 40, v.limite > 20.0], ["TALLER", [], true, true])
+	v.free()
+	var carga: Array = Guardado.leer("carga").duplicate(true)
+	carga[2][5] = 1
+	Partida.acabar_vuelta(carga)
+	_es("sigue el pedido 9, sin tocarlo", [Guardado.leer("fase"), Guardado.leer("pedido"), Guardado.leer("carga"), Guardado.leer("pedido_rotas"), Cortos.toca(), Guardado.leer("corto").paso], ["carga", 9.0, [], 0.0, true, "aparcar"])
+	Guardado.leer("corto").paso = "descargar"
+	var n: Node = await _abrir_trabajo()
+	_es("se descargan los mismos, con lo que se ha roto", n.palets.map(func(p: Palet) -> Array: return [p.precintado, p.rotas]), [[true, 0], [true, 0], [true, 1], [true, 0]])
+	n.free()
 	_nueva()
 
 
@@ -1983,6 +2153,47 @@ func _toro() -> void:
 	await get_tree().process_frame
 	await _toro_agil()
 	await _giro_visto()
+	await _toro_nuevo()
+
+
+## El toro de 32 direcciones es solo otro dibujo: jugando lo mismo, todo acaba en el mismo sitio.
+func _toro_nuevo() -> void:
+	var antes := [Probar.activa, Probar.actual, Probar.toro_nuevo]
+	Probar.toro_nuevo = true
+	_es("fuera de PRUEBAS, el toro es el de siempre", Probar.con_toro_nuevo(), Probar.activa)
+	Guardado.escribir("compras", ["toro"])
+	Probar.activa = true
+	Probar.actual = {"id": "toro"}
+	for id: String in ["toro", "toro_agil"]:
+		var fines := []
+		for nuevo: bool in [false, true]:
+			Probar.toro_nuevo = nuevo
+			var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
+			add_child(n)
+			await get_tree().process_frame
+			n.set_physics_process(false)
+			n.set_process(false)
+			n._subirse(id)
+			var t: Toro = n.traspaleta
+			var p: Palet = n.palets[0]
+			for q: Palet in n.palets:
+				q.position = Vector2(2000, 2000)
+			t.position = Vector2(640, 460)
+			p.position = t.punto_horquilla()
+			t.usar_horquilla()
+			for k in 200:
+				t.mover(Vector2.from_angle(k * TAU / 90) * 0.6, 0.0, 1 / 60.0)
+			fines.append([t.position, t.vel, t.dir, t.equilibrio, t.palet == p])
+			_es("%s, dibujo nuevo: %s" % [id, nuevo], [t._nuevo != null, t._maquina.visible], [nuevo, not nuevo])
+			Probar.toro_nuevo = not nuevo
+			t.mover(Vector2.ZERO, 0.0, 1 / 60.0)
+			_es("y se cambia sobre la marcha", [t._nuevo != null, t._maquina.visible], [not nuevo, nuevo])
+			n.queue_free()
+			await get_tree().process_frame
+		_es("%s: se mueve igual con los dos dibujos" % id, fines[0], fines[1])
+	Probar.activa = antes[0]
+	Probar.actual = antes[1]
+	Probar.toro_nuevo = antes[2]
 
 
 ## Al girar, el dibujo se inclina 22 grados como mucho y la carga no se separa de la horquilla.
@@ -2104,7 +2315,7 @@ func _boton_cobrar() -> void:
 		b.pressed.emit()
 	await get_tree().create_timer(5.0).timeout
 	_es("al pulsarlo se quita", _boton(n, "COBRAR") == null, true)
-	_es("y se puede seguir", _boton(n, "SIGUIENTE PEDIDO") != null and _boton(n, "TIENDA") != null, true)
+	_es("y se puede seguir", _boton(n, "VOLVER AL TALLER") != null and _boton(n, "TIENDA") != null, true)
 	n.queue_free()
 
 

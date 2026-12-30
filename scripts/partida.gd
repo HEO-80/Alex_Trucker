@@ -2,7 +2,7 @@ class_name Partida
 ## El ciclo del juego: cargar, viajar, descargar y el pedido siguiente. Reparte los
 ## puntos y el dinero de cada fase y dice qué escena toca. Los datos están en Guardado.
 
-const ESCENAS := {"intro": "intro", "carga": "pantalla_1", "viaje": "viaje", "descarga": "pantalla_1", "oficina": "oficina", "final": "continuara"}
+const ESCENAS := {"intro": "intro", "carga": "pantalla_1", "viaje": "viaje", "descarga": "pantalla_1", "vuelta": "viaje", "oficina": "oficina", "final": "continuara"}
 
 static var a_la_tienda := false  ## Se ha entrado en la tienda entre dos pedidos
 static var producto_senalado := ""  ## El que marca la flecha al abrir la tienda
@@ -236,7 +236,7 @@ static func paga_nivel() -> float:
 
 ## Lo que pesa lo que lleva el camión: según la caja y lo lleno que vaya. 1: seis toneladas.
 static func peso() -> float:
-	var caja: float = 1.0 if Pedido.sin_flejes(int(Guardado.leer("pedido"))) else Ajustes.PESO_CAJA.get(Guardado.leer("caja"), 0.5)
+	var caja: float = 1.0 if Pedido.sin_flejes(int(Guardado.leer("pedido"))) else Ajustes.PESO_CAJA.get(Pedido.caja(), 0.5)
 	return Guardado.leer("carga").reduce(func(s: float, c: Array) -> float: return s + caja * (Ajustes.PESO_PESADO if c[0] == "pesado" else 1.0), 0.0) / Ajustes.PALETS_TORO_MAX
 
 
@@ -244,7 +244,7 @@ static func peso() -> float:
 ## Lo lleno que va se nota con cualquier caja; las que pesan quitan además su porcentaje.
 static func lastre(que: String) -> float:
 	var sin_flejes := Pedido.sin_flejes(int(Guardado.leer("pedido")))
-	var caja: String = Guardado.leer("caja")
+	var caja := Pedido.caja()
 	var p: float = peso() * (1.0 if sin_flejes else Ajustes.PESO_CAJA.carton / Ajustes.PESO_CAJA.get(caja, 0.5))
 	var queda: float = 1.0 / (1.0 + p * {"corre": Ajustes.PESO_CORRE, "acelera": Ajustes.PESO_ACELERA, "frena": Ajustes.PESO_FRENA, "gira": Ajustes.PESO_GIRA}[que])
 	if sin_flejes or not Ajustes.LASTRE.has(caja):
@@ -308,6 +308,7 @@ static func _dar_meritos() -> Array[String]:
 ## habilidad siguen con Alex.
 static func montar_almacen(tamano: String) -> void:
 	Guardado.escribir("almacen", tamano, false)
+	Guardado.escribir("existencias", [], false)
 	# Lo suyo se lo lleva: el móvil y el manos libres
 	Guardado.escribir("compras", Guardado.leer("compras").filter(Producto.es_de_alex), false)
 	Guardado.escribir("por_montar", [], false)
@@ -459,7 +460,7 @@ static func acabar_carga(carga: Array, apilados: int, rotas: int, sobra: float, 
 	Guardado.escribir("carga", carga, false)
 	Guardado.escribir("pedido_precintado", carga.all(func(c: Array) -> bool: return c[4] or c[0] == "nevera"), false)
 	Guardado.escribir("fase", "viaje", false)
-	# El camión va a otro almacén: otro suelo
+	# Allí se descarga, con otro suelo. Se carga siempre en el nuestro
 	Guardado.escribir("suelo_pedido", Guardado.leer("pedido"), false)
 	Guardado.escribir("suelo_semilla", Guardado.leer("semilla"), false)
 	anotar(carga.size(), rotas)
@@ -475,6 +476,25 @@ static func acabar_viaje(carga: Array, rotas: int, sobra: float, limite: float) 
 	Guardado.escribir("fase", "descarga", false)
 	anotar(0, rotas)
 	return puntuar(Ajustes.PUNTOS_VIAJE + int(sobra) * Ajustes.PUNTOS_SEGUNDO + rotas * Ajustes.PUNTOS_CAJA_ROTA)
+
+
+## Los palets que da un cliente para traerlos al taller, conduciendo.
+static func empezar_vuelta() -> void:
+	Guardado.leer("corto").traidos = []
+	Guardado.escribir("carga", Existencias.llegan("traer"), false)
+	ViajeGuardado.borrar(false)
+	Guardado.escribir("fase", "vuelta")
+
+
+## Ha llegado al taller, o los ha perdido por el camino (`carga` vacía).
+static func acabar_vuelta(carga: Array) -> void:
+	var c: Dictionary = Guardado.leer("corto")
+	c.traidos = carga
+	c.paso = "aparcar"
+	Guardado.escribir("carga", [], false)
+	ViajeGuardado.borrar(false)
+	Guardado.escribir("viaje_multas", [0.0, 0.0, 0.0], false)
+	Guardado.escribir("fase", "carga")
 
 
 ## Cierra el pedido y prepara el siguiente. Devuelve el cobro, con "filas" y "estrellas".

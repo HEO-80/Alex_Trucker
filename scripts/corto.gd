@@ -5,6 +5,10 @@ extends Control
 
 ## Título, explicación y dibujo
 const TITULOS := {
+	"descargar": ["DESCARGAR UN CAMIÓN", "Deja los palets en el almacén pequeño.", "trasera_verde"],
+	"guardar": ["GUARDAR LOS PALETS", "Llévalos del almacén pequeño a las estanterías.", "estanteria"],
+	"preparar": ["PREPARAR EL PEDIDO", "Saca los palets de las estanterías y ponlos en el muelle.", "icono_palet"],
+	"traer": ["PALETS DE VUELTA", "Trae al taller los palets del cliente, aparca y descárgalos.", "patio_blanco"],
 	"tuberia": ["SE HA ROTO LA TUBERÍA", "El almacén se está inundando.", "tubo_cruce"],
 	"torre": ["LA TORRE", "El camión se retrasa.", "tienda_carton"],
 	"bateria": ["CAMBIO DE BATERÍA", "Antes de seguir, cambia la batería del toro.", "bateria_verde"],
@@ -33,6 +37,10 @@ func _ready() -> void:
 	if Cortos.cual() == Cortos.ELEGIR:
 		$Figuras.visible = false
 		_elegir()
+		return
+	if Guardado.leer("corto").get("paso", "") != "":  # la vuelta con palets, a medias
+		$Figuras.visible = false
+		_jugar.call_deferred(Cortos.cual())
 		return
 	var frase := _frase(Cortos.cual())
 	$Figuras.visible = not frase.is_empty()
@@ -113,6 +121,11 @@ func _frase(cual: String) -> Dictionary:
 	var frases: Array = JSON.parse_string(FileAccess.get_file_as_string("res://datos/encargos.json")).get(cual, [])
 	if frases.is_empty():
 		return {}
+	if cual in Existencias.TRABAJOS:
+		var ya: bool = cual in Guardado.leer("explicado")
+		if not ya:
+			Guardado.escribir("explicado", Guardado.leer("explicado") + [cual])
+		return frases[-1 if ya else 0].merged({"nombre": "JEFE"})
 	var otra: bool = Guardado.leer({"tuberia": "averia_jugada", "torre": "torre_jugada"}.get(cual, "moto_jugada"))
 	return frases[-1 if otra else 0].merged({"nombre": "JEFE"})
 
@@ -129,6 +142,18 @@ func _jugar(cual: String) -> void:
 			add_child(a)
 			await a.acabada
 			Cortos.acabar(get_tree())
+		"descargar", "guardar", "preparar":
+			get_tree().change_scene_to_file("res://escenas/trabajo.tscn")
+		"traer":
+			match Guardado.leer("corto").get("paso", ""):
+				"":
+					Partida.empezar_vuelta()
+					Partida.continuar(get_tree())
+				"aparcar":
+					load("res://scripts/aparcar.gd").reto_de = Ajustes.PATIOS[grado]
+					get_tree().change_scene_to_file("res://escenas/aparcar.tscn")
+				_:
+					get_tree().change_scene_to_file("res://escenas/trabajo.tscn")
 		"camion":  # es del pedido: se vacía ya en el muelle
 			Cortos.acabar(get_tree())
 		"estanterias":

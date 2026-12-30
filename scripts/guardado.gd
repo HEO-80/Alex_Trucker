@@ -19,7 +19,7 @@ const AJUSTES := {
 ## Lo de cada partida
 const POR_DEFECTO := {
 	"nombre": "ALEX",
-	## Dónde se sigue: "intro", "carga", "viaje" o "descarga"
+	## Dónde se sigue: "intro", "carga", "viaje" o "descarga". "vuelta": trae palets al taller
 	## "oficina" es la escena de despedida del jefe y "final", el "Continuará"
 	"fase": "intro",
 	"pedido": 1.0,
@@ -53,6 +53,8 @@ const POR_DEFECTO := {
 	"meritos": 0.0,
 	"almacen": "",  # el de Alex. Vacío: trabaja para el jefe
 	"antesala_explicada": false,
+	"existencias": [],  # los palets guardados en nuestra nave: ver existencias.gd
+	"preparados": {},  # los que ya se han sacado para este pedido
 	"nave": {},  # el almacén a medias. Lo lee y lo escribe nave_guardada.gd
 	"sala_vista": false,  # ya ha salido de su almacén al muelle
 	## Lo que ya se ha explicado

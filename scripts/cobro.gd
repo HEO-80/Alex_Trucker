@@ -39,11 +39,11 @@ func _ver(c: Dictionary) -> void:
 	nivel._panel.queue_free()
 	var explica: bool = not Guardado.leer("cobro_explicado")
 	Guardado.escribir("cobro_explicado", true)
-	var botones := [["SIGUIENTE PEDIDO", seguir], ["TIENDA", tienda], ["MENÚ", _menu]]
+	var botones := [["VOLVER AL TALLER", seguir], ["TIENDA", tienda], ["MENÚ", _menu]]
 	if not Partida.tienda_abierta():
 		botones.remove_at(1)
 	elif Partida.puede_irse():
-		botones = [["TU ALMACÉN", _al_almacen], ["SIGUIENTE PEDIDO", seguir], ["MENÚ", _menu]]
+		botones = [["TU ALMACÉN", _al_almacen], ["VOLVER AL TALLER", seguir], ["MENÚ", _menu]]
 	if Probar.activa and Probar.actual.id != "cobro":
 		botones = Probar.al_acabar(botones)
 	nivel._panel = Recibo.mostrar(interfaz, "COBRO", c, explica, botones)

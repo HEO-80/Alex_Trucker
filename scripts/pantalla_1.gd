@@ -37,7 +37,9 @@ const PARCHE := "res://assets/sprites/parche_cemento.png"
 ## Estado de una placa, en su `zona`
 enum { EN_ESTANTE, EN_SUELO, PARTIDA }
 
-var descarga := false
+var descarga := false  ## Se saca y se deja en sitios marcados: al descargar y en los trabajos
+var trabajo := ""  ## El del almacén que se está haciendo, o nada si es un pedido: ver trabajo.gd
+var quietos: Array[Palet] = []  ## Los guardados en la nave que ahora no se tocan
 var con_toro := false  ## La máquina que lleva Alex es un toro
 var tiene_toro := false  ## Lo ha comprado: el pedido se hace contando con él
 var maquina := "traspaleta"  ## La que lleva: "traspaleta", "electrica", "toro" o "toro_agil"
@@ -91,6 +93,8 @@ var _btn_info: Button
 var _info_hay := -1  # cuántas explicaciones hay en él
 ## Lo que cuenta el jefe la primera vez. Sin jefe, sale abajo
 const PRIMERA_VEZ := {
+	"almacen": ["Este es el almacén. Ya tienes aquí los palets para cargar, y ahí al lado, los flejes.",
+		"Si no los flejas, lo más seguro es que en el camión se vayan y se rompan. Así que ten cuidado."],
 	"camiones": ["Cuando hay varios camiones, cada palet lleva el número del suyo. Los que llevan una M se quedan aquí.",
 		"A la izquierda tienes el almacén pequeño. Si descargas camiones y te estorban los palets, déjalos ahí."],
 	"antesala": ["Este es el almacén pequeño. Deja aquí los palets que no necesites ahora. Cuando vuelvas, estarán donde los dejaste."],
@@ -127,9 +131,9 @@ func _ready() -> void:
 		_cajas_camion.append(Cuadricula.new(x, CAMION_JUNTAS, CAMION_MITAD_FONDO, CAMION_MITAD_PUERTA))
 	_caja = _cajas_camion[1]
 	pedido = int(Guardado.leer("pedido"))
-	descarga = Guardado.leer("fase") == "descarga"
+	descarga = Guardado.leer("fase") == "descarga" or trabajo != ""
 	suelo = Nave.SUELO_MUELLE
-	var antes := NaveGuardada.leer(pedido, descarga)
+	var antes := NaveGuardada.leer(pedido, descarga, trabajo)
 	tiene_toro = antes.get("tiene_toro", Partida.tiene("toro"))
 	con_toro = tiene_toro
 	maquina = "traspaleta" if not con_toro else ("toro_agil" if Partida.toro_agil() else "toro")
@@ -149,8 +153,8 @@ func _ready() -> void:
 	# La retractiladora ocupa el sitio de los palets vacíos
 	objetos = OBJETOS.filter(func(o: Array) -> bool: return o[0] != "pila_palets" or not _retractiladora)
 	objetos = objetos.filter(func(o: Array) -> bool: return o[0] != "cono")  # el paso, despejado
-	# El suelo es del almacén, no del pedido: donde se descarga se carga el siguiente
-	var almacen := int(Guardado.leer("suelo_pedido"))
+	# El suelo es del almacén, no del pedido. Se carga siempre en el nuestro
+	var almacen := int(Guardado.leer("suelo_pedido")) if es_fuera() else 0
 	if en_casa():
 		pass  # su suelo está nuevo
 	elif almacen == 0:
@@ -160,7 +164,9 @@ func _ready() -> void:
 		var suelo := Pedido.suelo(almacen, int(Guardado.leer("suelo_semilla")))
 		baches = suelo.baches
 		huecos = suelo.huecos
-	if descarga:
+	if trabajo != "":
+		carga = _planear()
+	elif descarga:
 		carga.sort_custom(func(a: Array, b: Array) -> bool: return a[3] < b[3])
 		for c in carga:
 			tipos.append(Pedido.tipo(c[0]))
@@ -180,13 +186,15 @@ func _ready() -> void:
 			cinta = Cinta.new(self, tipos.size())
 			objetos = objetos.filter(func(o: Array) -> bool: return o[0] != "caja_suelta" and o[0] != "cono")
 	if not muelle.is_empty():
+		if camiones.lleno and antes.is_empty():
+			Existencias.despejar_antesala()
 		_llenar_muelle(semilla)
 		objetos = objetos.filter(func(o: Array) -> bool: return o[0] != "caja_suelta")  # estorba a la derecha
 	elif not descarga and cinta == null:
 		var abajo := mini(tipos.size(), Ajustes.SITIOS_ALMACEN)
 		for i in tipos.size():
 			sitios.append(_sitio_suelo(i % abajo, abajo))
-	tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), descarga)
+	tiempo_total = Pedido.segundos_almacen(pedido, tipos.size(), descarga) if trabajo == "" else Ajustes.TRABAJO_BASE + tipos.size() * float(Ajustes.TRABAJO_PALET[trabajo])
 	if not muelle.is_empty():
 		var ajenos := camiones.total() - camiones.nuestros
 		if camiones.lleno:
@@ -222,8 +230,9 @@ func _ready() -> void:
 
 	# Algunos del suelo vienen cruzados. Los que tienen otro encima o van debajo, no
 	var cruzados := Pedido.cruzados(pedido, semilla, palets.size())
+	var listos := {} if descarga else Existencias.preparados(pedido)  # los que ya se han traído de las estanterías
 	for i in palets.size() if not descarga else 0:
-		if cruzados[i] and _pila(palets[i].origen).size() == 1 and (i >= _en_puerta.size() or _en_puerta[i].x < 0):
+		if cruzados[i] and not listos.has(i) and _pila(palets[i].origen).size() == 1 and (i >= _en_puerta.size() or _en_puerta[i].x < 0):
 			palets[i].girar()
 	# Los que van encima de otros o dentro del camión
 	for i in palets.size():
@@ -238,7 +247,11 @@ func _ready() -> void:
 			if camiones.lleno and i % 2 and not p.precintado:
 				p.precintar()  # la mitad de lo que llega viene ya con flejes
 			p.scale = Vector2.ONE * escala_en(p.origen)
-		if descarga:
+		if listos.has(i) and p.tipo.id == &"estandar":
+			p.romper(listos[i][1])
+			if listos[i][0]:
+				p.precintar(listos[i][2])
+		if i < carga.size() and descarga:
 			p.casilla = Vector2i(carga[i][1], carga[i][2])
 			p.romper(int(carga[i][5]))
 			if CargaViaje.cruzado(carga[i]):
@@ -254,7 +267,7 @@ func _ready() -> void:
 	_montar_nave()
 	if antes:
 		NaveGuardada.seguir(self, antes)
-	elif en_casa() and not Guardado.leer("sala_vista"):
+	elif trabajo == "" and en_casa() and not Guardado.leer("sala_vista"):
 		traspaleta.dir = Vector2i.RIGHT
 		traspaleta.position = Nave.punto(Nave.ANTESALA, Vector2(672, 480))
 		sala = Nave.ANTESALA
@@ -315,7 +328,7 @@ func _actualizar_marcadores() -> void:
 		_btn_girar.visible = estado != Estado.FIN and lleva != null and not lleva.tipo.placa and traspaleta.juntos.is_empty()
 	_rotular_puertas()
 	if _txt_antesala:
-		_txt_antesala.text = "x%d" % palets_en(Nave.ANTESALA)
+		_txt_antesala.text = "x%d" % (palets_en(Nave.ANTESALA) + quietos.filter(func(p: Palet) -> bool: return Nave.sala_de(p.position) == Nave.ANTESALA).size())
 		var piden: Array = _txt_puertas.keys().filter(func(i: int) -> bool: return falta_en(i) > 0).map(func(i: int) -> String: return _txt_puertas[i].text.replace("\n", " "))
 		_marco_lejos.visible = sala != Nave.MUELLE and not piden.is_empty() and estado != Estado.FIN
 		_lejos.text = "     ".join(piden)
@@ -448,7 +461,7 @@ func _process(delta: float) -> void:
 			Guardado.escribir("explicado", Guardado.leer("explicado") + [cual])
 			_ensenar_cartel(TEXTO_DESPACIO[cual])
 	if estado == Estado.JUGANDO and _explica.texto == "":
-		_primera_vez("camiones" if camiones and sala == Nave.MUELLE else {Nave.ANTESALA: "antesala", Nave.MAQUINAS: "maquinas"}.get(sala, ""))
+		_primera_vez("almacen" if pedido == 1 and not descarga and sala == Nave.MUELLE else "camiones" if camiones and sala == Nave.MUELLE else {Nave.ANTESALA: "antesala", Nave.MAQUINAS: "maquinas"}.get(sala, ""))
 	if estado == Estado.JUGANDO and pedido == Ajustes.PEDIDO_TIENDA and not descarga and not Guardado.leer("tienda_presentada") and not Probar.activa and not Partida.propio():
 		_presentar_tienda()
 
@@ -660,7 +673,46 @@ func _maquina() -> Traspaleta:
 
 
 func en_casa() -> bool:
-	return Partida.propio() and not descarga
+	return Partida.propio() and not es_fuera()
+
+
+## Si es el almacén de un cliente: allí solo se descarga el pedido.
+func es_fuera() -> bool:
+	return descarga and trabajo == ""
+
+
+## El palet con sus cajas: las elegidas, solo para lo que carga Alex.
+func tipo_de(id: String, destino: int) -> TipoPalet:
+	return Camiones.tipo(id, destino) if trabajo == "" else Pedido.tipo(id, true)
+
+
+## En los trabajos: qué palets hay que mover, desde dónde y a qué sitios. Ver trabajo.gd
+func _planear() -> Array:
+	return []
+
+
+## Lo guardado de otros días se ve en su sitio y estorba, pero no se coge.
+func _poner_quieto(tipo: TipoPalet, sitio: Vector2, piso := 0, precintado := false, rotas := 0, con_film := false) -> Palet:
+	var debajo := quietos.filter(func(o: Palet) -> bool: return o.position.distance_to(sitio) < 6)
+	var p := Palet.crear(tipo, sitio, precintado)
+	p.film = con_film
+	_mundo.add_child(p)
+	p.romper(rotas)
+	p.apoyar(sitio, piso, _alto_pila(debajo))
+	quietos.append(p)
+	_antesala.erase(sitio)
+	if debajo.is_empty():
+		_solidos.append(p.huella())
+	return p
+
+
+func _poner_existencias(menos := []) -> void:
+	if es_fuera():
+		return
+	var lista := Existencias.todas().filter(func(e: Dictionary) -> bool: return e not in menos)
+	lista.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.p < b.p)
+	for e: Dictionary in lista:
+		_poner_quieto(Pedido.tipo(e.t, true), Existencias.donde(e), int(e.p), e.x, int(e.r), e.f)
 
 
 # --- Las salas ----------------------------------------------------------------
@@ -708,8 +760,14 @@ func _montar_nave() -> void:
 		if id != maquina:
 			_aparcar(id)
 	for e in Nave.ESTANTES:
-		var s := _poner_objeto("estanteria_hueco", Nave.punto(Nave.MEDIANO, e), Vector2(162, 38), ESTANTE_NAVE * 2)
+		var sitio := Nave.punto(Nave.MEDIANO, e)
+		var s := _poner_objeto("estanteria_hueco", sitio, Vector2(162, 38), ESTANTE_NAVE * 2)
 		_estantes.append(s)
+		# Se entra por delante o por detrás: solo estorban las patas
+		_solidos.pop_back()
+		_solidos.append_array([Rect2(sitio + Vector2(-81, -19), Vector2(28, 38)), Rect2(sitio + Vector2(53, -19), Vector2(28, 38))])
+	if trabajo == "":
+		_poner_existencias()
 	_txt_antesala = Ui.texto("", 24, Color.WHITE, 8)
 	_txt_antesala.position = Vector2(100, 420)
 	add_child(_txt_antesala)
@@ -922,6 +980,8 @@ func _pintar_suelo() -> void:
 			huecos.erase(sitio)
 			add_child(_sprite(load(PARCHE), sitio))
 	for z in _zonas:
+		if Nave.sala_de(z) != Nave.MUELLE:
+			continue  # el almacén pequeño y las estanterías ya tienen los suyos
 		var l := Line2D.new()
 		var r := Rect2(z - HUECO_SUELO / 2, HUECO_SUELO)
 		l.points = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
@@ -1479,7 +1539,7 @@ func _destino(punto: Vector2, llevado: Palet) -> Dictionary:
 	if puesto != Vector2.INF:
 		return {"sitio": puesto, "casilla": NINGUNA, "zona": -1, "pila": [], "flejes": true} if palet_en_puesto(puesto, llevado) == null else {}
 	var apartado := _sitio_antesala(punto)
-	if apartado != Vector2.INF:
+	if apartado != Vector2.INF and apartado not in _zonas:
 		var pila := _pila_sin(apartado, llevado)
 		if not pila.is_empty() and (not _llega_encima(pila, llevado) or llevado.girado or pila[-1].girado):
 			return {}
@@ -1488,7 +1548,7 @@ func _destino(punto: Vector2, llevado: Palet) -> Dictionary:
 		var d := (_zonas[i] - punto).abs()
 		if d.x < 50 and d.y < 40:
 			var pila := _pila_sin(_zonas[i], llevado)
-			if not pila.is_empty() and (not _llega_encima(pila, llevado) or llevado.girado or pila[-1].girado):
+			if not pila.is_empty() and (Nave.sala_de(_zonas[i]) == Nave.MEDIANO or not _llega_encima(pila, llevado) or llevado.girado or pila[-1].girado):
 				return {}
 			return {"sitio": _zonas[i], "casilla": NINGUNA, "zona": i, "pila": pila}
 	if eleva():
@@ -1881,6 +1941,8 @@ func _que_toca() -> Array:
 	var delante: Palet = null if llevado else palet_en(traspaleta.punto_horquilla())
 	if traspaleta is ToroBarato and traspaleta.sin_sitio > 0.5:
 		return ["AQUÍ NO PUEDE GIRAR: DA MARCHA ATRÁS", Vector2.ZERO]
+	if llevado == null and delante == null and quietos.any(func(o: Palet) -> bool: return o.position.distance_to(traspaleta.punto_horquilla()) < 70):
+		return ["ESE NO HACE FALTA AHORA", Vector2.ZERO]
 	if llevado == null and delante == null:
 		var tapado := super.palet_en(traspaleta.punto_horquilla())
 		if tapado and _pila(tapado.position)[-1].piso > _piso_maximo():
@@ -2192,6 +2254,8 @@ func _ganar() -> void:
 		return
 	Sonido.sonar("claxon")
 	Guardado.escribir("pedido_perdidos", float(perdidos), false)
+	if camiones:
+		Existencias.quedarse(palets.filter(func(p: Palet) -> bool: return p.casilla.x < 0 and not traspaleta.lleva(p) and Nave.sala_de(p.position) == Nave.ANTESALA))
 	var nuestros := palets.filter(func(p: Palet) -> bool: return camiones == null or (p.casilla.x >= 0 and p.puerta == 1))
 	if camiones and camiones.euros > 0:
 		Partida.apuntar("Muelle lleno: %d %s a tiempo" % [camiones.hechos, "camión" if camiones.hechos == 1 else "camiones"], camiones.euros)
