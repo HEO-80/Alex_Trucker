@@ -2819,7 +2819,7 @@ func _pausar() -> void:
 	super()
 
 
-## Al empezar el pedido 3 el jefe habla de la tienda y una flecha dice dónde está.
+## Al empezar el pedido 2 el jefe habla de la tienda y una flecha dice dónde está.
 func _presentar_tienda() -> void:
 	_ensena = Ensena.HABLA
 	estado = Estado.PAUSA
@@ -2881,8 +2881,6 @@ func bateria_cambiada(c: CambioBateria, carga: float, cargando: bool) -> void:
 		filas.append(["Récord", "%.1f s" % record, "icono_trofeo"])
 	else:
 		Guardado.escribir("bateria", carga, false)
-		if not Cortos.activo:  # ya se ha hecho en la sala de máquinas: cuenta como la de esta ronda
-			Cortos.anotar("bateria")
 		Guardado.escribir("bateria_explicada", true, false)
 		Guardado.escribir("bateria_cargando", cargando, false)
 		Guardado.escribir("bateria_dura", Ajustes.BATERIA_PREMIO if estrellas == 3 else 1.0, false)
@@ -2967,7 +2965,7 @@ func _poner_dedo(dedo: int, pos: Vector2) -> void:
 
 ## Lo que ha tardado, para ajustar los tiempos.
 func _apuntar_tiempo(bien: bool) -> void:
-	var que: String = {"descargar": "DESCARGAR AL ALMACÉN", "traer": "DESCARGAR LOS DE VUELTA", "guardar": "GUARDAR EN ESTANTERÍAS", "preparar": "PREPARAR UN PEDIDO"}.get(trabajo, "DESCARGAR" if descarga else "CARGAR")
+	var que: String = {"neveras": "DESCARGAR NEVERAS", "descargar": "DESCARGAR AL ALMACÉN", "traer": "DESCARGAR LOS DE VUELTA", "guardar": "GUARDAR EN ESTANTERÍAS", "preparar": "PREPARAR UN PEDIDO"}.get(trabajo, "DESCARGAR" if descarga else "CARGAR")
 	if camiones:
 		que = "MUELLE LLENO" if camiones.lleno else "DOS CAMIONES"
 	elif cinta:

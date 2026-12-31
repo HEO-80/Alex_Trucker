@@ -35,16 +35,6 @@ func poner_en(padre: Control, x: float, pos: Vector2) -> void:
 	pintar(false)
 
 
-## Cruz de flechas abajo a la izquierda: {lado: botón}.
-static func cruz(padre: Control) -> Dictionary:
-	var sitios := {"izquierda": Vector2(12, -164), "derecha": Vector2(220, -164), "arriba": Vector2(116, -220), "abajo": Vector2(116, -112)}
-	var botones := {}
-	for lado: String in sitios:
-		botones[lado] = crear(lado, Vector2(100, 100))
-		botones[lado].poner_en(padre, 0.0, sitios[lado])
-	return botones
-
-
 ## El color de un botón táctil. En el móvil son algo transparentes.
 static func tono(apretado: bool) -> Color:
 	var c := Color(0.72, 0.72, 0.72) if apretado else Color.WHITE

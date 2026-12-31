@@ -64,7 +64,7 @@ const POR_DEFECTO := {
 	"conducir_explicado": false,
 	"film_explicado": false,
 	"explicado": [],  # lo que ya ha contado el jefe en el almacén: ver PRIMERA_VEZ en pantalla_1.gd
-	"tienda_presentada": false,  # el jefe ya la ha enseñado, al empezar el pedido 3
+	"tienda_presentada": false,  # el jefe ya la ha enseñado, al empezar el pedido 2
 	## Multiplica la inestabilidad de la carga. Menos de 1: se mueve menos.
 	"habilidad": 1.0,
 	"equilibrio": 0.0,  # palets dejados en su sitio, menos las caídas
@@ -335,11 +335,10 @@ static func _migrar(leido: Dictionary, version: int) -> Dictionary:
 	if version < 10 and leido.get("partidas") is Array:
 		for p in leido.partidas:
 			if p is Dictionary and p.get("cortos") is Array:
-				# Los que ya habían salido cuentan. Si eran todos, empieza la ronda en la que se elige
+				# Los que ya habían salido cuentan
 				var hechos := Ajustes.CORTOS.filter(func(c: String) -> bool: return c in p.cortos)
-				var todos: bool = hechos.size() >= Ajustes.CORTOS.size() - (1 if p.get("compras") is Array and ("toro" in p.compras or "toro_agil" in p.compras) else 2)
-				p["cortos_hechos"] = [] if todos else hechos
-				p["cortos_ronda"] = 2.0 if todos else 1.0
+				p["cortos_hechos"] = hechos
+				p["cortos_ronda"] = 1.0
 	if version < 11 and leido.get("partidas") is Array:
 		for p in leido.partidas:
 			# El muelle lleno va más tarde. Quien ya ha llegado al 5 sigue con el orden que tenía

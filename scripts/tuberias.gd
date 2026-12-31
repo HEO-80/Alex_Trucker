@@ -2,7 +2,8 @@ class_name Tuberias
 extends RefCounted
 ## El puzle de las averías, sin nada que se vea: el tablero, los cambios y el líquido.
 ## Los tableros se hacen partiendo de un camino bueno y desordenándolo, así todos tienen
-## solución. Se juega en averia.gd.
+## solución. Girar no la quita: devolver un tubo a como estaba recupera ese giro.
+## Se juega en averia.gd.
 
 enum { ESPERA, CORRE, GANA, PIERDE }
 enum { NORMAL, RAPIDO, LENTO }
@@ -37,6 +38,7 @@ static func crear(nivel: Dictionary, semilla: int) -> Tuberias:
 	t._llenar(d, nivel)
 	t._desordenar(d, nivel.cambios)
 	for p in t.piezas:
+		p.era = p.giro
 		p.tapada = not p.fija and d.randf() < nivel.tapadas
 	return t
 
@@ -93,7 +95,7 @@ func _llenar(d: RandomNumberGenerator, nivel: Dictionary) -> void:
 			piezas[i] = _pieza("recto", d.randi() % 2, _ritmo(d, nivel))
 		else:
 			piezas[i] = _pieza("curvo", d.randi() % 4, NORMAL)
-	solucion = piezas.duplicate()
+	solucion = piezas.duplicate(true)  # copia: girar un tubo no la cambia
 
 
 static func _ritmo(d: RandomNumberGenerator, nivel: Dictionary) -> int:
@@ -150,6 +152,28 @@ func cambiar(a: Vector2i, b: Vector2i) -> bool:
 	if a == b or not se_mueve(a) or not se_mueve(b) or estado in [GANA, PIERDE]:
 		return false
 	_cambiar(a, b)
+	return true
+
+
+## Los que quedan por girar.
+func giros() -> int:
+	return Ajustes.TUBOS_GIRADOS - piezas.filter(girada).size()
+
+
+static func girada(p: Dictionary) -> bool:
+	return p.giro != p.era
+
+
+## Uno ya girado se puede seguir girando sin gastar otro.
+func se_gira(c: Vector2i) -> bool:
+	return se_mueve(c) and en(c).forma in ["recto", "curvo"] and (girada(en(c)) or giros() > 0) and estado not in [GANA, PIERDE]
+
+
+## Un cuarto de vuelta a la derecha.
+func girar(c: Vector2i) -> bool:
+	if not se_gira(c):
+		return false
+	en(c).giro = (en(c).giro + 1) % (2 if en(c).forma == "recto" else 4)
 	return true
 
 

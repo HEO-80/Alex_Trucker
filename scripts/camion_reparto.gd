@@ -56,7 +56,8 @@ func _ready() -> void:
 ## Va hacia donde se apunta en la pantalla: lleva el morro hasta ese lado por el camino más
 ## corto, haciendo la curva. En cualquier ángulo. Lo largo que es `hacia`, de 0 a 1, es lo
 ## que se empuja la palanca: cuánto acelera. Cero: nadie pulsa, sigue como está y pierde velocidad.
-func apuntar(hacia: Vector2, freno: bool, delta: float) -> void:
+## `gas`: con el dedo, la palanca solo dirige y acelera su botón. Sin palanca, va recto.
+func apuntar(hacia: Vector2, freno: bool, delta: float, gas := hacia != Vector2.ZERO) -> void:
 	var giro := 0.0
 	var tope := INF
 	if hacia != Vector2.ZERO:
@@ -73,7 +74,7 @@ func apuntar(hacia: Vector2, freno: bool, delta: float) -> void:
 			giro = -giro  # marcha atrás, el morro va al revés que el volante
 	else:
 		_lado = 0.0
-	conducir(hacia != Vector2.ZERO and not freno, false, freno, giro, delta, tope, hacia == Vector2.ZERO)
+	conducir(gas and not freno, false, freno, giro, delta, tope, hacia == Vector2.ZERO and not gas)
 
 
 ## `giro`: -1 izquierda, 1 derecha, siempre las del camión. `atras`: frena y, ya parado,

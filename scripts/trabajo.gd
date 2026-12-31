@@ -7,14 +7,15 @@ extends "res://scripts/pantalla_1.gd"
 
 ## Con "bateria" no hay palets: es el cambio de batería del toro, a pie y con otra máquina.
 
-const TITULOS := {"bateria": "CAMBIO DE BATERÍA", "descargar": "DESCARGAR UN CAMIÓN", "traer": "PALETS DE VUELTA", "guardar": "GUARDAR LOS PALETS", "preparar": "PREPARAR EL PEDIDO"}
+const TITULOS := {"neveras": "DESCARGA LAS NEVERAS", "bateria": "CAMBIO DE BATERÍA", "descargar": "DESCARGAR UN CAMIÓN", "traer": "PALETS DE VUELTA", "guardar": "GUARDAR LOS PALETS", "preparar": "PREPARAR EL PEDIDO"}
 const TEXTOS := {
 	"bateria": "OBJETIVO: el toro no anda. Apágalo, abre la puerta, desenchufa la batería\ny sácala con otra máquina. Mete la cargada, enchúfala y cierra.",
 	"descargar": "OBJETIVO: saca los %d palets del camión y déjalos\nen el almacén pequeño, a la izquierda.",
+	"neveras": "OBJETIVO: saca las %d neveras del camión y déjalas en los sitios marcados.\nLuego las lanzarás al almacén.",
 	"guardar": "OBJETIVO: lleva los %d palets del almacén pequeño a las estanterías\ndel almacén de atrás. En cada una cabe uno, abajo.",
 	"preparar": "OBJETIVO: saca %d palets de las estanterías del almacén de atrás\ny déjalos en los sitios marcados del muelle.",
 }
-const A_DONDE := {"descargar": "AL ALMACÉN PEQUEÑO", "traer": "AL ALMACÉN PEQUEÑO", "guardar": "A UNA ESTANTERÍA VACÍA", "preparar": "AL MUELLE"}
+const A_DONDE := {"neveras": "A UN SITIO MARCADO", "descargar": "AL ALMACÉN PEQUEÑO", "traer": "AL ALMACÉN PEQUEÑO", "guardar": "A UNA ESTANTERÍA VACÍA", "preparar": "AL MUELLE"}
 const VISTO_BUENO := [{"nombre": "JEFE", "cara": "jefe_cara_sonriente", "texto": "Están todos. Te doy el visto bueno: ya los puedes cargar."}]
 
 var _salen: Array = []  # las existencias que se mueven
@@ -56,6 +57,13 @@ func _planear() -> Array:
 			_huecos = Existencias.libres(Nave.ANTESALA)
 			for i in _huecos:
 				_zonas.append(Existencias.sitios(Nave.ANTESALA)[i])
+		"neveras":  # se quedan aquí mismo, delante del camión
+			for i in Ajustes.NEVERAS_CORTO:
+				@warning_ignore("integer_division")
+				carga.append(["nevera", 2 * (i % 2), i / 2, 0, false, 0, false, false])
+				tipos.append(Pedido.tipo("nevera", true))
+				sitios.append(_caja.centro(Vector2i(carga[i][1], carga[i][2]), Vector2i(2, 1)))
+				_zonas.append(_sitio_suelo(i, Ajustes.NEVERAS_CORTO))
 		"guardar":
 			_salen = Existencias.para_guardar()
 			_huecos = Existencias.libres(Nave.MEDIANO)
@@ -195,6 +203,8 @@ func _tras_perder(_destino_palet: int) -> void:
 
 func _puestos() -> Array:
 	return palets.filter(_colocado).map(func(p: Palet) -> Variant:
+		if trabajo == "neveras":
+			return float(p.rotas)
 		if trabajo == "preparar":
 			return [float(_numeros[p.zona]), p.precintado, float(p.rotas), p.film]
 		return Existencias.nueva(String(p.tipo.id), Nave.MEDIANO if trabajo == "guardar" else Nave.ANTESALA, _huecos[p.zona], p.piso, p.precintado, p.rotas, p.film))
@@ -204,11 +214,14 @@ func _puestos() -> Array:
 func _ganar() -> void:
 	estado = Estado.FIN
 	var hechos := palets_cargados()
-	Existencias.aplicar(trabajo, pedido, _puestos())
+	if trabajo in Existencias.TRABAJOS:
+		Existencias.aplicar(trabajo, pedido, _puestos())
 	Cortos.ganado = hechos > 0
 	NaveGuardada.borrar()
 	_apuntar_tiempo(true)
-	if not Probar.activa:
+	if trabajo == "neveras" and hechos and not Probar.activa:
+		Cortos.a_lanzar(_puestos())
+	elif not Probar.activa:
 		Cortos.cerrar()
 	_fin_de_partida()
 	await get_tree().create_timer(0.8).timeout
@@ -218,10 +231,11 @@ func _ganar() -> void:
 		await d.terminado
 		d.queue_free()
 	Sonido.sonar("puntos")
-	var filas := [["Palets en su sitio", str(hechos), "icono_palet"]]
+	var son_neveras := trabajo == "neveras"
+	var filas := [["Neveras descargadas" if son_neveras else "Palets en su sitio", str(hechos), "nevera" if son_neveras else "icono_palet"]]
 	if perdidos:
-		filas.append(["Palets perdidos", str(perdidos), "icono_caja_rota"])
-	_panel = Ui.cuadro(_interfaz, "¡PEDIDO PREPARADO!" if trabajo == "preparar" else "¡TRABAJO HECHO!", filas, Probar.al_acabar([["SEGUIR", _seguir]]), -1, false)
+		filas.append(["Neveras perdidas" if son_neveras else "Palets perdidos", str(perdidos), "nevera_rota" if son_neveras else "icono_caja_rota"])
+	_panel = Ui.cuadro(_interfaz, "¡PEDIDO PREPARADO!" if trabajo == "preparar" else ("AHORA, A LANZARLAS" if son_neveras and hechos else "¡TRABAJO HECHO!"), filas, Probar.al_acabar([["SEGUIR", _seguir]]), -1, false)
 
 
 func _perder() -> void:

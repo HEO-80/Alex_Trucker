@@ -52,6 +52,7 @@ var _aviso: PanelContainer
 var _txt_aviso: Label
 var _cuadro: Control
 var _botones := {}
+const PEDALES: Array[String] = ["acelerar", "frenar"]
 var _palanca := Palanca.new()
 var _raton := false  # mantiene pulsado el botón izquierdo
 var _cursor := Vector2.ZERO
@@ -127,7 +128,7 @@ func _ready() -> void:
 		_ver_controles("EMPEZAR")
 	elif Ayuda.automatica and _apunta and not Guardado.leer("conducir_explicado"):
 		Guardado.escribir("conducir_explicado", true)
-		_cartel("CONDUCIR", "Pulsa hacia donde quieres ir.")
+		_cartel("CONDUCIR", _como_se_conduce())
 
 
 ## Mapa, salida y llegada. En el primer trayecto son fijos.
@@ -319,9 +320,9 @@ func _physics_process(delta: float) -> void:
 	if _apunta:
 		var hacia := apuntado()
 		var freno := frena()
-		gas = hacia != Vector2.ZERO
+		gas = acelera()
 		_frenando = freno and camion.vel > 0
-		camion.apuntar(hacia, freno, delta)
+		camion.apuntar(hacia, freno, delta, gas)
 	else:
 		var m := mandos()
 		gas = m[0]
@@ -337,8 +338,20 @@ func _physics_process(delta: float) -> void:
 		_final()
 
 
-## Hacia qué lado de la pantalla se pulsa. Cero: hacia ninguno.
+## Hacia qué lado de la pantalla se pulsa. Cero: hacia ninguno. La palanca de la pantalla solo
+## dirige: da igual cuánto se empuje.
 func apuntado() -> Vector2:
+	var v := _sin_dedo()
+	return v if v != Vector2.ZERO else _palanca.hacia().normalized()
+
+
+## Con teclas, ratón o mando, apuntar ya acelera. Con el dedo, hay que pisar el botón.
+func acelera() -> bool:
+	return _botones.acelerar.pulsado or _sin_dedo() != Vector2.ZERO
+
+
+## Lo que se apunta con teclas, ratón o mando.
+func _sin_dedo() -> Vector2:
 	var v := Vector2(Input.get_action_raw_strength("derecha") - Input.get_action_raw_strength("izquierda"),
 		Input.get_action_raw_strength("abajo") - Input.get_action_raw_strength("arriba"))
 	if v != Vector2.ZERO and Palanca.sin_holgura(v) != Vector2.ZERO:
@@ -347,12 +360,12 @@ func apuntado() -> Vector2:
 	if _raton:
 		var va := _cursor - camion.get_global_transform_with_canvas().origin
 		return va.normalized() if va.length() > RATON_CERCA else Vector2.ZERO
-	return _palanca.hacia()
+	return Vector2.ZERO
 
 
 ## El freno, que con el camión parado es la marcha atrás.
 func frena() -> bool:
-	return Input.is_action_pressed("horquilla") or Input.is_action_pressed("atras") or _botones.freno.pulsado or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	return Input.is_action_pressed("horquilla") or Input.is_action_pressed("atras") or _botones.frenar.pulsado or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 
 
 ## Con volante. Lo que se pulsa: gas, freno, freno y marcha atrás, y volante de -1 a 1. Izquierda y
@@ -578,9 +591,9 @@ func _avisar(gas: bool, delta: float) -> void:
 	_aviso.visible = aviso != ""
 	match aviso:
 		"acelera":
-			_txt_aviso.text = "PULSA " + _hacia(lado) if _apunta else "MANTÉN PULSADO: " + _pedal("acelerar")
+			_txt_aviso.text = "PULSA " + _hacia(lado) if _apunta and not Ui.tactil else "MANTÉN PULSADO: " + _pedal("acelerar")
 		"frena":
-			_txt_aviso.text = "VIENE UNA CURVA. FRENA: " + _pedal("freno" if _apunta else "atras")
+			_txt_aviso.text = "VIENE UNA CURVA. FRENA: " + _pedal("freno" if _apunta and not Ui.tactil else "atras")
 		"gira":
 			_txt_aviso.text = ("LA CARRETERA ESTÁ %s" if _desvio > CERCA else "VE %s" if _apunta else "GIRA %s") % _hacia(lado)
 		"vuelta":
@@ -594,8 +607,7 @@ func _avisar(gas: bool, delta: float) -> void:
 		_botones[b].pintar(b == lado and aviso in ["gira", "vuelta"])
 	_botones.acelerar.pintar(aviso in ["acelera", "sigue"])
 	_botones.frenar.pintar(aviso == "frena")
-	_botones.freno.pintar(aviso == "frena")
-	_palanca.pintar(aviso in ["acelera", "sigue", "gira", "vuelta"])
+	_palanca.pintar(aviso in ["sigue", "gira", "vuelta"])
 
 
 ## "A LA DERECHA", o "HACIA ARRIBA" si se apunta.
@@ -605,7 +617,7 @@ func _hacia(lado: String) -> String:
 
 ## Cómo se llama el pedal en lo que se esté usando.
 func _pedal(cual: String) -> String:
-	return {"acelerar": "EL PEDAL DE LA DERECHA", "atras": "EL PEDAL DEL FRENO", "freno": "EL BOTÓN DE LA DERECHA"}[cual] if Ui.tactil else Mando.tecla(cual)
+	return {"acelerar": "ACELERAR", "atras": "MANTÉN FRENAR"}[cual] if Ui.tactil else Mando.tecla(cual)
 
 
 # --- Accidente y deuda -------------------------------------------------------
@@ -715,14 +727,10 @@ func _montar_interfaz() -> void:
 	_interfaz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	capa.add_child(_interfaz)
 	Ui.ajustar_a_zona_segura(_interfaz)
-	# Para ir hacia donde se apunta: la palanca con un pulgar y el freno con el otro
+	# Con un pulgar, la palanca o, con volante, las flechas. Con el otro, los pedales
 	_palanca.poner_en(_interfaz)
-	_botones.freno = BotonTactil.crear("icono_frenar", Vector2(168, 168))
-	_botones.freno.poner_en(_interfaz, 1.0, Vector2(-184, -180))
-	_botones.freno.letrero("FRENAR")
-	# Con volante: las flechas con un pulgar y los pedales con el otro
 	for b: Array in [["izquierda", "izquierda", 0.0, Vector2(12, -150)], ["derecha", "derecha", 0.0, Vector2(156, -150)],
-			["frenar", "icono_frenar", 1.0, Vector2(-292, -142)], ["acelerar", "icono_acelerar", 1.0, Vector2(-146, -166)]]:
+			["frenar", "icono_frenar", 1.0, Vector2(-306, -146)], ["acelerar", "icono_acelerar", 1.0, Vector2(-152, -170)]]:
 		_botones[b[0]] = BotonTactil.crear(b[1], Vector2(134, 134))
 		_botones[b[0]].poner_en(_interfaz, b[2], b[3])
 	_botones.frenar.letrero("FRENAR")
@@ -758,7 +766,7 @@ func _poner_mandos() -> void:
 	# Solo en pantallas táctiles: con teclado, ratón o mando no pintan nada
 	_palanca.visible = _apunta and Ui.tactil
 	for b: String in _botones:
-		_botones[b].visible = (b == "freno") == _apunta and Ui.tactil
+		_botones[b].visible = Ui.tactil and (not _apunta or b in PEDALES)
 
 
 func _soltar_mandos() -> void:
@@ -794,7 +802,12 @@ func _pausar() -> void:
 		_poner_mandos()
 		if _apunta and Ayuda.automatica and not Guardado.leer("conducir_explicado"):
 			Guardado.escribir("conducir_explicado", true)
-			_cartel("CONDUCIR", "Pulsa hacia donde quieres ir.")
+			_cartel("CONDUCIR", _como_se_conduce())
+
+
+## Lo que cambia según se juegue con el dedo o no.
+func _como_se_conduce() -> String:
+	return "La palanca dice hacia dónde vas.\nPara avanzar, mantén ACELERAR." if Ui.tactil else "Pulsa hacia donde quieres ir."
 
 
 ## Una explicación con el juego parado.

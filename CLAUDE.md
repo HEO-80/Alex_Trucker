@@ -31,8 +31,8 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Diálogos en bocadillo, con cara y placa. Alex a la derecha; los demás, a la izquierda. Sin voces.
 
 **Controles**
-- Primero móvil, en horizontal. Todo se maneja con táctil, con teclado y con mando. La palanca solo se dibuja en pantallas táctiles.
-- El camión va hacia donde se pulsa en la pantalla, mire hacia donde mire, y nada lo lleva por el carril. Se mueve en 360 grados: 8 direcciones solo con las flechas; palanca, mando y ratón, el ángulo exacto. El modo "Volante" (izquierda y derecha del camión) está en Opciones. No vale para la moto ni para aparcar.
+- Primero móvil, en horizontal. Todo se maneja con táctil, con teclado y con mando. La palanca solo se dibuja en pantallas táctiles. En el almacén, las estanterías y La Torre también es palanca, no cruz de flechas.
+- El camión va hacia donde se pulsa en la pantalla, mire hacia donde mire, y nada lo lleva por el carril. Se mueve en 360 grados: 8 direcciones solo con las flechas; palanca, mando y ratón, el ángulo exacto. Con el dedo, la palanca solo dirige y se avanza con ACELERAR y se para con FRENAR; con teclas, mando y ratón, apuntar ya acelera. El modo "Volante" (izquierda y derecha del camión) está en Opciones. No vale para la moto ni para aparcar.
 - Se puede ir campo a través, al 60 %. Es viejo: tarda en girar, arranca a tirones y frena largo. Solo se va a la derecha si no se pulsa nada.
 - En el muelle y los almacenes, la C mantenida es ir a medias (`Ajustes.DESPACIO`). El camión y la moto no la usan.
 - Antes de cada parte salen el objetivo y los controles, y el tiempo no corre.
@@ -43,7 +43,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - La mitad del cobro va a la deuda, en cada viaje. Alex se lleva siempre al menos el 35 % de lo que paga el pedido (`MINIMO_BOLSILLO`). Golpes, multas y mecánico van a la deuda, nunca al bolsillo.
 - Las piezas del camión tienen 3 niveles: en `compras` salen una vez por nivel y se leen con `Partida.pieza()`.
 - Se descarga donde el cliente y se carga siempre en el taller, o en el almacén propio. La vuelta es automática, salvo si se traen palets.
-- Los trabajos del almacén salen poco a poco: descargar, guardar en las estanterías, preparar con el visto bueno del jefe, y traer palets. Se recuerda dónde queda cada palet.
+- Los trabajos del almacén (descargar, guardar, preparar y traer palets) no salen en la partida, solo en PRUEBAS.
 - Las traspaletas se llevan detrás, tirando, y se empujan para meterlas. No giran en el sitio: hace falta espacio. En las estanterías y en La Torre, como antes, hasta que Héctor lo diga.
 - A sube las palas y B las baja (ESPACIO y X en teclado). En el móvil, un solo botón.
 - A Alex le quedan por viaje, pagada la deuda, unos 300 € si va muy mal, 400 a 500 normal y 900 a 1.000 con casi todas las mejoras. Lo mira una prueba.
@@ -56,6 +56,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Al acabar algo, SEGUIR es siempre el primer botón, y OTRA VEZ o REPETIR, el segundo.
 - El medidor de equilibrio enseña a los lados las teclas o los botones que enderezan.
 - En la tienda, la lista baja y sube con lo que se señala.
+- La tienda se abre con el primer cobro (`PEDIDO_TIENDA`). Lo que no se puede comprar aún se ve, con su motivo.
 - Hay dos toros. El barato gira casi en el sitio, pero nunca avanza de lado. El ágil, más caro, va hacia donde se pulsa, también de lado. `Partida.tiene("toro")` vale para los dos.
 - La traspaleta eléctrica cuesta 400 €, va a la velocidad de la normal y apila hasta tres (`Ajustes.ALTURA_ELECTRICA`). Lleva un solo palet. Solo se carga en su plaza. En el muelle, lo que dependa de poder apilar pregunta a `eleva()`; `con_toro` es solo para los toros.
 - Las herramientas dan 2 arreglos del suelo, siempre a pie y nunca obligatorios (`Ajustes.ARREGLOS`); después se compra material por 60 €. Los agujeros de los almacenes pequeño y mediano están en `Nave.AGUJEROS`, no en `huecos`: no piden placa.
@@ -81,7 +82,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Una curva en rojo, un frenazo y un susto rompen una caja; un frenazo de más de un segundo, dos. A toques, nada. Todo va por porcentajes: `fragilidad` en `datos/cajas/`, y `ATADO_SALVA` y `LASTRE` en `ajustes.gd`.
 - El camión cargado pesa: metálica mucho, plástico algo, reforzado casi nada.
 - Con traspaleta se tiene que poder acabar cualquier pedido.
-- Entre descargar un pedido y cargar el siguiente hay un minijuego corto (`Cortos`). Van en lista y ninguno se repite hasta que han salido todos. La primera ronda sale en orden; después se elige. El jefe siempre dice por qué toca. Se puede saltar desde la segunda vez. Policía, llamadas y piquetes son del camión y no cuentan.
+- El ritmo es carga, descarga y minijuego (`Cortos`): neveras con curling, tuberías, La Torre o el paquete urgente. Nunca más palets que mover. Van en lista y ninguno se repite hasta que han salido todos. La primera ronda sale en orden; después se elige. El jefe siempre dice por qué toca. Se puede saltar desde la segunda vez. Policía, llamadas y piquetes son del camión y no cuentan.
 - Las estanterías entran en esa lista con `Ajustes.corto_estanterias`, cuando Héctor lo diga.
 - La nave: camiones arriba, antesala a la izquierda, máquinas a la derecha y almacén mediano abajo. Se vuelve por donde se ha entrado. Lo de un pedido normal está en el muelle.
 - La antesala no tiene estanterías: es para apartar palets. No es obligatoria, pero desde la segunda vuelta el muelle lleno sale mejor con ella.
@@ -92,6 +93,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Un palet cruzado se gira con Girar o la R. Cargado así ocupa 2x2 y se mueve más.
 - Solo los marcadores que hacen falta y un cartel cada vez. El móvil no suena con tráfico cerca ni en cruces; el jefe, o el cliente si Alex va por su cuenta, si cambia la entrega, acaba llamando aunque haya coches.
 - En el pedido 1 no se descuentan las cajas rotas: los flejes se explican en el 2. Después, nunca más de la mitad de lo que pagan los palets.
+- En las tuberías se pueden girar 2 tubos por tablero (`Ajustes.TUBOS_GIRADOS`), y todo tablero tiene que tener solución sin girar ninguno.
 - Una avería por vuelta. Siempre se puede arreglar o pagar al mecánico, aunque sea sumándolo a la deuda. En la primera, el mecánico solo sale si se derrama.
 - Al dejar al jefe se pierde lo comprado. Se conservan dinero, méritos, habilidad, móvil, contestador y manos libres.
 

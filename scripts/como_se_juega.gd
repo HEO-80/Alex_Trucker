@@ -5,7 +5,7 @@ extends PantallaMenu
 const PAGINAS := [
 	["CARGA", "carga", "Coge los palets con la horquilla\ny mételos en el camión."],
 	["PRECINTA", "precinta", "Con flejes o film casi no se rompe nada por el camino.\nHay para unos pocos: empieza por los altos."],
-	["CONDUCE", "conduce", "Pulsa hacia donde quieres ir.\nLlega a tiempo, sin golpes y sin frenazos."],
+	["CONDUCE", "conduce", "Ve hacia donde apuntas. En el móvil, con ACELERAR.\nLlega a tiempo, sin golpes y sin frenazos."],
 	["EL MÓVIL", "movil", "El jefe puede cambiar la entrega.\nSi te ve la policía con él en la mano, te persigue."],
 	["COBRA", "cobra", "Te pagan según lo que llegue bien.\nUna parte va a pagar la deuda."],
 	["MEJORA", "mejora", "Gasta en la tienda, desde la pausa,\na partir del pedido %d."],

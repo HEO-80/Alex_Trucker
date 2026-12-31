@@ -69,6 +69,7 @@ func seguir() -> void:
 
 
 func tienda() -> void:
+	Guardado.escribir("tienda_presentada", true)  # ya sabe que está: el jefe no se la enseña
 	Partida.a_la_tienda = true
 	nivel.get_tree().change_scene_to_file("res://escenas/tienda.tscn")
 

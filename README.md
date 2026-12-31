@@ -64,19 +64,20 @@ La lista completa está en [Cambios por fechas](docs/CAMBIOS.md).
 
 | En el almacén | Móvil | Teclado | Mando (Xbox) |
 |---|---|---|---|
-| Moverse | Cruz de flechas o arrastrar el dedo | Flechas o WASD | Palanca o cruceta |
+| Moverse | Palanca de la izquierda o arrastrar el dedo | Flechas o WASD | Palanca o cruceta |
 | Subir las palas | Botón Subir/Bajar | Espacio | A |
 | Bajar las palas | Botón Subir/Bajar | X | B |
 | Subirse y bajarse de la máquina | Botón Bajarse | F | Y |
 | Girar un palet cruzado | Botón Girar | R | X |
 | Enderezar la carga | Mantener Inclinar y deslizar | Q / E | LB / RB |
-| Ir despacio | Arrastrar menos | Mantener C | Palanca a medias |
+| Ir despacio | Palanca a medias | Mantener C | Palanca a medias |
 
 Para precintar un palet, basta con dejarlo en los flejes.
 
 | En la carretera | Móvil | Teclado y ratón | Mando (Xbox) |
 |---|---|---|---|
 | Ir hacia ese lado de la pantalla | Palanca de la izquierda | Flechas, WASD o botón izquierdo | Palanca o cruceta |
+| Acelerar | Botón ACELERAR | Al pulsar hacia un lado | Al mover la palanca |
 | Frenar; ya parado, marcha atrás | Botón FRENAR | Espacio o botón derecho | LT |
 | Coger y colgar el teléfono | Botón verde y botón rojo | E y Q | RB y LB |
 | Elegir respuesta | Tocarla | 1, 2 y 3 | X, Y y B |

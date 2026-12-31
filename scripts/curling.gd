@@ -13,6 +13,7 @@ const SALIDA := Vector2(0, 0.03)
 
 var estado := APUNTA
 var pedido := 1
+var corto := false  ## Las del minijuego de entre dos pedidos: al acabar no se cobra, sigue el pedido
 var angulo := 0.0
 var fuerza := 0.0  ## La barra, de 0 a 1
 var quedan := 0
@@ -41,8 +42,11 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	pedido = int(Guardado.leer("pedido"))
 	Sonido.tocar("almacen")
-	for c: Array in Guardado.leer("carga"):
-		_rotas.append(int(c[5]) > 0)
+	corto = Cortos.lanzando()
+	if corto:
+		_rotas.assign(Guardado.leer("corto").neveras.map(func(r: float) -> bool: return r > 0))
+	else:
+		_rotas.assign(Guardado.leer("carga").map(func(c: Array) -> bool: return int(c[5]) > 0))
 	quedan = _rotas.size()
 	var fondo := TextureRect.new()
 	fondo.texture = load("res://assets/fondos/nave_hielo.png")
@@ -272,9 +276,15 @@ func _acabar() -> void:
 	_btn_pausa.visible = false
 	var total := puntos()
 	var rotas := _rotas.count(true)
-	Partida.apuntar("Curling: %d puntos" % total, roundf(total * Ajustes.CURLING_EUROS * Partida.paga_vuelta()))
+	if corto:
+		Cortos.ganado = total > 0
+	else:
+		Partida.apuntar("Curling: %d puntos" % total, roundf(total * Ajustes.CURLING_EUROS * Partida.paga_vuelta()))
 	_celebrar(total)
 	await get_tree().create_timer(3.2).timeout
+	if corto:
+		_panel = Ui.cuadro(_interfaz, "NEVERAS EN EL ALMACÉN", [["Puntos", str(total), "diana"]], Cortos.botones(func() -> void: get_tree().reload_current_scene(), Callable(), get_tree()), -1, false)
+		return
 	var parte := await _cobro.broncas(0)
 	var c := Partida.acabar_descarga(_rotas.size(), 0, 0, 0.0, Guardado.leer("pedido_usado"), parte)
 	if rotas == 0:
@@ -332,5 +342,5 @@ func _ver_controles(texto_boton := "CONTINUAR") -> void:
 	if is_instance_valid(_panel):
 		_panel.queue_free()
 	var filas := func() -> Array: return [[["izquierda", "derecha"], "Apuntar"], [["LANZAR" if Ui.tactil else Mando.tecla("horquilla")], "Lanzar con la fuerza de la barra"]]
-	_panel = Ayuda.mostrar(_interfaz, "PEDIDO %d: CURLING DE NEVERAS" % pedido,
-		"OBJETIVO: lanza las %d neveras a las dianas.\nCada punto son %s. Puedes empujar las que ya están." % [_rotas.size(), Ui.euros(Ajustes.CURLING_EUROS)], filas, texto_boton, _pausar)
+	var objetivo := "OBJETIVO: lanza las %d neveras a las dianas.\n" % _rotas.size() + ("" if corto else "Cada punto son %s. " % Ui.euros(Ajustes.CURLING_EUROS)) + "Puedes empujar las que ya están."
+	_panel = Ayuda.mostrar(_interfaz, "CURLING DE NEVERAS" if corto else "PEDIDO %d: CURLING DE NEVERAS" % pedido, objetivo, filas, texto_boton, _pausar)

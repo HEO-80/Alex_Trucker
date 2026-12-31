@@ -108,7 +108,7 @@ const FILM_AGUANTA := 0.04  ## Lo que le llega a uno con film. Con flejes, PRECI
 const DOBLE_AGUANTA := 0.02  ## Con flejes y film
 
 const ROTAS_CAIDA_PRECINTADO := 1  ## Cajas que se rompen si cae un palet precintado
-const PEDIDO_TIENDA := 3  ## En el que se abre la tienda
+const PEDIDO_TIENDA := 2  ## Desde este hay tienda: en cuanto se cobra el primero
 const SE_MONTA: Array[String] = ["electrica", "toro", "toro_agil", "direccion", "frenos", "suspension", "estabilidad", "refrigeracion", "motor", "turbo"]  ## Lo que espera a volver al almacén
 const PEDIDO_FLEJES := 2  ## En el que se aprende a precintar
 
@@ -309,10 +309,12 @@ const PRIMERA_VUELTA_10: Array[String] = ["almacen", "averia", "aparcar", "torre
 ## El orden de antes, para las partidas que van por la primera vuelta
 const PRIMERA_VUELTA_ANTES: Array[String] = ["almacen", "aparcar", "averia", "muelle", "torre", "moto", "contrarreloj", "cambio", "rivales",
 	"neveras", "helada", "curling"]
-## Los minijuegos cortos de entre dos pedidos, en su orden. Ver cortos.gd
-const CORTOS: Array[String] = ["descargar", "guardar", "preparar", "traer", "tuberia", "torre", "bateria", "moto", "estanterias"]
+## Los minijuegos de entre dos pedidos, en su orden. Nada de mover más palets: eso ya es cargar y
+## descargar. Ver cortos.gd
+const CORTOS: Array[String] = ["neveras", "tuberia", "torre", "moto", "estanterias"]
+const NEVERAS_CORTO := 4  ## Las que se descargan y luego se lanzan
 static var corto_estanterias := false  ## El almacén de estanterías entra en la lista. Hasta que Héctor lo juegue, no
-# Los trabajos del almacén: ver existencias.gd y trabajo.gd
+# Los trabajos del almacén, que solo están en PRUEBAS: ver existencias.gd y trabajo.gd
 const TRAER_PALETS := 4  ## Los que da el cliente para la vuelta
 const CAMINO_VUELTA := 14  ## Casillas de la vuelta al taller, cuando se conduce
 const EXISTENCIAS_HUECO := 8  ## Sitios libres que tiene que haber en el almacén pequeño para que llegue otro camión
@@ -320,7 +322,7 @@ const EXISTENCIAS_SOBRAN := 6  ## De los apartados en un muelle lleno, los que s
 const PREPARAR_MIN := 2  ## Palets que tiene que haber que sacar para que merezca la pena
 const PREPARAR_MAX: Array[int] = [4, 6]  ## Con traspaleta y con toro
 const TRABAJO_BASE := 30.0  ## Segundos
-const TRABAJO_PALET := {"descargar": 32.0, "traer": 32.0, "guardar": 42.0, "preparar": 40.0}  ## Más por cada uno
+const TRABAJO_PALET := {"neveras": 26.0, "descargar": 32.0, "traer": 32.0, "guardar": 42.0, "preparar": 40.0}  ## Más por cada uno
 const CORTO_EUROS := 20.0  ## Al cobrar, por el minijuego corto de entre dos pedidos, si sale bien
 ## Cómo se llama cada uno en la tienda y los productos que se notan en él
 const JUEGOS := {
@@ -525,6 +527,7 @@ const AVERIA_MECANICO := 150.0  ## Lo que cobra. Va a la deuda
 const AVERIA_MERITOS := 1  ## Por arreglarla
 const AVERIA_SOLTAR := 25.0  ## Euros, al cobrar, por soltar el líquido antes de tiempo
 const AVERIA_HERRAMIENTAS := 12.0  ## Segundos de más antes de que salga, con las herramientas
+const TUBOS_GIRADOS := 2  ## Los que se pueden tener girados a la vez en un tablero
 const TUBO_RAPIDO := 2.0  ## Lo que corre el líquido en los amarillos
 const TUBO_LENTO := 0.5  ## Y en los azules
 const TUBO_SUELTO := 9.0  ## Cuánto más corre al pulsar "Soltar"

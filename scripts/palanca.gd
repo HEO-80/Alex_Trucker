@@ -35,9 +35,14 @@ func poner_en(padre: Control) -> void:
 	offset_bottom = -12
 
 
+## Si un dedo puesto ahí es para la palanca.
+func es_suyo(p: Vector2) -> bool:
+	return is_visible_in_tree() and get_global_rect().grow(24).has_point(p)
+
+
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
-		if e.pressed and _dedo < 0 and is_visible_in_tree() and get_global_rect().grow(24).has_point(e.position):
+		if e.pressed and _dedo < 0 and es_suyo(e.position):
 			_dedo = e.index
 			_apuntar(e.position)
 		elif not e.pressed and e.index == _dedo:

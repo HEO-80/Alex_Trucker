@@ -76,6 +76,7 @@ func poner(p: Dictionary) -> void:
 	_tapa.visible = p.tapada
 	_tubo.visible = not p.tapada and p.forma != "vacia"
 	_tubo.rotation = 0.0
+	self_modulate = Color(1.7, 1.35, 0.6) if Tuberias.girada(p) else Color.WHITE  # se ve cuáles se han girado
 	if p.forma == "bloque":
 		_tubo.texture = load("res://assets/sprites/patio_barrera.png")
 	elif IMAGENES.has(p.forma):
@@ -109,6 +110,13 @@ func llegar_desde(d: Vector2) -> void:
 	var t := create_tween()
 	t.tween_property(_tubo, "position", size / 2, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_callback(func() -> void: z_index = 0)
+
+
+## Se ve dar el cuarto de vuelta.
+func girar() -> void:
+	var fin := _tubo.rotation
+	_tubo.rotation = fin - PI / 2
+	create_tween().tween_property(_tubo, "rotation", fin, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 ## La tapa salta.

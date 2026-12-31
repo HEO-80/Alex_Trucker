@@ -41,10 +41,9 @@ static func continuar(arbol: SceneTree) -> void:
 	arbol.change_scene_to_file("res://escenas/%s.tscn" % escena)
 
 
-## La tienda se abre en el pedido 3, cuando el jefe la enseña.
+## Hay tienda en cuanto se cobra el primer pedido.
 static func tienda_abierta() -> bool:
-	var n: float = Guardado.leer("pedido")
-	return propio() or n > Ajustes.PEDIDO_TIENDA or (n == Ajustes.PEDIDO_TIENDA and Guardado.leer("tienda_presentada"))
+	return propio() or Guardado.leer("pedido") >= Ajustes.PEDIDO_TIENDA
 
 
 ## En el almacén: lo que se ha comprado para el camión y el toro, a su sitio.

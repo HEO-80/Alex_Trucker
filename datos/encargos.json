@@ -20,6 +20,10 @@
 		{"cara": "jefe_cara_serio", "texto": "En ese almacén te piden que te lleves 4 palets. Tráelos al taller, y el camión lo aparcas tú."},
 		{"cara": "jefe_cara_serio", "texto": "Otra vez te dan 4 palets para la vuelta. Tráelos enteros."}
 	],
+	"corto_neveras": [
+		{"cara": "jefe_cara_serio", "texto": "Ha llegado un camión de neveras. Descárgalas y luego lánzalas al almacén, que el suelo resbala."},
+		{"cara": "jefe_cara_serio", "texto": "Más neveras. Ya sabes: las descargas y al almacén, resbalando."}
+	],
 	"corto_tuberia": [
 		{"cara": "jefe_cara_furioso", "tipo": "grito", "texto": "¡Se ha roto la tubería! Si se mojan los palets, hoy no cargamos. ¡Arréglala!"},
 		{"cara": "jefe_cara_furioso", "tipo": "grito", "texto": "¡Otra vez la tubería! Arréglala antes de cargar, que se mojan los palets."}

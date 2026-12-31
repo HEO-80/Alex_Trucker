@@ -102,24 +102,21 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 ## Entre un pedido y el siguiente
 
-**Hecho.** Después de descargar no se vuelve a cargar directamente: antes de cada pedido hay un minijuego corto, salvo en el muelle lleno, que a veces va sin ninguno. Es `cortos.gd`.
+**Hecho. Falta que Héctor lo pruebe.** El ritmo es siempre carga, descarga y minijuego. Nunca es mover más palets: eso ya es la rutina. Es `cortos.gd`.
 
-- **La lista** (`CORTOS` en `ajustes.gd`): los cuatro trabajos del almacén, tubería, La Torre, batería (con toro), la moto y el almacén de estanterías. La marcha atrás va dentro de "traer palets".
-- **Por rondas:** sale uno detrás de otro y ninguno se repite hasta que han salido todos.
-- **La primera ronda sale en orden. Desde la segunda, se elige** en un cartel con los que faltan, con su dibujo y su nombre. Con mando o teclado, izquierda y derecha pasan por los trabajos; SALTAR está abajo.
-- Si uno no se puede jugar todavía, se salta y entra en cuanto se pueda.
-- Si el pedido ya trae uno propio, cuenta como jugado. Los que traen los dos pedidos siguientes se guardan para entonces. El de un pedido sí puede haber salido ya en la ronda.
-- Si lo que falta no se puede hacer ese día, se repite un trabajo del almacén.
-- Nunca dos iguales seguidos.
-- **Siempre dice por qué toca:** el jefe lo explica antes, también cuando deja elegir. Frases en `datos/encargos.json`, con `corto_` delante. Por su cuenta, lo dice el cuadro.
-- **Saltar:** solo si ya ha salido alguna vez. No quita nada. Los trabajos del almacén los hace otro.
+- **La lista** (`CORTOS` en `ajustes.gd`): neveras, tuberías, La Torre y el paquete urgente. La batería se cambia cuando toca, como parte de la rutina.
+- **Neveras:** llega un camión con 4 (`NEVERAS_CORTO`). Se descargan delante y después se lanzan al almacén, como en el curling. Si se sale entre medias, se sigue por el curling.
+- **Por rondas:** ninguno se repite hasta que han salido los que se puede. La primera ronda sale en orden; desde la segunda se elige, si hay más de uno.
+- Si el pedido ya trae uno propio, cuenta como jugado. Los de los dos pedidos siguientes se guardan para entonces. Nunca dos iguales seguidos.
+- Después del paquete urgente se carga directamente: ya va en lugar de una carga.
+- **Siempre dice por qué toca:** el jefe lo explica antes. Frases en `datos/encargos.json`, con `corto_` delante. Por su cuenta, lo dice el cuadro.
+- **Saltar:** solo si ya ha salido alguna vez. No quita nada.
 - **Estanterías:** desactivado con `corto_estanterias` en `ajustes.gd`, hasta que Héctor lo juegue.
-- Se pueden repetir o dejar mal: el pedido sigue. Si sale bien, 20 € al cobrar. La batería paga lo suyo.
-- Policía, llamadas, piquetes, competencia y hielo son cosas del camión: no cuentan.
+- Se pueden repetir o dejar mal: el pedido sigue. Si sale bien, 20 € al cobrar.
 
 ### Los trabajos del almacén
 
-**Hecho. Falta que Héctor los pruebe.** Son `trabajo.gd` y `existencias.gd`. La primera vez salen en este orden:
+**Fuera de la partida:** Héctor no quiere más carga y descarga entre pedidos. Siguen hechos y se juegan en PRUEBAS. Son `trabajo.gd` y `existencias.gd`:
 
 | Trabajo | Qué se hace |
 |---|---|
@@ -254,7 +251,8 @@ Los palets grises pesan 1,4 veces más. Los valores son `PESO_...` en `ajustes.g
 - En la calzada hay hoyos, hoyos con agua, que además frenan, y piedras. Despacio no pasa nada. Las grietas son decorado.
 - **Medidor del camión**, detrás de él: GIRO marca cuánto tira la carga hacia un lado y enciende hasta donde llegaría girando a tope a esa velocidad. FRENO se llena al frenar. En rojo, se rompen cajas.
 - **El camión va hacia donde se pulsa en la pantalla**, mire hacia donde mire. Lleva el morro hasta ahí por el lado más corto, haciendo la curva, y a la vez acelera. Al soltar, se queda en el ángulo que lleve y pierde velocidad. Con el freno, parado, marcha atrás. Nada lo lleva por la carretera.
-- **Se mueve en 360 grados.** Las 8 direcciones son solo las que se pueden pulsar con las flechas. Con la palanca del móvil, la del mando o el ratón va en el ángulo exacto. La palanca, cuanto más se empuja, más acelera.
+- **Se mueve en 360 grados.** Las 8 direcciones son solo las que se pueden pulsar con las flechas. Con la palanca del móvil, la del mando o el ratón va en el ángulo exacto. La palanca del mando, cuanto más se empuja, más acelera.
+- **En el móvil, la palanca solo dirige.** Para avanzar se mantiene ACELERAR y para parar, FRENAR. En el almacén la palanca sustituye a la cruz de flechas, y a medias se va despacio.
 - **Si le falta mucho por girar, afloja solo** hasta 160 de los 280 px/s, para que la curva no sea enorme.
 - **En Opciones** se puede poner "Volante": izquierda y derecha del camión, con pedales de acelerar y frenar.
 - **Es viejo:** tarda en girar y en coger velocidad, da un tirón al arrancar y frena largo. Si no se pulsa nada, se va muy poco a poco a la derecha. Las piezas de la tienda lo quitan.
@@ -331,7 +329,7 @@ Solo cuentan las cajas que llegan. El premio es su número al cuadrado, en euros
 
 ## La avería
 
-Un puzle de tubos. Se descubren las tapas, se cambian piezas de sitio (no se giran) y el líquido tiene que ir de la válvula al manómetro. Si llega a una pieza que no conecta, a una tapada o a un borde, se derrama.
+Un puzle de tubos. Se descubren las tapas, se cambian piezas de sitio y el líquido tiene que ir de la válvula al manómetro. Si llega a una pieza que no conecta, a una tapada o a un borde, se derrama.
 
 Una por vuelta: en la primera, la tubería del almacén. Después se turnan la tubería, el motor del camión, en pleno viaje, y el hidráulico del toro, si se tiene. La del frío solo está en PRUEBAS y en RETOS.
 
@@ -340,6 +338,8 @@ Una por vuelta: en la primera, la tubería del almacén. Después se turnan la t
 - La primera tubería hay que arreglarla: el mecánico solo se ofrece si se derrama.
 - El mecánico cuesta 150 €, que se suman a la deuda. En la carretera llega en su furgoneta y aparca detrás.
 - Con las herramientas, el líquido tarda 12 s más en salir.
+- Se pueden tener girados hasta 2 tubos por tablero (`TUBOS_GIRADOS`), con GIRAR (R, o X en el mando). Su casilla se ve en amarillo. Al devolver uno a como estaba, se recupera ese giro.
+- Todos los tableros tienen solución sin girar ninguno, y girar no la quita.
 - Los tubos amarillos corren el doble y los azules, la mitad. Las barreras no se mueven.
 
 | Dificultad | Tablero | Vuelta | El líquido sale a los |
@@ -515,7 +515,7 @@ En los 12 primeros, comprando, gana 9.246 €. El toro llega al acabar el pedido
 
 ## La tienda
 
-**Dónde está.** En la pausa, a partir del pedido 3, y después de cada cobro. Al empezar ese pedido el jefe la enseña, con una flecha y dos carteles. En la introducción y en los retos sueltos no hay.
+**Dónde está.** Desde el primer cobro, después de cada uno y en la pausa. Si no se ha entrado al cobrar, el jefe la enseña al empezar el pedido 2, con una flecha y dos carteles. Lo que aún no se puede comprar dice por qué: falta dinero o se abre en otro pedido. En la introducción y en los retos sueltos no hay.
 
 - Mientras está abierta se para todo. Al cerrarla se sigue donde se estaba, con cuenta atrás de 3 segundos en la carretera y en los minijuegos.
 - **Al momento** funcionan la máquina de flejes, la retractiladora, las herramientas, el móvil bueno, el manos libres y el contestador. **Al volver al almacén**, las piezas del camión y el toro. **En el pedido siguiente**, las cajas.

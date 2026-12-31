@@ -45,7 +45,7 @@ var _toques := {}  # dedo -> "mover" | "inclinar" | "horquilla"
 var _inicio_mover := Vector2.ZERO
 var _inicio_inclinar := 0.0
 var _arrastre := Vector2.ZERO
-var _cruz := {}  # lado -> BotonTactil. Solo se ve jugando con el dedo
+var _palanca := Palanca.new()  # solo se ve jugando con el dedo
 var _inclinar_tactil := 0.0
 
 var _mundo: Node2D
@@ -455,11 +455,8 @@ func palet_cogido(_p: Palet) -> void:
 func _physics_process(delta: float) -> void:
 	if estado != Estado.JUGANDO:
 		return
-	var entrada := Input.get_vector("izquierda", "derecha", "arriba", "abajo") + _arrastre
-	for lado: String in _cruz:
-		_cruz[lado].pintar(false)
-		if _cruz[lado].pulsado:
-			entrada += Vector2.from_angle(Ayuda.GIROS[lado])
+	var entrada := Input.get_vector("izquierda", "derecha", "arriba", "abajo") + _arrastre + _palanca.hacia()
+	_palanca.pintar(false)
 	_trabajar(delta)
 	if _quieto():
 		entrada = Vector2.ZERO
@@ -641,9 +638,8 @@ func _input(evento: InputEvent) -> void:
 func _poner_dedo(dedo: int, pos: Vector2) -> void:
 	if _btn_pausa.get_global_rect().has_point(pos):
 		return
-	for b: BotonTactil in _cruz.values():
-		if b.visible and b.get_global_rect().has_point(pos):
-			return
+	if _palanca.es_suyo(pos):
+		return
 	if _btn_horquilla.visible and _btn_horquilla.get_global_rect().has_point(pos):
 		_toques[dedo] = "horquilla"
 		_btn_horquilla.modulate = BotonTactil.tono(true)
@@ -673,8 +669,7 @@ func _quitar_dedo(dedo: int) -> void:
 func _soltar_dedos() -> void:
 	for dedo in _toques.keys():
 		_quitar_dedo(dedo)
-	for b: BotonTactil in _cruz.values():
-		b.soltar()
+	_palanca.soltar()
 
 
 # --- Interfaz ----------------------------------------------------------------
@@ -701,8 +696,8 @@ func _montar_interfaz() -> void:
 	_c_caidas = _contador("icono_palet_caido", 112, 1.0, Vector2(-4, 194))
 	_txt_estado = _marcador("CARGA:", 0.0, Vector2(4, 48))
 
-	# En el móvil, la cruz de flechas a la izquierda y los otros dos, uno sobre otro a la derecha
-	_cruz = BotonTactil.cruz(_interfaz)
+	# En el móvil, la palanca a la izquierda y los otros dos, uno sobre otro a la derecha
+	_palanca.poner_en(_interfaz)
 	_btn_horquilla = _boton_tactil("SUBIR / BAJAR", 1.0, -136.0)
 	_btn_inclinar = _boton_tactil("INCLINAR", 1.0, -12.0)
 	_letrero_tecla(_btn_horquilla, _tecla_palas())
@@ -729,8 +724,7 @@ func _montar_interfaz() -> void:
 
 ## Con el dedo, los botones van a mano; con teclado o mando solo dicen qué tecla es.
 func _colocar_botones() -> void:
-	for b: BotonTactil in _cruz.values():
-		b.visible = Ui.tactil and estado != Estado.FIN
+	_palanca.visible = Ui.tactil and estado != Estado.FIN
 	_recolocar(_btn_horquilla, 1.0 if Ui.tactil else 0.0, -136.0 if Ui.tactil else -12.0)
 	_btn_inclinar.modulate = BotonTactil.tono(false)
 

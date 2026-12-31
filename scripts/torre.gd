@@ -420,7 +420,7 @@ func _montar_interfaz() -> void:
 	_planto.pressed.connect(plantarse)
 	_anclar(_planto, 1.0, 1.0, Vector2(-14, -14))
 	_tactiles.assign([_btn_horquilla, _btn_inclinar])
-	_tactiles.append_array(_cruz.values())
+	_tactiles.append(_palanca)
 
 
 ## En la primera parte no hay que conducir.

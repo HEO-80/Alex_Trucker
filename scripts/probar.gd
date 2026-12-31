@@ -28,7 +28,7 @@ const LISTA: Array[Dictionary] = [
 	{"id": "muelle", "nombre": "MUELLE LLENO", "estado": HECHO, "escena": "pantalla_1", "fase": "carga", "especial": "muelle"},
 	{"id": "vaciar", "nombre": "DESCARGAR UN CAMIÓN QUE LLEGA", "estado": HECHO, "escena": "pantalla_1", "fase": "carga"},
 	{"id": "trabajo", "nombre": "TRABAJOS DEL ALMACÉN", "estado": HECHO, "escena": "trabajo", "fase": "carga",
-		"elige": ["¿QUÉ TRABAJO?", [["DESCARGAR", "descargar"], ["GUARDAR", "guardar"], ["PREPARAR", "preparar"], ["TRAER PALETS", "traer"]]]},
+		"elige": ["¿QUÉ TRABAJO?", [["DESCARGAR", "descargar"], ["GUARDAR", "guardar"], ["PREPARAR", "preparar"], ["TRAER PALETS", "traer"], ["NEVERAS", "neveras"]]]},
 	{"id": "torre_traspaleta", "nombre": "TORRE CON LA TRASPALETA", "estado": HECHO, "escena": "torre", "fase": "carga"},
 	{"id": "torre_toro", "nombre": "TORRE CON EL TORO", "estado": HECHO, "escena": "torre", "fase": "carga"},
 	{"id": "neveras", "nombre": "CARGA DE NEVERAS", "estado": HECHO, "escena": "pantalla_1", "fase": "carga", "especial": "neveras"},

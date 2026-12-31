@@ -16,7 +16,7 @@ func _grupos() -> Array:
 		[["GUARDADO", _guardado], ["DINERO", _dinero], ["COBRO", _cobro], ["MATERIAL", _material], ["CAJAS QUE SE GASTAN", _gastar],
 			["PEDIDOS", _pedidos], ["PESO", _peso], ["VIAJE", _carga_viaje], ["MANDO", _mando], ["MENÚ DE PRUEBAS", _menu_pruebas],
 			["VUELTAS", _vueltas], ["TIENDA", _tienda], ["ENCARGOS", _encargos], ["MEJORAS DEL CAMIÓN", _mejoras_camion], ["APILAR", _apilar], ["CARGA ALTA", _carga_alta],
-			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["TRABAJOS DEL ALMACÉN", _trabajos], ["DE VUELTA CON PALETS", _de_vuelta], ["ELEGIR TRABAJO SIN RATÓN", _elegir_trabajo], ["INFORMACIÓN DEL MUELLE", _info_muelle], ["LA PRIMERA VEZ", _primera_vez], ["TECLA C", _tecla_c], ["LA ELÉCTRICA", _electrica], ["MUELLE CASI LLENO", _casi_lleno], ["TUBERÍAS", _tuberias], ["AVERÍAS", _averias]],
+			["MINIJUEGOS ENTRE PEDIDOS", _entre_pedidos], ["TRABAJOS DEL ALMACÉN", _trabajos], ["NEVERAS ENTRE PEDIDOS", _corto_neveras], ["DE VUELTA CON PALETS", _de_vuelta], ["ELEGIR TRABAJO SIN RATÓN", _elegir_trabajo], ["INFORMACIÓN DEL MUELLE", _info_muelle], ["LA PRIMERA VEZ", _primera_vez], ["TECLA C", _tecla_c], ["LA ELÉCTRICA", _electrica], ["MUELLE CASI LLENO", _casi_lleno], ["TUBERÍAS", _tuberias], ["GIRAR TUBOS", _girar_tubos], ["AVERÍAS", _averias]],
 		[["LA MOTO", _moto], ["MARCHA ATRÁS", _aparcar], ["CONDUCIR HACIA DONDE SE PULSA", _apuntar], ["CONDUCIR CON VOLANTE", _conducir_volante],
 			["CAMINOS DE TIERRA Y PLANTAS", _campo]],
 		[["EL TORO", _toro], ["EL TORO DENTRO DEL CAMIÓN", _toro_en_camion], ["ESTANTERÍAS", _estanterias], ["MUELLE LLENO", _camiones],
@@ -75,15 +75,10 @@ func _lista_cortos(hasta: int, semilla: int) -> Array[String]:
 		if Cortos.cual() == Cortos.ELEGIR:
 			var hay := Cortos.para_elegir(n)
 			Cortos.elegir(hay[d.randi() % hay.size()])
-		var este := Cortos.cual()
-		if este in Existencias.TRABAJOS:
-			if not Existencias.se_puede(este, n):
-				salen.append("IMPOSIBLE")
-			Existencias.aplicar(este, n)
 		if Cortos.cual() != "":
 			salen.append(Cortos.cual())
 			Cortos.anotar(Cortos.cual())
-		elif Cortos._del_pedido(n) == "" and Vueltas.juego(n) != "muelle":  # el muelle lleno ya es bastante
+		elif Cortos._del_pedido(n) not in ["tuberia", "torre", "moto"] and Vueltas.juego(n - 1) != "moto":  # la moto va en lugar de una carga
 			salen.append("NINGUNO")
 		if Cortos._del_pedido(n) != "":
 			salen.append("(%s)" % Cortos._del_pedido(n))
@@ -93,8 +88,7 @@ func _lista_cortos(hasta: int, semilla: int) -> Array[String]:
 func _entre_pedidos() -> void:
 	Guardado._bloqueado = true  # que no escriba en el disco cada vez
 	var repetidos := 0
-	var de_mas := 0
-	var imposibles := 0
+	var trabajos := 0
 	var del_pedido := 0
 	var vacios := 0
 	var seguidos := 0
@@ -114,14 +108,12 @@ func _entre_pedidos() -> void:
 					continue
 				var cual := c.trim_prefix("(").trim_suffix(")")
 				vacios += int(c == "NINGUNO")
-				imposibles += int(c == "IMPOSIBLE")
-				if c in ["NINGUNO", "IMPOSIBLE"]:
+				trabajos += int(cual in Existencias.TRABAJOS + ["bateria", "camion"])
+				if c == "NINGUNO":
 					continue
 				if cual in ronda:
 					if c.begins_with("("):
 						del_pedido += 1
-					elif c in Existencias.TRABAJOS:
-						de_mas += 1  # mientras no se puede el que toca
 					else:
 						repetidos += 1
 				if cual == antes:
@@ -130,19 +122,14 @@ func _entre_pedidos() -> void:
 				antes = cual
 				ronda.append(cual)
 	_es("antes de cada pedido hay uno", vacios, 0)
-	_es("y siempre se puede hacer", imposibles, 0)
-	print("    y %d trabajos del almacén repetidos porque el que tocaba no se podía" % de_mas)
+	_es("y nunca es mover más palets", trabajos, 0)
 	_es("ninguno se repite hasta que han salido todos", repetidos, 0)
 	_es("nunca dos iguales seguidos", seguidos, 0)
 	print("    en 80 partidas de 40 pedidos, %d veces el pedido trae uno que ya había salido en la ronda" % del_pedido)
 	Guardado._datos = Guardado.POR_DEFECTO.duplicate(true)
 	Guardado.escribir("juegos", Ajustes.PRIMERA_VUELTA_10.duplicate(), false)  # el 6, sin nada especial
-	Guardado.escribir("cortos_hechos", ["tuberia", "torre"], false)
 	Guardado.escribir("pedido", 6.0, false)
-	_es("sin toro, la batería se salta", "bateria" in Cortos.faltan(6), false)
-	Guardado.escribir("compras", ["toro"], false)
-	_es("y entra en cuanto se puede", "bateria" in Cortos.faltan(6), true)
-	Guardado.escribir("cortos_hechos", ["tuberia", "torre", "descargar", "traer", "guardar", "preparar"], false)
+	Guardado.escribir("cortos_hechos", ["tuberia", "torre"], false)
 	_es("las estanterías, todavía no", "estanterias" in Cortos.faltan(6), false)
 	Ajustes.corto_estanterias = true
 	_es("salvo que se activen", "estanterias" in Cortos.faltan(6), true)
@@ -150,7 +137,14 @@ func _entre_pedidos() -> void:
 	Cortos.preparar(6)
 	var toca := Cortos.cual()
 	Cortos.preparar(6)
-	_es("si se sale y se vuelve, es el mismo", [toca, Cortos.cual(), Cortos.toca()], ["bateria", "bateria", true])
+	_es("si se sale y se vuelve, es el mismo", [toca, Cortos.cual(), Cortos.toca()], ["neveras", "neveras", true])
+	for viejo: String in ["descargar", "guardar", "preparar", "traer", "bateria"]:
+		Guardado.escribir("corto", {"pedido": 6.0, "cual": viejo, "hecho": false, "previo": "tuberia"}, false)
+		Cortos.preparar(6)
+		_es("a medias de antes, %s se cambia" % viejo, [Cortos.cual(), Cortos.toca()], ["neveras", true])
+	Guardado.escribir("corto", {"pedido": 6.0, "cual": "traer", "hecho": false, "previo": "", "paso": "aparcar"}, false)
+	Cortos.preparar(6)
+	_es("pero si ya se había empezado, se acaba", Cortos.cual(), "traer")
 	_nueva()
 	_en_disco('{"version": 8, "actual": 0, "partidas": [{"pedido": 5, "fase": "carga"}]}')
 	_es("una partida a medias sigue con su orden", Vueltas.juego(5), "torre")
@@ -287,6 +281,33 @@ func _trabajos() -> void:
 	Guardado.escribir("existencias", [Existencias.nueva("estandar", Nave.ANTESALA, 0), Existencias.nueva("estandar", Nave.MEDIANO, 0)])
 	Existencias.despejar_antesala()
 	_es("antes del muelle lleno se despeja", [Existencias.en(Nave.ANTESALA).size(), Existencias.en(Nave.MEDIANO).size()], [0, 2])
+	_nueva()
+
+
+## El minijuego de las neveras: descargarlas y luego lanzarlas. Entre medias se puede salir.
+func _corto_neveras() -> void:
+	var n: Node = await _un_trabajo("neveras", [])
+	_es("cuatro neveras en el camión", [n.palets.size(), n.palets.all(func(p: Palet) -> bool: return p.casilla.x >= 0 and p.tipo.id == &"nevera"), n._zonas.size()], [4, true, 4])
+	n.palets[2].romper(1)
+	for i in 4:
+		_llevar(n, n.palets[i], n._zonas[i])
+	_es("descargadas, faltan por lanzar y no se paga aún", [Cortos.toca(), Guardado.leer("corto").paso, Guardado.leer("corto").neveras, Guardado.leer("apuntes")], [true, "curling", [0.0, 0.0, 1.0, 0.0], []])
+	_es("no se quedan entre los palets guardados", Existencias.todas(), [])
+	n.free()
+	Cortos.preparar(6)
+	Cortos.activo = true
+	_es("al volver, se sigue por el curling", Cortos.lanzando(), true)
+	var c: Node = load("res://escenas/curling.tscn").instantiate()
+	add_child(c)
+	await get_tree().process_frame
+	_es("son las mismas", [c.corto, c._rotas], [true, [false, false, true, false]])
+	c.neveras[0].pos = Vector2(c.DIANAS[0][0], c.DIANAS[0][1])
+	c._acabar()
+	_es("no cobra el pedido", [Guardado.leer("pedido"), Guardado.leer("fase"), Guardado.leer("apuntes"), Cortos.ganado], [6.0, "carga", [], true])
+	Cortos.cerrar()
+	_es("paga como los demás, una vez", [Cortos.toca(), Guardado.leer("apuntes")], [false, [["Trabajos entre pedidos", Ajustes.CORTO_EUROS]]])
+	c.free()
+	Cortos.activo = false
 	_nueva()
 
 
@@ -478,6 +499,7 @@ func _carga_alta() -> void:
 
 ## Las explicaciones salen una vez abajo y después están en el botón "!".
 func _info_muelle() -> void:
+	Guardado.escribir("tienda_presentada", true, false)
 	Guardado.escribir("pedido", 2.0, false)
 	Guardado.escribir("fase", "carga", false)
 	var n: Node = load("res://escenas/pantalla_1.tscn").instantiate()
@@ -1319,7 +1341,7 @@ func _cambiar_de_mando() -> void:
 		_es(que + ": el letrero", [n._letrero._tecla.visible, n._letrero._nombre.text if c[2] != "" else ""], [c[2] != "", c[2]])
 		_es(que + ": el de saltar", saltar.get_child(0).text, c[3])
 		_es(que + ": los pasos del botón !", c[4] in pasos.text, true)
-		_es(que + ": la cruz y los botones de la pantalla", [n._cruz.arriba.visible, n._btn_horquilla.anchor_left, n._btn_usar.anchor_left], [Ui.tactil, float(Ui.tactil), float(Ui.tactil)])
+		_es(que + ": la palanca y los botones de la pantalla", [n._palanca.visible, n._btn_horquilla.anchor_left, n._btn_usar.anchor_left], [Ui.tactil, float(Ui.tactil), float(Ui.tactil)])
 		_es(que + ": el cartel de abajo", "C" in n._aviso_nuevo.substr(5), que == "pulsa ESPACIO")
 	saltar.pressed.emit()
 	await get_tree().process_frame
@@ -1725,15 +1747,12 @@ func _tienda() -> void:
 	_es("dice qué ayuda", Vueltas.consejo(), "Próximo pedido: carretera helada. Te ayudan: dirección, frenos y refrigeración")
 	Partida.a_la_tienda = false
 	_es("a medias de un pedido, el siguiente", Vueltas.proximo(), 12)
+	Guardado.escribir("pedido", 1.0)
+	_es("en el primero, cerrada", Partida.tienda_abierta(), false)
 	Guardado.escribir("pedido", 2.0)
-	_es("en el pedido 2, cerrada", Partida.tienda_abierta(), false)
-	Guardado.escribir("pedido", 3.0)
-	_es("en el 3, cerrada hasta que la enseña el jefe", Partida.tienda_abierta(), false)
-	Guardado.escribir("tienda_presentada", true)
-	_es("y después, abierta", Partida.tienda_abierta(), true)
-	Guardado.escribir("tienda_presentada", false)
+	_es("en cuanto se cobra, abierta", Partida.tienda_abierta(), true)
 	Guardado.escribir("pedido", 6.0)
-	_es("una partida que ya pasó del 3 la tiene abierta", Partida.tienda_abierta(), true)
+	_es("y después", Partida.tienda_abierta(), true)
 	Guardado.escribir("dinero", 5000.0)
 	Producto.uno("toro").comprar()
 	_es("el toro espera al almacén", [Partida.tiene("toro"), Producto.uno("toro").comprado(), Producto.uno("toro").comprar()], [false, true, false])
@@ -1935,16 +1954,34 @@ func _apuntar() -> void:
 	_es("cuanto más se empuja la palanca, más corre: %s" % [corre], corre[0] < corre[1] and corre[1] < corre[2], true)
 	for grados: int in [20, 50, 110, 200, -70]:
 		pon.call(campo, 0.0, 100.0)
+		pista._botones.acelerar.pulsado = true
 		pista._palanca._apuntar(pista._palanca.get_global_rect().get_center() + Vector2.from_angle(deg_to_rad(grados)) * 80)
 		lleva.call("", 5.0)
 		_es("la palanca a %d grados" % grados, absf(angle_difference(c.rumbo, deg_to_rad(grados))) < deg_to_rad(1), true)
+	# La palanca del dedo solo dirige: los pedales aceleran y frenan
+	for c_d: Array in [[true, 0.3, 1.0], [true, 1.0, 1.0], [false, 1.0, 0.0]]:
+		pon.call(campo, 0.0, 0.0)
+		pista._botones.acelerar.pulsado = c_d[0]
+		pista._palanca.valor = Vector2(c_d[1], 0)
+		lleva.call("", 6.0)
+		_es("palanca a %.1f, acelerador %s" % [c_d[1], c_d[0]], snappedf(c.vel / c.velocidad_maxima(), 0.01), c_d[2])
 	pista._palanca.soltar()
+	pon.call(campo, 1.0, 100.0)
+	pista._botones.acelerar.pulsado = true
+	lleva.call("", 2.0)
+	_es("solo el acelerador: recto y sin irse a la derecha", [snappedf(c.rumbo, 0.001), c.vel > 100.0], [1.0, true])
+	pista._botones.acelerar.pulsado = false
+	pista._botones.frenar.pulsado = true
+	lleva.call("", 5.0)
+	_es("FRENAR para y luego da marcha atrás", c.vel, -Ajustes.CAMION_MARCHA_ATRAS)
+	pista._botones.frenar.pulsado = false
+	pon.call(campo, 0.0, 0.0)
 	Ui.tactil = true
 	pista._poner_mandos()
-	_es("botones de cada modo", [pista._palanca.visible, pista._botones.freno.visible, pista._botones.acelerar.visible], [true, true, false])
+	_es("botones de cada modo", [pista._palanca.visible, pista._botones.frenar.visible, pista._botones.acelerar.visible, pista._botones.derecha.visible], [true, true, true, false])
 	Guardado.escribir("conducir", "volante")
 	pista._poner_mandos()
-	_es("y con volante, los de antes", [pista._palanca.visible, pista._botones.freno.visible, pista._botones.acelerar.visible], [false, false, true])
+	_es("y con volante, los de antes", [pista._palanca.visible, pista._botones.frenar.visible, pista._botones.acelerar.visible, pista._botones.derecha.visible], [false, true, true, true])
 	Ui.tactil = false
 	pista._poner_mandos()
 	_es("en el ordenador, ninguno", [pista._palanca.visible, pista._botones.acelerar.visible], [false, false])
@@ -2715,6 +2752,47 @@ func _tuberias() -> void:
 	t.soltar()
 	t.correr(1.5)
 	_es("lo que tiene líquido no se mueve", t.cambiar(t.camino[0], t.camino[-1]), false)
+
+
+## Girar: dos tubos como mucho, y nunca deja el tablero sin solución.
+func _girar_tubos() -> void:
+	for a in Ajustes.AVERIAS:
+		var mal := 0
+		var sin_volver := 0
+		for i in 300:
+			var d := RandomNumberGenerator.new()
+			d.seed = i
+			var t := Tuberias.crear(a, i)
+			for c in t.camino:
+				t.destapar(c)
+			for k in 40:  # a lo loco: girar y cambiar de sitio
+				t.girar(Vector2i(d.randi() % t.n, d.randi() % t.n))
+				t.cambiar(Vector2i(d.randi() % t.n, d.randi() % t.n), Vector2i(d.randi() % t.n, d.randi() % t.n))
+				mal += int(t.giros() < 0 or t.piezas.filter(Tuberias.girada).size() > Ajustes.TUBOS_GIRADOS)
+			for y in t.n:
+				for x in t.n:
+					while Tuberias.girada(t.en(Vector2i(x, y))) and t.girar(Vector2i(x, y)):
+						pass
+			for p: Array in t.pasos_para_ganar():
+				if p.size() == 1:
+					t.destapar(p[0])
+				else:
+					t.cambiar(p[0], p[1])
+			t.soltar()
+			t.correr(500.0)
+			sin_volver += int(t.giros() != Ajustes.TUBOS_GIRADOS or t.estado != Tuberias.GANA)
+		_es("%s: nunca más de dos girados" % a.id, mal, 0)
+		_es("%s: después de girar a lo loco, sigue con solución" % a.id, sin_volver, 0)
+	var t := Tuberias.crear(Ajustes.AVERIAS[0], 3)
+	t.piezas[0] = {"forma": "curvo", "giro": 0, "era": 0, "ritmo": 0, "tapada": false, "fija": false}
+	t.piezas[1] = {"forma": "vacia", "giro": 0, "era": 0, "ritmo": 0, "tapada": false, "fija": false}
+	t.piezas[2] = {"forma": "recto", "giro": 1, "era": 1, "ritmo": 0, "tapada": true, "fija": false}
+	_es("ni lo vacío ni lo tapado se gira", [t.girar(Vector2i(1, 0)), t.girar(Vector2i(2, 0)), t.giros()], [false, false, 2])
+	var quedan := []
+	for i in 4:
+		t.girar(Vector2i.ZERO)
+		quedan.append(t.giros())
+	_es("un tubo gasta un giro y al volver lo devuelve", quedan, [1, 1, 1, 2])
 
 
 ## El piloto de pruebas llega por los dos caminos, y el de arriba ahorra entre 8 y 15 s.

@@ -16,6 +16,13 @@ Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. 
 - Teclado en pantalla para el nombre, con el mando y con el dedo
 - Bosque alrededor de la carretera
 - La batería de la traspaleta eléctrica dura lo mismo que la del toro
+- Móvil, en la carretera: botones de ACELERAR y FRENAR. La palanca solo dice hacia dónde se va, y da igual cuánto se empuje
+- Móvil, en el almacén, las estanterías y La Torre: la misma palanca en vez de la cruz de flechas, en cualquier ángulo. A medias, despacio
+- Tuberías: se pueden girar hasta 2 tubos por tablero, con el botón GIRAR, la R o la X del mando. Si se devuelve uno a como estaba, se recupera el giro
+- Entre pedidos ya no hay que mover más palets: se carga, se descarga y toca un minijuego de verdad, por turnos: neveras, tuberías, La Torre o el paquete urgente. Los trabajos del almacén quedan solo en PRUEBAS. Una partida que tuviera uno pendiente lo cambia por un minijuego
+- Minijuego nuevo de neveras: se descargan 4 de un camión y luego se lanzan al almacén, como en el curling
+- La tienda sale desde el primer cobro, no desde el pedido 3
+- CÓMO SE JUEGA: capturas de la carretera con los mandos nuevos
 - README nuevo, con capturas de ahora y el enlace para jugar en itch.io
 
 ## 30-12-2026, falta que Héctor lo pruebe

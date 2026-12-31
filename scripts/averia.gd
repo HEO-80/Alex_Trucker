@@ -16,8 +16,8 @@ const TIPOS := {
 	"motor": {"titulo": "FALLA EL MOTOR", "pasa": "El camión echa humo y hay que parar en el arcén.", "tono": Color("4fd43c")},
 	"frio": {"titulo": "FALLA EL FRÍO", "pasa": "El camión ha dejado de enfriar la carga.", "tono": Color("3aa8ff")},
 }
-const CARTELES := ["Toca las tapas para descubrir los tubos.", "Toca un tubo y luego otro: cambian de sitio. Lleva el líquido de la válvula al manómetro."]
-const CARTELES_TECLAS := ["Muévete con %s y descubre los tubos con %s.", "Elige un tubo y luego otro: cambian de sitio. Lleva el líquido de la válvula al manómetro."]
+const CARTELES := ["Toca las tapas para descubrir los tubos.", "Toca un tubo y luego otro: cambian de sitio. Lleva el líquido al manómetro. GIRAR: hasta %d tubos."]
+const CARTELES_TECLAS := ["Muévete con %s y descubre los tubos con %s.", "Elige un tubo y luego otro: cambian de sitio. Lleva el líquido al manómetro. Con %s giras hasta %d."]
 
 var tipo := "motor"
 var nivel := 0
@@ -37,6 +37,7 @@ var _valvula: Sprite2D
 var _manometro: Sprite2D
 var _reloj: Contador
 var _soltar: Button
+var _girar: Button
 var _pausa: Button
 var _titulo: Label
 var _cuadro: Control
@@ -223,6 +224,22 @@ func _montar(semilla: int) -> void:
 	_soltar.offset_right = -12
 	_soltar.offset_top = -116
 	_soltar.offset_bottom = -12
+	_girar = Ui.boton("", 200)
+	_girar.focus_mode = Control.FOCUS_NONE
+	_girar.pressed.connect(girar)
+	_tablero.add_child(_girar)
+	_girar.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_girar.offset_left = -212
+	_girar.offset_right = -12
+	_girar.offset_top = -232
+	_girar.offset_bottom = -136
+	var tecla := Ui.texto("", 26, Ui.AMARILLO, 10)
+	Mando.rotular(tecla, "girar")
+	tecla.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_girar.add_child(tecla)
+	tecla.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	tecla.offset_top = -34
+	tecla.offset_bottom = 0
 	_pausa = Ui.boton_icono("icono_pausa")
 	_pausa.focus_mode = Control.FOCUS_NONE
 	_pausa.pressed.connect(pausar)
@@ -284,6 +301,10 @@ func _ver_cartel() -> void:
 		texto = CARTELES_TECLAS[_explica]
 		if _explica == 0:
 			texto %= ["la palanca" if Mando.activo else "las flechas", Mando.tecla("horquilla")]
+		else:
+			texto %= [Mando.tecla("girar"), Ajustes.TUBOS_GIRADOS]
+	elif _explica == 1:
+		texto %= Ajustes.TUBOS_GIRADOS
 	_cartel = Cartel.new(texto)
 	Mando.al_cambiar(_cartel, _ver_cartel)
 	_tablero.add_child(_cartel)
@@ -320,6 +341,23 @@ func tocar(c: Vector2i) -> void:
 		if _explica == 1:
 			_explica = 2
 			_ver_cartel()
+
+
+## Gira el tubo elegido; con teclado o mando, si no hay ninguno, el que está señalado.
+func girar() -> void:
+	var c := _a_girar()
+	if _jugando and tubos.dentro(c) and tubos.girar(c):
+		_casillas[c].poner(tubos.en(c))
+		_casillas[c].girar()
+		Sonido.sonar("palet_colocado", -6)
+
+
+func _a_girar() -> Vector2i:
+	if _elegida == Vector2i(-1, -1) and not Ui.tactil:
+		for c: Vector2i in _casillas:
+			if _casillas[c].has_focus():
+				return c
+	return _elegida
 
 
 func _elegir(c: Vector2i) -> void:
@@ -387,6 +425,10 @@ func _marcar() -> void:
 	_reloj.poner("%.1f s" % tiempo if reto and sale else "%d s" % maxi(0, ceili(espera)))
 	_reloj.color(Ui.ROJO if not sale and espera < 8.0 else Color.WHITE)
 	_soltar.visible = _explica < 0 and not suelto
+	_girar.visible = _explica < 0
+	_girar.text = "GIRAR: %d" % tubos.giros()
+	var c := _a_girar()
+	_girar.modulate.a = 1.0 if tubos.dentro(c) and tubos.se_gira(c) else 0.5
 	_titulo.text = "¡YA SALE EL LÍQUIDO!" if sale else ("SALDRÁ CUANDO ACABES DE PROBAR" if _explica >= 0 else "EL LÍQUIDO SALE EN %d s" % maxi(0, ceili(espera)))
 
 
@@ -397,6 +439,7 @@ func _callar() -> void:
 	if is_instance_valid(_sonido):
 		_sonido.queue_free()
 	_soltar.visible = false
+	_girar.visible = false
 	_pausa.visible = false
 
 
@@ -486,6 +529,8 @@ func _input(evento: InputEvent) -> void:
 	if evento.is_action_pressed("pausa") and _tablero:
 		get_viewport().set_input_as_handled()
 		pausar()
+	elif evento.is_action_pressed("girar") and _tablero:
+		girar()
 
 
 func _notification(que: int) -> void:

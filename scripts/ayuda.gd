@@ -79,7 +79,7 @@ static func apunta() -> bool:
 static func controles_trayecto() -> Array:
 	if apunta():
 		if Ui.tactil:
-			return [[["PALANCA"], "Ir hacia ese lado de la pantalla"], [["FRENAR"], "Frenar. Parado, marcha atrás"]]
+			return [[["PALANCA"], "Hacia qué lado de la pantalla vas"], [["ACELERAR"], "Mantenlo para avanzar"], [["FRENAR"], "Frenar. Parado, marcha atrás"]]
 		var filas := [[[Mando.tecla("volante")] if Mando.activo else FLECHAS, "Ir hacia ese lado de la pantalla"], [[Mando.tecla("freno")], "Frenar. Parado, marcha atrás"]]
 		if not Mando.activo:
 			filas.insert(1, [["WASD"], "Lo mismo"])
@@ -102,7 +102,7 @@ static func controles_almacen() -> Array:
 
 static func _controles_almacen() -> Array:
 	if Ui.tactil:
-		return [[FLECHAS, "Moverse. También arrastrando el dedo"], [["SUBIR / BAJAR"], "Coger y soltar el palet"], [["GIRAR"], "Endereza un palet cruzado"],
+		return [[["PALANCA"], "Moverse. A medias, despacio"], [["SUBIR / BAJAR"], "Coger y soltar el palet"], [["GIRAR"], "Endereza un palet cruzado"],
 			[["INCLINAR"], "Mantén y desliza: endereza la carga"], [["BAJARSE"], "Dejar la máquina, con la máquina parada, y andar"]]
 	return [[FLECHAS + [Mando.tecla("moverse")], "Moverse"], [[Mando.tecla("montar")], "Subirse y bajarse, con la máquina parada"],
 		[[Mando.tecla("usar")], "A pie: batería, precintar y arreglar"], [[Mando.tecla("horquilla"), Mando.tecla("bajar")], "Subir y bajar las palas"],

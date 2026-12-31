@@ -491,13 +491,9 @@ func _trabajar(delta: float) -> void:
 		_nodos[letra].modulate.a = move_toward(_nodos[letra].modulate.a, 0.45 if tapa else 1.0, delta * 4)
 
 
-## Lo que se pulsa para mover: flechas, palanca, cruz o dedo.
+## Lo que se pulsa para mover: flechas, palanca o dedo.
 func _mandos() -> Vector2:
-	var e := Input.get_vector("izquierda", "derecha", "arriba", "abajo") + _arrastre
-	for lado: String in _cruz:
-		if _cruz[lado].pulsado:
-			e += Vector2.from_angle(Ayuda.GIROS[lado])
-	return e.limit_length()
+	return (Input.get_vector("izquierda", "derecha", "arriba", "abajo") + _arrastre + _palanca.hacia()).limit_length()
 
 
 func _quieto() -> bool:
@@ -547,8 +543,7 @@ func _que_toca() -> Array:
 func _ganar() -> void:
 	estado = Estado.FIN
 	_fin_de_partida()
-	for b: BotonTactil in _cruz.values():
-		b.visible = false
+	_palanca.visible = false
 	Sonido.sonar("record")
 	var racha := int(Guardado.leer("racha_estanterias"))
 	var euros := hoja.paga(racha)
@@ -607,7 +602,7 @@ func _ver_controles(texto_boton := "CONTINUAR") -> void:
 
 
 func _controles() -> Array:
-	var filas := [[Ayuda.FLECHAS, "Moverse. De frente: centrar y subir la horquilla"]]
+	var filas := [[["PALANCA"] if Ui.tactil else Ayuda.FLECHAS, "Moverse. De frente: centrar y subir la horquilla"]]
 	if Ui.tactil:
 		filas.append([["BOTÓN"], "Delante de una estantería, verla de frente"])
 		filas.append([["ENTRAR"], "De frente, mantener para entrar. Despacio"])

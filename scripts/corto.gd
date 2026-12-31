@@ -10,6 +10,7 @@ const TITULOS := {
 	"guardar": ["GUARDAR LOS PALETS", "Llévalos del almacén pequeño a las estanterías.", "estanteria"],
 	"preparar": ["PREPARAR EL PEDIDO", "Saca los palets de las estanterías y ponlos en el muelle.", "icono_palet"],
 	"traer": ["PALETS DE VUELTA", "Trae al taller los palets del cliente, aparca y descárgalos.", "patio_blanco"],
+	"neveras": ["NEVERAS", "Descarga las neveras del camión y lánzalas al almacén.", "nevera"],
 	"tuberia": ["SE HA ROTO LA TUBERÍA", "El almacén se está inundando.", "tubo_cruce"],
 	"torre": ["LA TORRE", "El camión se retrasa.", "tienda_carton"],
 	"bateria": ["CAMBIO DE BATERÍA", "Antes de seguir, cambia la batería del toro.", "bateria_verde"],
@@ -40,7 +41,7 @@ func _ready() -> void:
 		$Figuras.visible = false
 		_elegir()
 		return
-	if Guardado.leer("corto").get("paso", "") != "":  # la vuelta con palets, a medias
+	if Guardado.leer("corto").get("paso", "") != "":  # a medias
 		$Figuras.visible = false
 		_jugar.call_deferred(Cortos.cual())
 		return
@@ -150,6 +151,8 @@ func _jugar(cual: String) -> void:
 			Cortos.acabar(get_tree())
 		"descargar", "guardar", "preparar", "bateria":
 			get_tree().change_scene_to_file("res://escenas/trabajo.tscn")
+		"neveras":
+			get_tree().change_scene_to_file("res://escenas/%s.tscn" % ("curling" if Cortos.lanzando() else "trabajo"))
 		"traer":
 			match Guardado.leer("corto").get("paso", ""):
 				"":
