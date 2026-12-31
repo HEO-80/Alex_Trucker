@@ -85,7 +85,7 @@ Revisado el 27-12-2026 buscando cada nombre en los scripts, las escenas y los da
 | Imagen | De dónde sale | Dónde |
 |---|---|---|
 | `assets/modelos/toro.png` | `herramientas/modelos/toro.py`, `alex.py`, `taller.py` y `toro.blend`. Sus trozos y colores, en `datos/modelos/` | El toro en 64 direcciones, con y sin Alex, y la puerta de la batería. De ahí salen también `toro_lado` (tienda), `toro_lado_vacio` (botones y aparcado) y `toro_horquilla` (estanterías) |
-| `assets/modelos/traspaleta.png`, `electrica.png`, `alex_empuja.png` y `alex_anda.png` | `herramientas/modelos/traspaletas.py`, `alex.py`, `taller.py` y `traspaletas.blend`. Sus trozos y colores, en `datos/modelos/` | Las dos traspaletas y Alex con ellas, en 64 direcciones, y Alex a pie en 32. De ahí salen también `traspaleta_lado`, `electrica_lado`, `alex_a_pie` (botones y tienda) y `traspaleta_horquilla` (estanterías). Estas hojas llevan el número de cada color, no el color: abiertas fuera del juego se ven raras |
+| `assets/modelos/traspaleta.png`, `electrica.png`, `alex_empuja.png`, `alex_tira.png` y `alex_anda.png` | `herramientas/modelos/traspaletas.py`, `alex.py`, `taller.py` y `traspaletas.blend`. Sus trozos y colores, en `datos/modelos/` | Las dos traspaletas y Alex con ellas, en 64 direcciones, y Alex a pie y tirando de ellas, en 32. De ahí salen también `traspaleta_lado`, `electrica_lado`, `alex_a_pie` (botones y tienda) y `traspaleta_horquilla` (estanterías). Estas hojas llevan el número de cada color, no el color: abiertas fuera del juego se ven raras |
 
 ## Del cambio de batería, sin colocar del todo
 
@@ -121,4 +121,4 @@ En `assets/sprites/`: `estanteria`, `palet_gris_deco`, `alex_cara_tranquilo`, `i
 
 - `img/`: primeras pruebas y copias de las fichas. El juego no las usa. `Nuevo Imagen de mapa de bits.bmp` está vacía.
 - `docs/referencia_nivel1.jpg`: referencia del aspecto del almacén.
-- `docs/capturas/`: en el README salen `menu`, `flejes`, `carretera_cortada` y `cobro`. Las `muelle_*` son el antes y el después de corregir los muelles. `carga`, `despido`, `intro`, `tienda` y `viaje` son del 26-12 y ya no se enlazan.
+- `docs/capturas/`: en el README salen las `readme_*`, del 31-12-2026. `menu`, `flejes`, `carretera_cortada` y `cobro` son las de antes. Las `muelle_*` son el antes y el después de corregir los muelles. `carga`, `despido`, `intro`, `tienda` y `viaje` son del 26-12 y ya no se enlazan.

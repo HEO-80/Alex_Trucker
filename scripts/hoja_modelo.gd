@@ -48,7 +48,7 @@ static func tomar(nombre: String) -> HojaModelo:
 static func las_de(maquinas: Array) -> Array[HojaModelo]:
 	var r: Array[HojaModelo] = []
 	for id: String in maquinas:
-		for n: String in {"": ["alex_anda"], "traspaleta": ["traspaleta", "alex_empuja"], "electrica": ["electrica", "alex_empuja"]}.get(id, ["toro"]):
+		for n: String in {"": ["alex_anda"], "traspaleta": ["traspaleta", "alex_empuja", "alex_tira"], "electrica": ["electrica", "alex_empuja", "alex_tira"]}.get(id, ["toro"]):
 			r.append(tomar(n))
 	return r
 

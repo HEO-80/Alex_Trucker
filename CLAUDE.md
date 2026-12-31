@@ -20,6 +20,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - La parte 1 (empleado) se juega entera. De la parte 2 solo están el camión nuevo y la sala pequeña vacía.
 - No construyas nada más de la parte 2, ni online, hasta que Héctor lo pida.
 - Llamadas, policía, excusas, muelles nuevos, muelle lleno, film, varios palets juntos, La Torre y las versiones web y Android están hechos y esperan a que Héctor los pruebe.
+- Esperan también: dos camiones a la vez, el bosque, los tiempos nuevos, los agujeros de los almacenes, borrar partidas y el teclado en pantalla.
 - También esperan su prueba: Alex a pie, el cambio de batería, el almacén de las estanterías (niveles 1 y 2, solo en PRUEBAS y RETOS), los matorrales y los caminos de tierra. Y además: el camión hacia donde se pulsa, el cliente que llama, las vueltas de 12 pedidos, neveras, carretera helada, curling, camiones de la competencia y palets cruzados.
 
 ## Decisiones vigentes
@@ -43,16 +44,25 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Las piezas del camión tienen 3 niveles: en `compras` salen una vez por nivel y se leen con `Partida.pieza()`.
 - Se descarga donde el cliente y se carga siempre en el taller, o en el almacén propio. La vuelta es automática, salvo si se traen palets.
 - Los trabajos del almacén salen poco a poco: descargar, guardar en las estanterías, preparar con el visto bueno del jefe, y traer palets. Se recuerda dónde queda cada palet.
+- Las traspaletas se llevan detrás, tirando, y se empujan para meterlas. No giran en el sitio: hace falta espacio. En las estanterías y en La Torre, como antes, hasta que Héctor lo diga.
+- A sube las palas y B las baja (ESPACIO y X en teclado). En el móvil, un solo botón.
+- A Alex le quedan por viaje, pagada la deuda, unos 300 € si va muy mal, 400 a 500 normal y 900 a 1.000 con casi todas las mejoras. Lo mira una prueba.
 - La batería se cambia en la sala de máquinas. Alex se baja de las máquinas y anda: Y (F en teclado) sube y baja, también con carga; X (C) usa. Las máquinas se quedan donde se dejan, con su carga, y estorban. Cada pedido empieza con la última que usó; la partida, a pie.
 - Las puertas junto al camión son de otros camiones, que están fuera. No son pasos.
 - El palet se precinta solo al dejarlo en los flejes. Con el muelle lleno, los flejes vuelven a 5 con cada camión.
 - El material se repone en cada pedido (`Ajustes.MATERIAL`) y no se acumula. Se compra un paquete de flejes y otro de film por camión (`Ajustes.PAQUETE`).
 - Un palet suelto que se cae se pierde: ni sale otra vez ni se cobra.
 - Dentro del camión se coge primero el palet más cercano a la puerta. Las máquinas se paran a la distancia de cogerlo: no se meten en los palets (`topa()`).
+- Al acabar algo, SEGUIR es siempre el primer botón, y OTRA VEZ o REPETIR, el segundo.
 - El medidor de equilibrio enseña a los lados las teclas o los botones que enderezan.
 - En la tienda, la lista baja y sube con lo que se señala.
 - Hay dos toros. El barato gira casi en el sitio, pero nunca avanza de lado. El ágil, más caro, va hacia donde se pulsa, también de lado. `Partida.tiene("toro")` vale para los dos.
 - La traspaleta eléctrica cuesta 400 €, va a la velocidad de la normal y apila hasta tres (`Ajustes.ALTURA_ELECTRICA`). Lleva un solo palet. Solo se carga en su plaza. En el muelle, lo que dependa de poder apilar pregunta a `eleva()`; `con_toro` es solo para los toros.
+- Las herramientas dan 2 arreglos del suelo, siempre a pie y nunca obligatorios (`Ajustes.ARREGLOS`); después se compra material por 60 €. Los agujeros de los almacenes pequeño y mediano están en `Nave.AGUJEROS`, no en `huecos`: no piden placa.
+- Sin propinas de momento (`Ajustes.CON_PROPINAS`).
+- Cada cosa tiene su propio reloj, justo: en un viaje normal sobran unos 10 segundos.
+- Los camiones llegan poco a poco: uno, dos a la vez en los pedidos 4 y 5 (`DOS_CAMIONES`) y los tres en el 7.
+- Una explicación en pantalla nunca para a los camiones que llegan: faltarían palets.
 - Las cajas compradas se gastan: reforzado, 2 pedidos; plástico y metálica, 1 (`Ajustes.CAJAS_USOS`).
 - Si se choca con la policía, persigue y multa.
 - Los atajos son opcionales: caminos de tierra, más cortos, más lentos y con hoyos.
@@ -71,7 +81,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Una curva en rojo, un frenazo y un susto rompen una caja; un frenazo de más de un segundo, dos. A toques, nada. Todo va por porcentajes: `fragilidad` en `datos/cajas/`, y `ATADO_SALVA` y `LASTRE` en `ajustes.gd`.
 - El camión cargado pesa: metálica mucho, plástico algo, reforzado casi nada.
 - Con traspaleta se tiene que poder acabar cualquier pedido.
-- Entre descargar un pedido y cargar el siguiente hay un minijuego corto (`Cortos`). Van en lista y ninguno se repite hasta que han salido todos. La primera ronda sale en orden; después se elige. Siempre se puede saltar. Policía, llamadas y piquetes son del camión y no cuentan.
+- Entre descargar un pedido y cargar el siguiente hay un minijuego corto (`Cortos`). Van en lista y ninguno se repite hasta que han salido todos. La primera ronda sale en orden; después se elige. El jefe siempre dice por qué toca. Se puede saltar desde la segunda vez. Policía, llamadas y piquetes son del camión y no cuentan.
 - Las estanterías entran en esa lista con `Ajustes.corto_estanterias`, cuando Héctor lo diga.
 - La nave: camiones arriba, antesala a la izquierda, máquinas a la derecha y almacén mediano abajo. Se vuelve por donde se ha entrado. Lo de un pedido normal está en el muelle.
 - La antesala no tiene estanterías: es para apartar palets. No es obligatoria, pero desde la segunda vuelta el muelle lleno sale mejor con ella.
@@ -82,7 +92,7 @@ El aspecto lo mandan `arte_original/01_alex_ficha.jpg`, `arte_original/02_jefe_f
 - Un palet cruzado se gira con Girar o la R. Cargado así ocupa 2x2 y se mueve más.
 - Solo los marcadores que hacen falta y un cartel cada vez. El móvil no suena con tráfico cerca ni en cruces; el jefe, o el cliente si Alex va por su cuenta, si cambia la entrega, acaba llamando aunque haya coches.
 - En el pedido 1 no se descuentan las cajas rotas: los flejes se explican en el 2. Después, nunca más de la mitad de lo que pagan los palets.
-- Una avería por vuelta. Siempre se puede arreglar o pagar al mecánico, aunque sea sumándolo a la deuda.
+- Una avería por vuelta. Siempre se puede arreglar o pagar al mecánico, aunque sea sumándolo a la deuda. En la primera, el mecánico solo sale si se derrama.
 - Al dejar al jefe se pierde lo comprado. Se conservan dinero, méritos, habilidad, móvil, contestador y manos libres.
 
 ## Créditos
@@ -135,6 +145,7 @@ Scripts que hay que conocer:
 - `dibujo_modelo.gd`: las dos traspaletas y Alex, empujando y a pie. Sale de `herramientas/modelos/traspaletas.py`. Alex está en `alex.py`, el mismo también para el toro, y lo común, en `taller.py`.
 - `hoja_modelo.gd` y `calco.gd`: las hojas de `assets/modelos/`, con el número de cada color en vez del color, para que ocupen poco. Solo están en memoria mientras una escena las tiene (`HojaModelo.las_de()`). Todas juntas no pueden pasar de 50 MB: lo mira una prueba.
 - `rendimiento.gd`: fotogramas y memoria en pantalla. Se enciende en PRUEBAS.
+- `traspaleta_timon.gd`: cómo se mueven las dos traspaletas en la nave, con la rueda debajo del timón. Los valores, en `TIMON_*`.
 - `electrica.gd`: la traspaleta eléctrica y su batería (`queda()`, `gastar()`, `cargar()`).
 - `nave.gd` (las salas y los pasos, sin gráficos), `nave_guardada.gd` (el almacén a medias) y `plano_nave.gd` (el de la pausa). Las salas están en la misma escena, separadas hacia abajo.
 - `cuadricula.gd`: las casillas del camión, al cargar y al llegar.
@@ -160,6 +171,8 @@ Scripts que hay que conocer:
 - `carga_viaje.gd`: el daño de la carga en la carretera. `pruebas/comparar_viaje.tscn` hace un viaje con un bot y dice cuántas se rompen.
 - `probar.gd` y `menu_pruebas.gd`: el menú de PRUEBAS (F1), solo en versiones de depuración que no sean web. Usa otra partida con `Guardado.apartar()`. Un minijuego nuevo se añade en `Probar.LISTA`; sus botones de pausa y de final pasan por `Probar.al_pausar()` y `Probar.al_acabar()`.
 - `mando.gd`: los botones del mando y los nombres de tecla o botón de los carteles. No se escribe "ESPACIO" a mano: `Mando.tecla()`. Si se cambia de teclado a mando o dedo, avisa a los del grupo "mandos": un cartel nuevo se apunta con `Mando.al_cambiar()` o `Mando.rotular()`.
+- `tiempos.gd`: apunta lo que tarda Héctor en cada cosa en `user://tiempos.csv`. Los bots y las pruebas no cuentan. Para ajustar tiempos, mira primero ese archivo.
+- `teclado.gd`: el teclado en pantalla, con mando o dedo.
 - `sonido.gd`: todo el audio pasa por aquí.
 
 Un producto se puede comprar con `disponible = true`, que se pone cuando ya hace algo. `parte` dice en qué parte se vende; con -1 no sale.

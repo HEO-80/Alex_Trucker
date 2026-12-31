@@ -1,6 +1,6 @@
 extends Node
 ## El mismo muelle lleno, con el bot torpe, dejándolo todo en el muelle o apartando palets.
-## Con pedido=N, juega la carga de ese pedido normal; con vaciar=1, con un camión que vaciar antes.
+## Con pedido=N, juega la carga de ese pedido normal; con vaciar=1, con un camión que vaciar antes; con descarga=1, donde el cliente.
 ## godot --headless --fixed-fps 60 --path . res://pruebas/comparar_muelle.tscn -- vuelta=1 aparta=1 semilla=3 toro=0
 
 func _ready() -> void:
@@ -23,8 +23,15 @@ func _ready() -> void:
 		Guardado.ruta = "user://comparar_p%d_%d_%d.json" % [n, a.semilla, a.toro]
 		Guardado.escribir("corto", {"pedido": float(n), "cual": "camion" if a.get("vaciar", 0) else "", "hecho": true, "previo": ""})
 	for d: Array in [["pedido", float(n)], ["fase", "carga"], ["semilla", float(a.semilla)], ["suelo_pedido", float(n - 1)], ["suelo_semilla", float(a.semilla)],
-			["explicacion", 4.0], ["film_explicado", true], ["explicado", ["almacen", "camiones", "antesala", "maquinas", "no_cabe"]], ["antesala_explicada", true], ["tienda_presentada", true]]:
+			["explicacion", 4.0], ["film_explicado", true], ["explicado", ["almacen", "camiones", "antesala", "maquinas", "no_cabe", "usa_traspaleta", "usa_electrica", "carga_alta_teclado", "carga_alta_palanca"]], ["antesala_explicada", true], ["tienda_presentada", true]]:
 		Guardado.escribir(d[0], d[1])
+	if a.get("descarga", 0):  # donde el cliente
+		Guardado.escribir("fase", "descarga")
+		var carga := []
+		for t: TipoPalet in Pedido.palets(n, a.semilla, false):
+			@warning_ignore("integer_division")
+			carga.append([String(t.id), carga.size() % 2 * 2, carga.size() / 2, 0, true, 0, false, false])
+		Guardado.escribir("carga", carga)
 	var e: Node2D = load("res://escenas/pantalla_1.tscn").instantiate()
 	add_child(e)
 	await get_tree().physics_frame
@@ -42,6 +49,8 @@ func _ready() -> void:
 				e.palets.filter(func(p: Palet) -> bool: return p != lleva).map(func(p: Palet) -> Array: return [p.casilla, p.casillas(), p.position.round()])])
 		print("RESULTADO pedido %d (%s, fase %s, perdidos %d), semilla %d%s: %d s de %d, cargados %d de %d, %d atascos, %d caídas" % [n, Vueltas.juego(n), Guardado.leer("fase"), e.perdidos, a.semilla, (" con toro" if a.toro else "") + ["", " con teclado y C", " con teclado sin C"][a.get("teclas", 0)],
 			roundi(limite - e.tiempo), roundi(limite), e.palets_cargados(), e.por_cargar(), bot.atascos, Guardado.leer("pedido_caidas")])
+		if e.estado != e.Estado.JUGANDO and e.tiempo > 1.0 and Guardado.leer("fase") == "carga":
+			print("  acabó antes: ", e.estado, " ", Guardado.leer("explicado"), " ", e._panel, " ", e.traspaleta.position, " ", e.find_children("*", "Dialogo", true, false).map(func(d: Node) -> Array: return d._lineas if "_lineas" in d else []))
 		get_tree().quit()
 		return
 	print("fase %s, perdidos %d, cargados %d de %d, por venir %s, fase %s, muelle %s" % [e.estado, e.perdidos, e.palets_cargados(), e.por_cargar(), c.por_venir, c.fase, e.muelle])

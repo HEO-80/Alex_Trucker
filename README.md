@@ -1,56 +1,87 @@
-# Alex Trucker
+<div align="center">
 
-![Menú principal](docs/capturas/menu.png)
+# 🚚 Alex Trucker
+
+**Carga el camión sin tirar los palets, conduce a contrarreloj, cobra y paga la deuda.**
+
+[**▶ JUGAR GRATIS EN EL NAVEGADOR**](https://heo-80.itch.io/alex-trucker)
+
+PC y móvil · teclado, mando o pantalla táctil · sin instalar nada
+
+![Menú principal](docs/capturas/readme_menu.jpg)
+
+</div>
 
 Alex tiene 24 años y es su primer día de camionero. La lía en el primer viaje y el jefe se lo cobra: hay que trabajar hasta pagar la deuda y, después, montárselo por su cuenta.
 
-Es un arcade 2D en pixel art. Cargas el camión sin tirar los palets, conduces a contrarreloj, descargas, cobras y vuelta a empezar. Se juega en horizontal, con teclado o con pantalla táctil.
+Es un arcade 2D en pixel art, hecho con Godot. **Está en desarrollo:** si lo pruebas, abre un [issue](https://github.com/HEO-80/Alex_Trucker/issues) o deja un comentario en itch.io y cuéntanos qué te ha gustado, qué no se entiende y dónde te has atascado.
 
-**Estado:** versión de prueba, en desarrollo. Si la pruebas, abre un [issue](https://github.com/HEO-80/Alex_Trucker/issues) y cuéntanos qué te ha gustado, qué no se entiende y dónde te has atascado.
+## Cómo es
 
-| Precintar los palets | Buscar otro camino | Cobrar |
+| Carga el camión | Salva la carretera |
+|---|---|
+| ![Alex lleva un palet con el toro](docs/capturas/readme_toro.jpg) | ![El camión entre tractores y un jabalí](docs/capturas/readme_carretera.jpg) |
+| Precinta los palets, esquiva los agujeros y mantén el equilibrio. | Curvas rápidas, frenazos y baches rompen cajas. Y se cruza de todo. |
+| **Vacía y llena varios camiones** | **Contesta al móvil, si te atreves** |
+| ![Muelle con tres camiones y palets numerados](docs/capturas/readme_muelle.jpg) | ![Llamada entrante mientras se conduce](docs/capturas/readme_movil.jpg) |
+| Cada palet lleva escrito a qué camión va, y cada camión tiene su tiempo. | El jefe puede cambiar la entrega. Si te ve la policía, te persigue. |
+
+### Y entre pedido y pedido, de todo
+
+| El paquete urgente | La Torre | La avería |
 |---|---|---|
-| ![Alex precinta un palet en el muelle](docs/capturas/flejes.png) | ![Un piquete corta la carretera](docs/capturas/carretera_cortada.png) | ![El recibo del pedido](docs/capturas/cobro.png) |
+| ![Alex salta una rampa en moto](docs/capturas/readme_moto.jpg) | ![Torre de ocho cajas junto al toro](docs/capturas/readme_torre.jpg) | ![Puzle de tuberías](docs/capturas/readme_averia.jpg) |
+| **Carretera helada** | **Curling de neveras** | **El almacén** |
+| ![El camión derrapa en la nieve](docs/capturas/readme_helada.jpg) | ![Una nevera apunta a las dianas](docs/capturas/readme_curling.jpg) | ![Estanterías con palets por preparar](docs/capturas/readme_estanterias.jpg) |
 
 ## Qué se puede jugar ya
 
 La primera parte entera, en la que Alex trabaja para el jefe, y la entrada a su primer almacén.
 
-1. **Cargar.** Tapa los huecos con las placas, precinta los palets y súbelos al camión por la rampa antes de que acabe el tiempo.
-2. **Viajar.** Cada pedido tiene su camino. Los frenazos, los baches y las curvas rápidas rompen cajas. Se cruzan personas y animales, los piquetes cortan la carretera y hay atajos con hoyos.
+1. **Cargar.** Tapa los huecos con las placas, precinta los palets y súbelos al camión por la rampa antes de que acabe el tiempo. Alex anda por la nave, se sube y se baja de las máquinas y las deja donde quiere.
+2. **Viajar.** Cada pedido tiene su camino, con tráfico, animales, piquetes y atajos de tierra, más cortos pero con hoyos.
 3. **Descargar y cobrar.** La mitad de lo que ganas paga la deuda. El resto es tuyo.
-4. **Mejorar.** En la tienda, desde la pausa y a partir del pedido 3, hay cajas más duras (se gastan), una máquina de flejes, herramientas, mejoras del camión, minimapa y el toro.
-5. **Contestar al teléfono.** El jefe puede cambiar la entrega. Pero si la policía te ve con el móvil en la mano, te persigue.
-6. **Jugar al reto.** En el pedido 4: ¿cuántas cajas puedes llevar en una torre? En él, Espacio o un toque suelta la caja e Intro o "¡ME PLANTO!" termina.
-7. **Sorpresas.** Son 12 pedidos, cada uno con lo suyo: aparcar, tuberías, varios camiones, moto, policía, neveras, hielo y curling. Y entre uno y otro, un minijuego corto que va cambiando. Después empieza otra vuelta, más difícil.
-8. **Dejar al jefe.** Con el pedido 12 hecho, la deuda pagada y 3.000 €, compras tu almacén y te llevas un camión nuevo.
+4. **Mejorar.** En la tienda hay traspaleta eléctrica, dos toros, cajas más duras, herramientas, minimapa y mejoras del camión.
+5. **Sorpresas.** Son 12 pedidos, cada uno con lo suyo: una avería, aparcar marcha atrás, la torre, la policía, la moto, el muelle lleno, la competencia, las neveras, el hielo y el curling. Entre uno y otro, un minijuego corto. Después empieza otra vuelta, más difícil.
+6. **Dejar al jefe.** Con el pedido 12 hecho, la deuda pagada y 3.000 €, compras tu almacén y te llevas un camión nuevo.
+
+![La tienda, con máquinas y cajas](docs/capturas/readme_tienda.jpg)
 
 Si la carga se te cae tres veces o tienes un accidente grave, repites el pedido, pero conservas lo ganado.
 
+## Lo último
+
+- Alex, el toro y las traspaletas, nuevos: salen de modelos 3D y giran en 64 direcciones.
+- Alex se baja de las máquinas, anda por la nave y cambia la batería del toro.
+- Las traspaletas se llevan tirando de ellas, y hay una eléctrica que apila.
+- Los camiones llegan poco a poco: uno, dos y hasta tres a la vez.
+- Bosque alrededor de la carretera y tiempos más ajustados.
+- Teclado en pantalla para el mando y el móvil, y borrar partidas.
+
+La lista completa está en [Cambios por fechas](docs/CAMBIOS.md).
+
 ## Controles
 
-| En el almacén | Móvil | PC |
-|---|---|---|
-| Moverse | Cruz de flechas o arrastrar el dedo | Flechas o WASD |
-| Coger y soltar un palet | Botón Subir/Bajar | Espacio |
-| Girar un palet cruzado | Botón Girar | R |
-| Precintar un palet | Dejarlo en los flejes | Dejarlo en los flejes |
-| Arreglar el suelo | Mantener el mismo botón | Mantener Espacio |
-| Enderezar la carga | Mantener Inclinar y deslizar a los lados | Q / E |
+| En el almacén | Móvil | Teclado | Mando (Xbox) |
+|---|---|---|---|
+| Moverse | Cruz de flechas o arrastrar el dedo | Flechas o WASD | Palanca o cruceta |
+| Subir las palas | Botón Subir/Bajar | Espacio | A |
+| Bajar las palas | Botón Subir/Bajar | X | B |
+| Subirse y bajarse de la máquina | Botón Bajarse | F | Y |
+| Girar un palet cruzado | Botón Girar | R | X |
+| Enderezar la carga | Mantener Inclinar y deslizar | Q / E | LB / RB |
+| Ir despacio | Arrastrar menos | Mantener C | Palanca a medias |
 
-| En la carretera | Móvil | PC |
-|---|---|---|
-| Ir hacia ese lado de la pantalla | Palanca redonda de la izquierda | Flechas, WASD o mantener el botón izquierdo del ratón |
-| Frenar | Botón FRENAR | Espacio o botón derecho del ratón |
-| Marcha atrás | Mantener FRENAR, ya parado | Mantener Espacio o el botón derecho, ya parado |
-| Coger y colgar el teléfono | Botón verde y botón rojo | E y Q |
-| Elegir respuesta | Tocarla | 1, 2 y 3 |
+Para precintar un palet, basta con dejarlo en los flejes.
 
-En Opciones se puede cambiar a "Conducir: volante", con izquierda y derecha del camión y pedales.
+| En la carretera | Móvil | Teclado y ratón | Mando (Xbox) |
+|---|---|---|---|
+| Ir hacia ese lado de la pantalla | Palanca de la izquierda | Flechas, WASD o botón izquierdo | Palanca o cruceta |
+| Frenar; ya parado, marcha atrás | Botón FRENAR | Espacio o botón derecho | LT |
+| Coger y colgar el teléfono | Botón verde y botón rojo | E y Q | RB y LB |
+| Elegir respuesta | Tocarla | 1, 2 y 3 | X, Y y B |
 
-La pausa está arriba a la derecha, en Esc o en Start. Desde ella se vuelven a ver los controles.
-
-**Con mando** (nombres de Xbox): palanca o cruceta para moverse y conducir, LT para frenar y dar marcha atrás, A para coger, soltar, frenar y aceptar, X para girar un palet, LB y RB para enderezar la carga, RB para coger el teléfono y LB para colgar, X, Y y B para contestar, Y para plantarse en la torre, B para volver en los menús y Start para la pausa.
+La pausa está arriba a la derecha, en Esc o en Start, y desde ella se vuelven a ver los controles. En Opciones se puede cambiar a "Conducir: volante".
 
 ## Abrirlo en Godot
 
@@ -91,14 +122,16 @@ godot --headless --path . res://pruebas/pruebas.tscn
 | Cobro, deuda y méritos | Hecho |
 | Tienda | Hecho |
 | Dejar al jefe y comprar el almacén pequeño | Hecho |
-| Trabajar en tu almacén: guardar palets, estanterías, ayudante y máquinas | A medias: solo la sala vacía y el camión nuevo |
+| Trabajar en tu propio almacén, con ayudante y más máquinas | A medias: solo la sala vacía y el camión nuevo |
 | Almacén mediano, almacén grande y avión, puerto y barco | Pendiente |
 | Llamadas y policía | Hecho |
 | Varios camiones a la vez en el muelle | Hecho |
 | Habilidad: llevar 2 y 3 palets con el toro | Hecho |
 | Film y retractiladora | Hecho |
 | Reto de La Torre | Hecho |
-| Cambio de batería y almacén de las estanterías (en RETOS) | Hecho |
+| Alex a pie y cambio de batería | Hecho |
+| Trabajos del almacén: descargar, guardar, preparar y traer palets | Hecho |
+| Almacén de las estanterías, niveles 1 y 2 (en RETOS) | Hecho |
 | La avería, El paquete urgente en moto y Marcha atrás | Hecho |
 | Camiones de la competencia | Hecho |
 | Neveras, carretera helada y curling | Hecho |

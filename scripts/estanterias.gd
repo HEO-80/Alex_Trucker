@@ -299,6 +299,16 @@ func _pulsar_accion() -> void:
 		traspaleta.usar_horquilla()
 
 
+func _pulsar_subir() -> void:
+	if vista or traspaleta.palet == null or _para_cambiar() != "" or _delante() != "":
+		_pulsar_accion()
+
+
+func _pulsar_bajar() -> void:
+	if vista == null and traspaleta.palet:
+		traspaleta.usar_horquilla(false)
+
+
 func _soltar_accion() -> void:
 	_entra = false
 
@@ -564,7 +574,7 @@ func _ganar() -> void:
 	if racha > 0 and hoja.limpio():
 		filas.append(["Seguidos sin fallos", str(racha + 1), "icono_trofeo"])
 	_panel = Ui.cuadro(_interfaz, "¡NUEVO RÉCORD!" if batido else "PEDIDO TERMINADO", filas,
-		Probar.al_acabar([["OTRA VEZ", _repetir], ["SEGUIR", _ir_al_menu]]), estrellas, false)
+		Probar.al_acabar([["SEGUIR", _ir_al_menu], ["OTRA VEZ", _repetir]]), estrellas, false)
 
 
 func _ir_al_menu() -> void:

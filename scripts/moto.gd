@@ -434,6 +434,7 @@ func _llegar() -> void:
 	_jugando(false)
 	Guardado.escribir("moto_jugada", true)
 	tiempo = snappedf(tiempo, 0.1)
+	Tiempos.anotar("PAQUETE EN MOTO", tiempo, _limite)
 	var mejor: float = Guardado.leer("record_moto")
 	var batido := mejor == 0.0 or tiempo < mejor
 	if batido:
@@ -466,7 +467,7 @@ func _fallar(roto: bool) -> void:
 	if _reto:
 		_panel = Ui.cuadro(_interfaz, titulo, [], Cortos.botones(_otra, _a_retos, get_tree()), -1, false)
 		return
-	_panel = Ui.cuadro(_interfaz, titulo, [], Probar.al_pausar([["REPETIR", _otra], ["ENTREGARLO ASÍ" if roto else "ENTREGARLO TARDE", _tarde]]), -1, false)
+	_panel = Ui.cuadro(_interfaz, titulo, [], Probar.al_pausar([["ENTREGARLO ASÍ" if roto else "ENTREGARLO TARDE", _tarde], ["REPETIR", _otra]]), -1, false)
 	Ui.poner_mensaje(_panel, "Puedes repetir la carrera o entregarlo %s\ny cobrar solo %s." % ["roto" if roto else "tarde", Ui.euros(Ajustes.MOTO_TARDE)])
 
 

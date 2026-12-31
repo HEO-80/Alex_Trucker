@@ -69,6 +69,8 @@ static func elegir(hay_piquete: bool) -> Dictionary:
 
 
 static func _toca(l: Dictionary) -> bool:
+	if l.get("efecto", "") == "propina" and not Ajustes.CON_PROPINAS:
+		return false
 	if l.quien == "jefe" and Partida.propio():
 		return false  # ya no tiene jefe
 	if l.quien == "novia" and Guardado.leer("corazones") <= 0:

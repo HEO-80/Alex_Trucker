@@ -113,7 +113,7 @@ func _botones_bateria(seguir: Callable) -> Array:
 	if trabajo != "bateria":
 		return super(seguir)
 	if es_reto():
-		return [["OTRA VEZ", _repetir], ["SEGUIR", func() -> void: get_tree().change_scene_to_file("res://escenas/retos.tscn")]]
+		return [["SEGUIR", func() -> void: get_tree().change_scene_to_file("res://escenas/retos.tscn")], ["OTRA VEZ", _repetir]]
 	return Probar.al_acabar([["SEGUIR", func() -> void: Cortos.acabar(get_tree())]])
 
 
@@ -207,6 +207,7 @@ func _ganar() -> void:
 	Existencias.aplicar(trabajo, pedido, _puestos())
 	Cortos.ganado = hechos > 0
 	NaveGuardada.borrar()
+	_apuntar_tiempo(true)
 	if not Probar.activa:
 		Cortos.cerrar()
 	_fin_de_partida()
@@ -225,7 +226,8 @@ func _ganar() -> void:
 
 func _perder() -> void:
 	estado = Estado.FIN
+	_apuntar_tiempo(false)
 	NaveGuardada.borrar()
 	_fin_de_partida()
-	_panel = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], Probar.al_acabar([["OTRA VEZ", _repetir], ["SEGUIR", func() -> void: Cortos.saltar(get_tree())]]), -1, false)
+	_panel = Ui.cuadro(_interfaz, "TIEMPO AGOTADO", [], Probar.al_acabar([["SEGUIR", func() -> void: Cortos.saltar(get_tree())], ["OTRA VEZ", _repetir]]), -1, false)
 	Ui.poner_mensaje(_panel, "Lo que falta lo hará otro. El pedido sigue.")

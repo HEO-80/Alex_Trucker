@@ -63,6 +63,8 @@ func nivel() -> int:
 
 
 func precio_normal() -> int:
+	if id == &"herramientas" and String(id) in Guardado.leer("compras"):
+		return Ajustes.EUROS_CEMENTO  # ya las tiene: solo falta material
 	return precio if precios.is_empty() else precios[mini(nivel(), precios.size() - 1)]
 
 
@@ -76,6 +78,8 @@ func cuesta() -> float:
 
 
 func comprado() -> bool:
+	if id == &"herramientas" and String(id) in Guardado.leer("compras"):
+		return Guardado.leer("arreglos") > 0
 	if precios:
 		return nivel() >= precios.size()
 	if consumible:
@@ -129,6 +133,11 @@ func comprar() -> bool:
 	elif consumible:
 		Guardado.leer("material_comprado").append(String(id))
 	else:
+		if id == &"herramientas":
+			Guardado.escribir("arreglos", float(Ajustes.ARREGLOS), false)
+			if String(id) in Guardado.leer("compras"):
+				Guardado.guardar()
+				return true
 		if Ajustes.CAJAS_USOS.has(String(id)):
 			Guardado.leer("cajas_usos")[String(id)] = float(Ajustes.CAJAS_USOS[String(id)])
 		Guardado.leer("por_montar" if String(id) in Ajustes.SE_MONTA else "compras").append(String(id))

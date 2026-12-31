@@ -3,7 +3,7 @@
     blender -b --factory-startup -P herramientas/modelos/traspaletas.py    modela, guarda traspaletas.blend y saca las pasadas
     python herramientas/modelos/traspaletas.py                             las colorea y las junta en assets/
 
-Alex es el mismo empujando y a pie: solo cambian los brazos y lo que lleva en las manos. Cuando empuja,
+Alex es el mismo empujando, tirando y a pie: solo cambian los brazos y lo que lleva en las manos. Cuando empuja,
 el timón va en su dibujo, para que las manos lo agarren bien desde cualquier lado; sin él, el timón se
 queda de pie en la máquina. Todo mira a +X, Z es arriba. El origen de las máquinas es su centro; el de
 Alex, entre los pies. Con `-- 0 1 2` Blender saca solo esas direcciones.
@@ -17,7 +17,7 @@ import taller
 
 PASADAS = os.path.join(tempfile.gettempdir(), "traspaletas_pasadas")
 DIRECCIONES = 64
-CADA_A_PIE = 2  # a pie, una de cada dos: 32
+CADA_A_PIE = 2  # a pie y tirando, una de cada dos: 32
 PASOS = 6  # posturas de un paso entero; después va la de quieto
 LADO, ORIGEN = 480, (240, 290)  # el dibujo de las máquinas
 LADO_ALEX, ORIGEN_ALEX = 340, (170, 270)
@@ -28,12 +28,16 @@ ELEVACION_ALEX = 9.0  # más de frente, como en su ficha: si no, la gorra le tap
 HONDO = 1.85
 PIVOTE = (31.0, 21.0)  # dónde nace el timón, desde los pies de Alex: lejos y alto
 MANOS = (23.0, 63.0)
+# Tirando de ella, de espaldas: el timón va tumbado hacia él y lo lleva con una mano
+PIVOTE_TIRA = (-46.0, 21.0)
+MANO_TIRA = (-12.0, 3.0, 48.0)
 
 
 # --- En Blender ---------------------------------------------------------------
 
-def alex(t, g, paso, empuja):
+def alex(t, g, paso, que):
     """Alex en una postura. `paso`: de 0 a 1 a lo largo de los dos pasos, o None si está quieto."""
+    empuja, tira = que == "empuja", que == "tira"
     from mathutils import Vector
     V = Vector
     # Las piernas primero: el pie más bajo toca el suelo y manda en la altura de todo
@@ -66,7 +70,7 @@ def alex(t, g, paso, empuja):
         cuerpo.bota(t, g, b, pie)
 
     z = alto - 44  # lo que sube o baja el tronco al andar
-    echa = 3.0 if empuja and paso is not None else 0.0  # se echa un poco hacia delante
+    echa = 3.0 if que != "anda" and paso is not None else 0.0  # se echa un poco hacia delante
     X = lambda alto_: echa * max(0, alto_ - 46) / 34
     cuerpo.tronco(t, g, X, z)
     h = V((1.6 + X(92), 0, 92 + z))
@@ -81,15 +85,22 @@ def alex(t, g, paso, empuja):
             medio = (hombro + mano) / 2
             largo = (mano - hombro).length
             codo = medio + V((-1.5, s * 3.0, -math.sqrt(max(1.0, 15.0 ** 2 - (largo / 2) ** 2))))
+        elif tira and s > 0:
+            mano = V(MANO_TIRA)
+            medio = (hombro + mano) / 2
+            largo = (mano - hombro).length
+            codo = medio + V((-1.0, 1.0, 0)).normalized() * math.sqrt(max(1.0, 15.5 ** 2 - (largo / 2) ** 2))
         else:
             f = 0.0 if paso is None else math.cos(paso * math.tau + (math.pi if s > 0 else 0))
             a = math.radians(26 * f) if paso is not None else 0.0
             codo = hombro + V((math.sin(a) * 14.5, s * 3.0, -math.cos(a) * 14.5))
             b = a + math.radians(12 if paso is None else 24)
             mano = codo + V((math.sin(b) * 13.5, -s * 0.4, -math.cos(b) * 13.5))
-        cuerpo.brazo(t, g, hombro, codo, mano, empuja)
+        cuerpo.brazo(t, g, hombro, codo, mano, empuja or (tira and s > 0))
     if empuja:
         timon(t, g, V((PIVOTE[0], 0, PIVOTE[1])), V((MANOS[0], 0, MANOS[1])))
+    if tira:
+        timon(t, g, V((PIVOTE_TIRA[0], 0, PIVOTE_TIRA[1])), V(MANO_TIRA))
 
 
 def timon(t, g, pie, asa):
@@ -182,8 +193,8 @@ MAQUINAS = {"m": ["puas", "cuerpo", "timon"], "e": ["puas", "carro", "mastil", "
 
 
 def posturas():
-    """(nombre, paso, si empuja). La última de cada una, quieto."""
-    return [("%s%d" % (que, k), None if k == PASOS else k / PASOS, que == "empuja") for que in ("empuja", "anda") for k in range(PASOS + 1)]
+    """(nombre, paso, qué hace). La última de cada una, quieto."""
+    return [("%s%d" % (que, k), None if k == PASOS else k / PASOS, que) for que in ("empuja", "tira", "anda") for k in range(PASOS + 1)]
 
 
 def sacar():
@@ -192,27 +203,28 @@ def sacar():
     t = taller.Taller("traspaletas", capas + [p[0] for p in posturas()])
     manual(t)
     electrica(t)
-    for n, paso, empuja in posturas():
-        alex(t, n, paso, empuja)
+    for n, paso, que in posturas():
+        alex(t, n, paso, que)
     # El estirado va por encima del giro: siempre a lo hondo de la pantalla
     estira = bpy.data.objects.new("estira", None)
     t.escena.collection.objects.link(estira)
     t.eje.parent = estira
     solo = taller.pedidas(range(DIRECCIONES))
+    vale = lambda n: n.startswith(os.environ.get("SOLO", ""))  # SOLO=tira, para no repetirlo todo
     t.camara(LADO, ORIGEN, ELEVACION)
     if 0 in solo:
         t.guardar("traspaletas")
     estira.scale.y = HONDO
     for i in solo:
         t.eje.rotation_euler.z = -i * math.tau / DIRECCIONES
-        for c in capas:
+        for c in filter(vale, capas):
             t.foto(PASADAS, "%s_%02d" % (c, i), [c])
     estira.scale.y = 1.0
     t.camara(LADO_ALEX, ORIGEN_ALEX, ELEVACION_ALEX)
     for i in solo:
         t.eje.rotation_euler.z = -i * math.tau / DIRECCIONES
-        for n, _, empuja in posturas():
-            if empuja or i % CADA_A_PIE == 0:
+        for n, _, que in posturas():
+            if vale(n) and (que == "empuja" or i % CADA_A_PIE == 0):
                 t.foto(PASADAS, "%s_%02d" % (n, i), [n])
 
 
@@ -229,13 +241,14 @@ def juntar():
     hojas = {"traspaleta": ([("m_" + c, i) for c in MAQUINAS["m"] for i in todas], ORIGEN),
              "electrica": ([("e_" + c, i) for c in MAQUINAS["e"] for i in todas], ORIGEN),
              "alex_empuja": ([("empuja%d" % k, i) for k in range(PASOS + 1) for i in todas], ORIGEN_ALEX),
+             "alex_tira": ([("tira%d" % k, i) for k in range(PASOS + 1) for i in todas if i % CADA_A_PIE == 0], ORIGEN_ALEX),
              "alex_anda": ([("anda%d" % k, i) for k in range(PASOS + 1) for i in todas if i % CADA_A_PIE == 0], ORIGEN_ALEX)}
     de = {}
     with ProcessPoolExecutor(8) as ex:
         for nombre, (cuales, origen) in hojas.items():
             dibujos = [Image.fromarray(d) for d in ex.map(una, *zip(*cuales), chunksize=8)]
             de.update(zip(cuales, dibujos))
-            paso = CADA_A_PIE if nombre == "alex_anda" else 1
+            paso = CADA_A_PIE if nombre in ("alex_anda", "alex_tira") else 1
             taller.hoja([(c, i // paso, d) for (c, i), d in zip(cuales, dibujos)], origen, nombre)
     # Sueltos: para la tienda, los botones y las estanterías
     taller.suelto("traspaleta_lado", [de["m_" + c, 0] for c in ("puas", "cuerpo", "timon")])

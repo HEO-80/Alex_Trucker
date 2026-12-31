@@ -28,6 +28,8 @@ var _antes := 0  # palets precintados o cargados al abrir el cartel
 
 func _init(p_nivel: Node2D) -> void:
 	nivel = p_nivel
+	if nivel.pedido > Ajustes.PEDIDO_FLEJES and not Probar.activa and Guardado.leer("explicacion") < ACABADAS:
+		Guardado.escribir("explicacion", float(ACABADAS), false)  # ya sabe trabajar: a medias, pararía el reloj
 
 
 ## Por cuál va, o -1 si ya no hay más.
@@ -85,12 +87,17 @@ func _cuenta() -> int:
 	return nivel.palets_cargados() if paso() == RAMPA else nivel.precintados()
 
 
+## Ya ha cogido o cargado algún palet.
+func _ya_coge() -> bool:
+	return (nivel.traspaleta.palet != null and not nivel.traspaleta.palet.tipo.placa) or nivel.palets_cargados() > 0
+
+
 func _hecho() -> bool:
 	match paso():
 		MUELLE:
-			return nivel.huecos_sin_tapar().is_empty() or not nivel.quedan_placas()
+			return nivel.huecos_sin_tapar().is_empty() or not nivel.quedan_placas() or _ya_coge()  # tapar es opcional
 		COGER:
-			return nivel.traspaleta.palet != null and not nivel.traspaleta.palet.tipo.placa
+			return _ya_coge()
 		FLEJES:
 			return _cuenta() > _antes or nivel.flejes == 0 or nivel.palets.all(func(p: Palet) -> bool: return p.precintado)
 	return _cuenta() > _antes

@@ -43,6 +43,7 @@ var _cuadro: Control
 var _cartel: Cartel
 var _explica := -1  # por qué cartel va. -1: ninguno
 var _jugando := false
+var _sin_mecanico := false
 var _sonido: AudioStreamPlayer
 
 
@@ -109,6 +110,8 @@ func _ready() -> void:
 	velo.color = Color(0.02, 0.04, 0.1, 0.72)
 	_raiz.add_child(velo)
 	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -200)
+	# La primera tubería hay que arreglarla: el mecánico solo se ofrece si se derrama
+	_sin_mecanico = tipo == "tuberia" and not Guardado.leer("averia_jugada") and not Probar.activa
 	Guardado.escribir("averia_jugada", true)
 	if reto:
 		_empezar()
@@ -118,6 +121,11 @@ func _ready() -> void:
 
 ## Arreglarla o pagar.
 func _preguntar(titulo: String, mensaje: String, boton: String) -> void:
+	if _sin_mecanico:
+		_sin_mecanico = false
+		_cuadro = Ui.cuadro(_raiz, titulo, [], [[boton, _empezar]], -1, false)
+		Ui.poner_mensaje(_cuadro, mensaje)
+		return
 	_cuadro = Ui.cuadro(_raiz, titulo, [], Probar.al_pausar([[boton, _empezar], ["MECÁNICO: %s" % Ui.euros(Ajustes.AVERIA_MECANICO), _mecanico]]), -1, false)
 	mensaje += "\nLo del mecánico %s." % ("se descuenta del cobro" if Partida.propio() else "se suma a la deuda")
 	Ui.poner_mensaje(_cuadro, mensaje)
@@ -394,6 +402,7 @@ func _callar() -> void:
 
 func _ganar() -> void:
 	_callar()
+	Tiempos.anotar(TIPOS[tipo].titulo, tiempo)
 	Sonido.sonar("record")
 	var t := _manometro.create_tween().set_loops(3)
 	t.tween_property(_manometro, "scale", _manometro.scale * 1.2, 0.13)
@@ -431,7 +440,7 @@ func _perder() -> void:
 	_tablero.position = Vector2.ZERO
 	await get_tree().create_timer(1.1).timeout
 	if reto:
-		_cuadro = Ui.cuadro(_raiz, "SE HA DERRAMADO", [], Probar.al_acabar([["OTRA VEZ", _empezar], ["SEGUIR", func() -> void: acabada.emit()]]), -1, false)
+		_cuadro = Ui.cuadro(_raiz, "SE HA DERRAMADO", [], Probar.al_acabar([["SEGUIR", func() -> void: acabada.emit()], ["OTRA VEZ", _empezar]]), -1, false)
 	else:
 		_preguntar("SE HA DERRAMADO", "El líquido ha llegado a un tubo que no conecta.", "OTRA VEZ")
 
@@ -446,7 +455,7 @@ func _fin_del_reto() -> void:
 		Guardado.guardar()
 	_cuadro = Ui.cuadro(_raiz, "¡NUEVO RÉCORD!" if batido else "¡ARREGLADO!", [
 		["Tiempo", "%.1f s" % tiempo, "icono_tiempo"], ["Récord, %s" % Ajustes.AVERIAS[nivel].nombre.to_lower(), "%.1f s" % record[id], "icono_trofeo"],
-	], Probar.al_acabar([["OTRA VEZ", _empezar], ["SEGUIR", func() -> void: acabada.emit()]]), -1, false)
+	], Probar.al_acabar([["SEGUIR", func() -> void: acabada.emit()], ["OTRA VEZ", _empezar]]), -1, false)
 
 
 # --- Pausa -------------------------------------------------------------------

@@ -61,7 +61,7 @@ func _cabe_en(pos: Vector2, _d: Vector2i) -> bool:
 	return nivel.cabe_a_pie(Rect2(pos - PIES / 2, PIES))
 
 
-func usar_horquilla() -> void:
+func usar_horquilla(_junta := true) -> void:
 	pass
 
 

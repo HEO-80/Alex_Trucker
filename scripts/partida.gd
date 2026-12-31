@@ -378,20 +378,21 @@ static func cobrar(palets: int, sobra: float, rotas: int, parte_rotas := 1.0) ->
 	var nota := ": en el primer pedido no se pagan" if perdona else (": como mucho, la mitad de los palets" if descuento == tope and rotas > 0 else "")
 	var neveras := Pedido.de_neveras(int(Guardado.leer("pedido")))
 	var lineas := [
+		["Viaje hecho", Ajustes.EUROS_VIAJE, "Por llevar el pedido, una parte fija.", true],
 		["%d %s" % [palets, "neveras entregadas" if neveras else "palets entregados"], pago, "Por cada palet que llega, cobras.", true],
 		["Pedido de nivel %d (+%d %%)" % [nivel() + 1, tanto_por_ciento()], extra, "Por tus méritos te encargan pedidos que pagan más.", true],
 		["Rapidez: te %s %d s" % ["ha sobrado" if segundos == 1 else "han sobrado", segundos], rapidez, "Si llegas pronto, te doy un extra.", true],
 		["%d %s" % [rotas, ("nevera rota" if neveras else "caja rota") if rotas == 1 else ("neveras rotas" if neveras else "cajas rotas")] + nota, -descuento, "Caja rota, caja que pagas. Precinta los palets.", true],
 	]
 	if mejoras > 0.0:
-		lineas.insert(2, ["Tus compras (+%d %%)" % roundi(paga_mejoras() * 100), mejoras, "Con mejor material, el cliente paga más.", true])
+		lineas.insert(3, ["Tus compras (+%d %%)" % roundi(paga_mejoras() * 100), mejoras, "Con mejor material, el cliente paga más.", true])
 	if extra == 0.0:
-		lineas.remove_at(1)
+		lineas.remove_at(2)
 	var caidos := int(Guardado.leer("pedido_perdidos"))
 	if caidos:
-		lineas.insert(1, ["%d %s: no se %s" % [caidos, ("nevera caída" if neveras else "palet caído") if caidos == 1 else ("neveras caídas" if neveras else "palets caídos"), "cobra" if caidos == 1 else "cobran"], 0.0, "Lo que se cae suelto se pierde. Y no se cobra.", true])
+		lineas.insert(2, ["%d %s: no se %s" % [caidos, ("nevera caída" if neveras else "palet caído") if caidos == 1 else ("neveras caídas" if neveras else "palets caídos"), "cobra" if caidos == 1 else "cobran"], 0.0, "Lo que se cae suelto se pierde. Y no se cobra.", true])
 	if paga_vuelta() > 1.0:
-		lineas.insert(1, _linea_vuelta(pago))
+		lineas.insert(2, _linea_vuelta(pago + Ajustes.EUROS_VIAJE))
 	return _repartir(lineas)
 
 

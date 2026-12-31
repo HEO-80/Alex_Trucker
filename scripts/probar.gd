@@ -295,7 +295,7 @@ static func pasa(delta: float) -> float:
 # --- Los botones de más ------------------------------------------------------
 
 static func _botones() -> Array:
-	return [["REPETIR", repetir], ["VOLVER A PRUEBAS", volver]]
+	return [["VOLVER A PRUEBAS", volver], ["REPETIR", repetir]]
 
 
 static func al_pausar(botones: Array) -> Array:

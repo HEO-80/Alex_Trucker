@@ -64,7 +64,7 @@ static func _barajar(semilla: int, ultimo_juego: String) -> Array:
 	var d := RandomNumberGenerator.new()
 	d.seed = semilla
 	var grupos: Array = [SEGUIDOS]
-	for j in Ajustes.PRIMERA_VUELTA:
+	for j in Ajustes.PRIMERA_VUELTA_10:  # siempre desde la misma lista: si no, las partidas empezadas cambiarían de orden
 		if j not in SEGUIDOS:
 			grupos.append([j])
 	Pedido._barajar(grupos, d)

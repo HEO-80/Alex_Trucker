@@ -22,6 +22,8 @@ const CORTES := [
 	[Vector2i(10, 4), Vector2i.RIGHT, 400.0], [Vector2i(10, 4), Vector2i.DOWN, 400.0],
 ]
 const ZOOM := 0.85
+const TROZO := 700.0  ## Px de lado de cada trozo del bosque
+const TRONCO := Vector2(14, 8)  ## Lo que ocupa un tronco a cada lado
 const RATON_CERCA := 30.0  ## Px del cursor al camión: más cerca no se sabe hacia dónde
 const CERCA := 190.0  ## Px hasta la ruta: más lejos, va campo a través
 const MITAD_CARRIL := 44.0  ## De la mitad del carril a la línea del centro
@@ -63,6 +65,8 @@ var _desvio := 0.0  # px hasta la ruta
 var _lateral := 0.0  # px a la izquierda del centro de su carril
 var _muros: Array[Vector2] = []  # lo que corta la carretera
 var _solidos: Array[Rect2] = []  # edificios y vallas: lo que ocupan en el suelo
+var _trozos := {}  # celda -> sus plantas
+var _troncos := {}  # celda -> dónde hay un tronco
 var _tapon := 0.0  # segundos detrás de un coche lento
 var _perdido := 0.0  # segundos sin avanzar por la ruta
 var _mejor := 0.0  # hasta dónde ha llegado
@@ -187,26 +191,70 @@ func _poner_tierra() -> void:
 	pass
 
 
-## Árboles y matorrales por la hierba, a los dos lados. Los troncos paran al camión.
+## El bosque: árboles y matorrales a los dos lados, hasta donde alcanza la vista, con claros. Los
+## troncos paran al camión. Van en trozos, y solo están a la vista los de alrededor.
 func _plantar() -> void:
-	var d := Pedido._dado(_semilla_plantas(), 15)
-	var puestos: Array[Vector2] = []
-	var s := recorrido - 600.0
-	while s < _ida.get_baked_length():
-		s += Ajustes.HUECO_ARBOLES * d.randf_range(0.5, 1.5)
-		var lado := 1.0 if d.randf() < 0.5 else -1.0
-		var p := _ida.sample_baked(maxf(s, 0.0)) + _izquierda(maxf(s, 0.0)) * (44 + lado * d.randf_range(290, 620))
-		var arbol := d.randf() < 0.5
-		var cual: String = ["arbol_encina", "arbol_pino", "arbol_olivo", "arbol_cipres"][d.randi() % 4] if arbol else ["mata_grande", "mata_flores", "mata_seto", "mata_seca"][d.randi() % 4]
+	var semilla := _semilla_plantas()
+	var d := Pedido._dado(semilla, 15)
+	var ruido := FastNoiseLite.new()
+	ruido.seed = semilla
+	ruido.frequency = 1.0 / 1300.0
+	var paso := Ajustes.HUECO_ARBOLES
+	var sitios := {}
+	for s in range(maxi(0, int(recorrido) - 1200), int(_ida.get_baked_length()), 400):
+		var c := Vector2i(_ida.sample_baked(s) / paso)
+		var r := ceili(Ajustes.BOSQUE_ANCHO / paso)
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				sitios[c + Vector2i(x, y)] = true
+	for c: Vector2i in sitios:
+		var p := (Vector2(c) + Vector2(d.randf_range(-0.36, 0.36), d.randf_range(-0.36, 0.36))) * paso
+		var toca := d.randf()
+		var cual_arbol := d.randi() % 10
+		var cual_mata := d.randi() % 4
+		var es_arbol := d.randf() < 0.68
 		var espejo := d.randf() < 0.5
-		if not _vale_para_planta(p, 200.0 if arbol else 130.0) or puestos.any(func(o: Vector2) -> bool: return o.distance_to(p) < 190):
+		var espeso := ruido.get_noise_2dv(p) > -0.16
+		if toca > (0.92 if espeso else Ajustes.BOSQUE_CLAROS):
 			continue
-		puestos.append(p)
-		var i := _imagen(cual, p, 0.96)
+		# Donde un árbol taparía la carretera, una mata
+		var arbol := es_arbol and _vale_para_planta(p, 170.0)
+		if not arbol and not _vale_para_planta(p, 70.0) or _cerca_de_muro(p):
+			continue
+		var i := _imagen(["arbol_encina", "arbol_encina", "arbol_encina", "arbol_pino", "arbol_pino", "arbol_pino", "arbol_pino", "arbol_olivo", "arbol_olivo", "arbol_cipres"][cual_arbol] if arbol
+			else ["mata_grande", "mata_flores", "mata_seto", "mata_seca"][cual_mata], p, 0.96)
 		i.flip_h = espejo
-		_mundo.add_child(i)
+		_trozo_de(p).add_child(i)
 		if arbol:
-			solido(p, Vector2(14, 8))
+			_troncos.get_or_add(_celda(p), []).append(p)
+	_ver_trozos()
+
+
+static func _celda(p: Vector2) -> Vector2i:
+	return Vector2i((p / TROZO).floor())
+
+
+func _trozo_de(p: Vector2) -> Node2D:
+	var c := _celda(p)
+	if not _trozos.has(c):
+		var n := Node2D.new()
+		n.y_sort_enabled = true
+		_mundo.add_child(n)
+		_trozos[c] = n
+	return _trozos[c]
+
+
+## Los que se ven desde la cámara, con lo que suben los dibujos.
+func _ver_trozos() -> void:
+	var medio := get_viewport_rect().size / 2 / _camara.zoom + Vector2(200, 260)
+	var ve := Rect2(_camara.position - medio, medio * 2)
+	for c: Vector2i in _trozos:
+		_trozos[c].visible = ve.intersects(Rect2(Vector2(c) * TROZO, Vector2.ONE * TROZO))
+
+
+## Alrededor de un piquete hay que poder rodear por el campo.
+func _cerca_de_muro(p: Vector2) -> bool:
+	return _muros.any(func(m: Vector2) -> bool: return m.distance_to(p) < 750)
 
 
 func _con_plantas() -> bool:
@@ -282,6 +330,7 @@ func _physics_process(delta: float) -> void:
 	_chocar(antes, rumbo_antes)
 	recorrido = _ida.get_closest_offset(camion.position)
 	_camara.position = _camara.position.lerp(_punto_camara(), 1.0 - exp(-3.0 * delta))
+	_ver_trozos()
 	_avisar(gas, delta)
 	_poner_flecha()
 	if _ha_llegado():
@@ -449,12 +498,23 @@ func _chocar(antes: Vector2, rumbo_antes: float) -> void:
 			if a.distance_to(muro) < CamionReparto.RADIO + 40:
 				_rebotar(antes, rumbo_antes, muro)
 				return
-	for r in _solidos:
+	for r in _solidos + _troncos_cerca():
 		for a in camion.circulos():
 			var cerca := a.clamp(r.position, r.end)
 			if a.distance_to(cerca) < CamionReparto.RADIO:
 				_rebotar(antes, rumbo_antes, cerca if a != cerca else r.get_center())
 				return
+
+
+func _troncos_cerca() -> Array[Rect2]:
+	var lista: Array[Rect2] = []
+	var c := _celda(camion.position)
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			for p: Vector2 in _troncos.get(c + Vector2i(x, y), []):
+				if p.distance_to(camion.position) < 250:
+					lista.append(Rect2(p - TRONCO, TRONCO * 2))
+	return lista
 
 
 func _poner_cono(p: Vector2) -> void:

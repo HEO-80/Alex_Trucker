@@ -809,6 +809,7 @@ func _final() -> void:
 	await _contestar_invitacion()
 	if not _propina.is_empty() and tiempo >= Ajustes.SEGUNDOS_PROPINA:
 		Partida.apuntar(_propina.get("motivo", ""), Llamadas.euros(_propina))
+	Tiempos.anotar("VIAJE", limite - tiempo, limite)
 	if de_vuelta:
 		Partida.anotar(0, carga.rotas)
 	var c := 0 if de_vuelta else Partida.acabar_viaje(carga.carga, carga.rotas, tiempo, limite)
@@ -840,6 +841,7 @@ func _contestar_invitacion() -> void:
 func _perder() -> void:
 	estado = Estado.ESCENA
 	_recoger_mandos()
+	Tiempos.anotar("VIAJE", limite, limite, false)
 	ViajeGuardado.borrar(false)
 	Partida.devolver_multas()
 	if not de_vuelta:

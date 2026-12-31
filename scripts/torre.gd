@@ -288,6 +288,10 @@ func _tiempo_parado() -> bool:
 	return not _en_marcha
 
 
+func _tecla_palas() -> String:
+	return "horquilla"
+
+
 func _pulsar_accion() -> void:
 	soltar_caja()
 

@@ -6,7 +6,7 @@ class_name Guardado
 ## números, con decimales. Las partidas antiguas lo reciben solas. Si un dato cambia de
 ## nombre o de significado, sube VERSION y conviértelo en _migrar().
 
-const VERSION := 10
+const VERSION := 11
 const MAX_PARTIDAS := 4
 ## Comunes a todas las partidas. Sonido: de 0 a 1
 const AJUSTES := {
@@ -36,6 +36,7 @@ const POR_DEFECTO := {
 	"suelo_semilla": 0.0,
 	"caja": "carton",  # con la que se carga este pedido: id de Pedido.CAJAS
 	"cajas_usos": {},  # id de la caja comprada -> pedidos que le quedan
+	"arreglos": float(Ajustes.ARREGLOS),  # los que quedan con las herramientas compradas
 	"arreglados": [],  # sitios del suelo con cemento, para siempre: [x, y]
 	## Lo que se lleva hecho en este pedido
 	"pedido_rotas": 0.0,
@@ -205,6 +206,15 @@ static func elegir(i: int) -> void:
 	guardar()
 
 
+## Borra esa partida. La que se estaba jugando sigue siendo la misma, si no es esa.
+static func borrar(i: int) -> void:
+	if i == actual:
+		borrar_partida()
+		return
+	lista().remove_at(i)
+	elegir(actual - int(i < actual))
+
+
 ## Borra la partida en juego y pasa a la última que quede. No toca los ajustes.
 static func borrar_partida() -> void:
 	if lista().is_empty() or actual < 0:
@@ -330,6 +340,11 @@ static func _migrar(leido: Dictionary, version: int) -> Dictionary:
 				var todos: bool = hechos.size() >= Ajustes.CORTOS.size() - (1 if p.get("compras") is Array and ("toro" in p.compras or "toro_agil" in p.compras) else 2)
 				p["cortos_hechos"] = [] if todos else hechos
 				p["cortos_ronda"] = 2.0 if todos else 1.0
+	if version < 11 and leido.get("partidas") is Array:
+		for p in leido.partidas:
+			# El muelle lleno va más tarde. Quien ya ha llegado al 5 sigue con el orden que tenía
+			if p is Dictionary and version >= 9 and float(p.get("pedido", 1.0)) >= 5.0 and not p.get("juegos"):
+				p["juegos"] = Ajustes.PRIMERA_VUELTA_10.duplicate()
 	return leido
 
 

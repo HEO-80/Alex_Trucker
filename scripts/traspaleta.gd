@@ -100,6 +100,16 @@ func recta() -> bool:
 	return true
 
 
+## Se pone recta del todo, si cabe. La que gira de golpe ya lo está.
+func cuadrar() -> void:
+	pass
+
+
+## Del centro de la máquina a los pies de Alex.
+func pies(_a := 0.0) -> Vector2:
+	return tipo.punto_alex(dir)
+
+
 ## La velocidad que toca, con la inercia de la máquina.
 func _acercar(objetivo: Vector2, delta: float) -> Vector2:
 	return _inercia(objetivo, delta)
@@ -287,8 +297,8 @@ func _revisar_bache() -> void:
 	_bache_actual = bache
 
 
-## Sube o baja la horquilla: coge el palet que tenga debajo o suelta el que lleva.
-func usar_horquilla() -> void:
+## Sube o baja la horquilla: coge el palet que tenga debajo o suelta el que lleva. Sin `junta`, solo suelta.
+func usar_horquilla(junta := true) -> void:
 	if not recta():
 		return
 	if palet == null:
@@ -312,7 +322,7 @@ func usar_horquilla() -> void:
 		equilibrio = 0.0
 		nivel.palet_cogido(palet)
 		return
-	var otro: Palet = nivel.para_juntar()
+	var otro: Palet = nivel.para_juntar() if junta else null
 	if otro:
 		_juntar(otro)
 		return

@@ -188,6 +188,19 @@ func _pulsar_accion() -> void:
 	traspaleta.usar_horquilla()
 
 
+## Con teclado y con mando, un botón sube las palas y otro las baja. Con el dedo, el mismo hace las dos cosas.
+func _pulsar_subir() -> void:
+	_pulsar_accion()
+
+
+func _pulsar_bajar() -> void:
+	pass
+
+
+func _tecla_palas() -> String:
+	return "palas"
+
+
 func _soltar_accion() -> void:
 	pass
 
@@ -494,6 +507,10 @@ func _con_horquilla(para: String) -> String:
 	return ("TOCA SUBIR / BAJAR " if Ui.tactil else "PULSA %s " % Mando.tecla("horquilla")) + para
 
 
+func _con_bajar(para: String) -> String:
+	return ("TOCA SUBIR / BAJAR " if Ui.tactil else "PULSA %s " % Mando.tecla("bajar")) + para
+
+
 func _al_caer_carga(p: Palet, rotas: int) -> void:
 	Sonido.sonar("cajas_rotas" if rotas > 1 else "palet_suelto")
 	palets.erase(p)
@@ -604,7 +621,9 @@ func _input(evento: InputEvent) -> void:
 	if estado != Estado.JUGANDO:
 		return
 	if evento.is_action_pressed("horquilla"):
-		_pulsar_accion()
+		_pulsar_subir()
+	elif evento.is_action_pressed("bajar"):
+		_pulsar_bajar()
 	elif evento is InputEventScreenTouch:
 		if evento.pressed:
 			_poner_dedo(evento.index, evento.position)
@@ -686,7 +705,7 @@ func _montar_interfaz() -> void:
 	_cruz = BotonTactil.cruz(_interfaz)
 	_btn_horquilla = _boton_tactil("SUBIR / BAJAR", 1.0, -136.0)
 	_btn_inclinar = _boton_tactil("INCLINAR", 1.0, -12.0)
-	_letrero_tecla(_btn_horquilla, "horquilla")
+	_letrero_tecla(_btn_horquilla, _tecla_palas())
 	_letrero_tecla(_btn_inclinar, "inclinar")
 	_colocar_botones()
 	Mando.al_cambiar(_interfaz, _al_cambiar_mando)

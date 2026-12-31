@@ -8,7 +8,7 @@ const Y := 612.0  ## Donde se apoyan
 const TOPE := 760.0  ## Donde se para la primera
 const HUECO := 112.0
 const ENTRA := 40.0
-const CORRE := 95.0  ## Px por segundo
+const CORRE := 210.0  ## Px por segundo
 const PIEZA := 170.0
 
 var por_llegar := 0
@@ -52,7 +52,9 @@ func tic(delta: float) -> void:
 		if p.position.x < hasta:
 			var sitio := Vector2(minf(hasta, p.position.x + CORRE * delta), Y)
 			# No empuja a Alex
-			if not _nivel.pisa_alguna(Rect2(sitio - Palet.HUELLA / 2, Palet.HUELLA)):
+			var zona := Rect2(sitio - Palet.HUELLA / 2, Palet.HUELLA)
+			var lleva: Palet = _nivel.traspaleta.palet  # ni se mete debajo de la que acaba de coger
+			if not _nivel.pisa_alguna(zona) and not (lleva and lleva.huella().grow(6).intersects(zona)):
 				p.position = sitio
 		hasta = minf(hasta - HUECO, p.position.x - HUECO)
 	if por_llegar == 0:

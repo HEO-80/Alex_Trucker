@@ -36,10 +36,13 @@ const DEUDA_INICIAL := 5000
 
 # --- Dinero (los precios de la tienda están en datos/productos/) ---
 ## Se cobra una vez por pedido, al entregarlo
-const EUROS_PALET := 38.0  ## Por cada palet entregado, en el primer pedido
-const EUROS_PALET_PASO := 5.0  ## Lo que sube en cada pedido
+## Pensado para que a Alex le queden, ya pagada la deuda, unos 400-500 por viaje sin mejoras, 300 si
+## va muy mal y 900-1.000 con casi todas
+const EUROS_VIAJE := 530.0  ## Fijo, por entregar el pedido
+const EUROS_PALET := 48.0  ## Por cada palet entregado, en el primer pedido
+const EUROS_PALET_PASO := 1.5  ## Lo que sube en cada pedido
 const EUROS_PALET_MAX := 100.0
-const EUROS_PALET_VUELTAS := 60.0  ## Desde la segunda vuelta ya no sube: es esto más lo de PAGA_VUELTA
+const EUROS_PALET_VUELTAS := 48.0  ## Desde la segunda vuelta ya no sube: es esto más lo de PAGA_VUELTA
 ## Lo que suma cada compra a lo que se paga por los palets, en todos los pedidos. De las
 ## cajas cuenta solo la que se usa
 const MEJORAS := {
@@ -49,10 +52,13 @@ const MEJORAS := {
 	"movil_bueno": 0.04, "contestador": 0.04, "manos_libres": 0.06,
 }
 const EUROS_ARREGLO := 30.0  ## Por cada bache o hueco arreglado con las herramientas
-const EUROS_SEGUNDO := 2.0  ## Por cada segundo que sobra en el viaje
+const ARREGLOS := 2  ## Los que se pueden hacer con las herramientas. Después hay que comprar más material
+const EUROS_CEMENTO := 60  ## Lo que cuesta ese material
+const EUROS_SEGUNDO := 1.0  ## Por cada segundo que sobra en el viaje
 const PEDIDO_SIN_DESCUENTO := 1  ## Hasta este pedido, las cajas rotas no se cobran
 const EUROS_COMPENSA := 300.0  ## Lo que se dio una sola vez a las partidas anteriores al camión que obedece
-const EUROS_CAJA_ROTA := 10.0  ## Lo que se descuenta por cada una
+const EUROS_CAJA_ROTA := 15.0  ## Lo que se descuenta por cada una
+const ROTAS_MUCHAS := 4  ## Desde estas, el jefe pregunta cómo ha roto tantas
 const ROTAS_TOPE := 0.5  ## Por muchas que se rompan, no se descuenta más que esta parte de lo que pagan los palets
 const MULTA_CHOQUE := 25.0  ## Euros por cada golpe a un coche. Van a la deuda
 const SEGUNDOS_GUARDAR := 4.0  ## Cada cuánto se guarda el viaje a medias
@@ -95,7 +101,6 @@ const PAQUETE := {"fleje": ["flejes", 3], "film": ["film", 2]}
 const AVISO_MATERIAL := 4.0  ## Segundos que dura el aviso de "6 palets, 5 flejes"
 ## Lo que costaban los rollos y las placas, para devolverlo en las partidas que los tenían
 const DEVOLVER := {"flejes": [10, 40.0], "film": [20, 80.0], "placa_madera": 15.0, "placa_metal": 40.0}
-const TOQUE_CORTO := 0.25  ## Hay que mantener el botón más que esto para arreglar el suelo
 # --- Film: otro sitio para precintar, a la vez que los flejes ---
 const SEGUNDOS_FILM := 6.0  ## A mano. Empieza solo al dejar el palet
 const SEGUNDOS_RETRACTILADORA := 1.5
@@ -132,7 +137,7 @@ const ESTANTE_ALTURA := 0.08  ## Y de la altura justa
 
 # --- La batería del toro ---
 const ELECTRICA: TipoVehiculo = preload("res://datos/vehiculos/electrica.tres")
-const ELECTRICA_DURA := 360.0  ## Segundos moviéndose. Es más pequeña que la del toro
+const ELECTRICA_DURA := 450.0  ## Segundos moviéndose, lo mismo que la del toro
 const ELECTRICA_CARGA := 150.0  ## Aparcada en su plaza, lo que tarda en llenarse
 const ALTURA_ELECTRICA := 3  ## Hasta dónde apila en el almacén
 const GIRO_ELECTRICA := 0.5  ## Lo que se mueve la carga alta al girar
@@ -146,7 +151,7 @@ const BATERIA_COGE := Vector2(50, 26)  ## Y lo mismo para levantar cualquiera de
 const BATERIA_CARGA := 30.0  ## Si la última se quedó sin enchufar, lo que tarda en haber una llena
 ## Para cada estrella, como mucho, según con qué se mueven las baterías: el toro maniobra peor en ese
 ## hueco. Un bot sin fallos tarda 47 con las traspaletas, 87 con el ágil y 95 con el otro
-const BATERIA_SEGUNDOS := {"traspaleta": {3: 60.0, 2: 90.0}, "electrica": {3: 60.0, 2: 90.0}, "toro_agil": {3: 110.0, 2: 165.0}, "toro": {3: 120.0, 2: 180.0}}
+const BATERIA_SEGUNDOS := {"traspaleta": {3: 75.0, 2: 110.0}, "electrica": {3: 75.0, 2: 110.0}, "toro_agil": {3: 110.0, 2: 165.0}, "toro": {3: 120.0, 2: 180.0}}
 const BATERIA_FALLOS := {3: 0, 2: 1}
 const BATERIA_EUROS := {1: 10.0, 2: 20.0, 3: 30.0}  ## Al cobrar, por estrellas
 const BATERIA_MERITOS := 1
@@ -239,6 +244,7 @@ const LETRAS_LLAMADA := 32.0  ## Por segundo, mientras hablan
 const SEGUNDOS_LEER := 1.8  ## Al acabar de hablar, antes de que se cuelgue solo
 const SEGUNDOS_CONTESTAR := 12.0  ## Para elegir una respuesta
 const GIRO_HABLANDO := 0.6  ## Cuánto gira el camión con el móvil en la mano
+const CON_PROPINAS := false  ## Quitadas de momento, hasta que Héctor lo diga
 const PROPINA := 60.0
 const SEGUNDOS_PROPINA := 30.0  ## Los que tienen que sobrar
 const FONTANERO_YA := 40.0
@@ -264,7 +270,7 @@ const RETRASO_EUROS := 40.0  ## Al cobrar, si se agotó el tiempo alguna vez en 
 const SEGUNDOS_CONTESTADOR := 6.0  ## Desde que deja de sonar hasta que se lee el mensaje
 const CONTESTADOR_EUROS := 20.0  ## El jefe se enfada menos que con un plantón
 const CONTESTADOR_MERITOS := 1
-const HOLGURA_CAMBIO := 2.0  ## El tiempo justo para el destino nuevo: lo que se tarda a tope, por esto
+const HOLGURA_CAMBIO := 1.6  ## El tiempo justo para el destino nuevo: lo que se tarda a tope, por esto
 
 # --- Policía ---
 const PATRULLAS := 0.2  ## Qué parte del tráfico es de la policía
@@ -292,7 +298,13 @@ const MENEO_TRISTE := 1.12
 const PEDIDOS_TRISTE := 2  ## Los que dura
 
 # --- Las vueltas: ningún minijuego se repite hasta que han salido todos (vueltas.gd) ---
-const PRIMERA_VUELTA: Array[String] = ["almacen", "averia", "aparcar", "torre", "muelle", "contrarreloj", "moto", "cambio", "rivales",
+const PRIMERA_VUELTA: Array[String] = ["almacen", "averia", "aparcar", "torre", "contrarreloj", "moto", "muelle", "cambio", "rivales",
+	"neveras", "helada", "curling"]
+## Los de la primera vuelta con dos camiones a la vez: uno que vaciar y el nuestro. Antes, de uno en uno;
+## después, el muelle lleno
+const DOS_CAMIONES: Array[int] = [4, 5]
+## El de la versión 10: el muelle lleno, en el 5
+const PRIMERA_VUELTA_10: Array[String] = ["almacen", "averia", "aparcar", "torre", "muelle", "contrarreloj", "moto", "cambio", "rivales",
 	"neveras", "helada", "curling"]
 ## El orden de antes, para las partidas que van por la primera vuelta
 const PRIMERA_VUELTA_ANTES: Array[String] = ["almacen", "aparcar", "averia", "muelle", "torre", "moto", "contrarreloj", "cambio", "rivales",
@@ -307,8 +319,8 @@ const EXISTENCIAS_HUECO := 8  ## Sitios libres que tiene que haber en el almacé
 const EXISTENCIAS_SOBRAN := 6  ## De los apartados en un muelle lleno, los que se quedan
 const PREPARAR_MIN := 2  ## Palets que tiene que haber que sacar para que merezca la pena
 const PREPARAR_MAX: Array[int] = [4, 6]  ## Con traspaleta y con toro
-const TRABAJO_BASE := 40.0  ## Segundos
-const TRABAJO_PALET := {"descargar": 45.0, "traer": 45.0, "guardar": 55.0, "preparar": 55.0}  ## Más por cada uno
+const TRABAJO_BASE := 30.0  ## Segundos
+const TRABAJO_PALET := {"descargar": 32.0, "traer": 32.0, "guardar": 42.0, "preparar": 40.0}  ## Más por cada uno
 const CORTO_EUROS := 20.0  ## Al cobrar, por el minijuego corto de entre dos pedidos, si sale bien
 ## Cómo se llama cada uno en la tienda y los productos que se notan en él
 const JUEGOS := {
@@ -331,7 +343,9 @@ const PAGA_VUELTA: Array[float] = [0.0, 0.3, 0.45, 0.6]  ## Lo que paga de más 
 const PATIOS: Array[int] = [2, 5, 8, 11]  ## De APARCAR
 const NIVEL_AVERIA: Array[int] = [0, 1, 2, 2]  ## De AVERIAS
 const CAMION_TIERRA := 0.78  ## Lo que corre por el camino de tierra de los atajos
-const HUECO_ARBOLES := 170.0  ## Px entre árboles y matorrales, a los lados de la carretera
+const HUECO_ARBOLES := 112.0  ## Px entre árbol y árbol dentro de un bosque. En los claros, muchos menos
+const BOSQUE_ANCHO := 1150.0  ## Px a cada lado de la ruta en los que hay plantas: más lejos no se ve
+const BOSQUE_CLAROS := 0.2  ## Fuera del bosque, qué parte de los sitios lleva una planta
 const PEDIDO_ATAJOS := 2  ## Desde este hay atajos
 const ATAJOS_LARGO := 26  ## Casillas de camino desde las que hay dos
 const HOYOS_ATAJO: Array[float] = [0.2, 0.42, 0.6, 0.8]  ## Dónde, de 0 a 1: ahorra camino, pero está lleno
@@ -339,7 +353,7 @@ const PIQUETES: Array[int] = [1, 2, 3, 3]
 const MOTO_MENOS: Array[float] = [0.0, 3.0, 6.0, 8.0]  ## Segundos menos para llegar
 const TORRE_MENOS: Array[float] = [0.0, 5.0, 10.0, 14.0]
 const TORRE_CORRE: Array[float] = [1.0, 1.06, 1.12, 1.16]  ## Lo rápida que va la caja
-const HOLGURA_CONTRARRELOJ: Array[float] = [2.05, 1.95, 1.85, 1.75]
+const HOLGURA_CONTRARRELOJ: Array[float] = [1.35, 1.33, 1.31, 1.3]
 const RIVALES: Array = [[0.25, 0.45, 0.65], [0.2, 0.36, 0.52, 0.68], [0.18, 0.31, 0.44, 0.57, 0.7], [0.18, 0.31, 0.44, 0.57, 0.7]]  ## En qué parte del camino está cada camión
 const NEVERAS_PRISA: Array[float] = [1.0, 0.94, 0.88, 0.84]  ## Por lo que se multiplica lo que tarda en llegar otra
 const HIELO_JUNTAS: Array[float] = [1.0, 0.85, 0.72, 0.62]  ## Y la distancia entre placas y montículos
@@ -355,8 +369,8 @@ const RIVAL_CIERRA := 4.0  ## Segundos cerrando y, después, segundos despistado
 const RIVAL_DESPISTE := 3.0
 # Neveras
 const NEVERAS_COLA := 4  ## Las que caben en la cinta. Si llega otra, la primera se cae
-const SEGUNDOS_NEVERA := 21.0  ## Cada cuánto llega una
-const SEGUNDOS_NEVERA_TORO := 17.0
+const SEGUNDOS_NEVERA := 15.0  ## Cada cuánto llega una
+const SEGUNDOS_NEVERA_TORO := 12.0
 # Carretera helada
 const HIELO_AGARRE := 6.0  ## Lo rápido que el camión va hacia donde mira. Menos: derrapa más
 const HIELO_AGARRE_PLACA := 0.9  ## Encima de una placa de hielo
@@ -377,11 +391,11 @@ const CURLING_APUNTAR := 0.5  ## Radianes a cada lado
 # --- Pedidos: cada vez más difíciles ---
 const MAS_RAPIDO := 0.95  ## El tiempo se multiplica por esto en cada pedido, hasta su mínimo
 const SEGUNDOS_BASE := 20.0
-const SEGUNDOS_PALET := 24.0
-const SEGUNDOS_PALET_MIN := 22.0
-const SEGUNDOS_PALET_TORO := 20.0  ## Con el toro se va más deprisa
-const SEGUNDOS_PLACAS := 25.0  ## Más, al cargar, para preparar el suelo
-const SEGUNDOS_FLEJES := 13.0  ## Más por palet, al cargar, para llevarlo a precintar
+const SEGUNDOS_PALET := 22.0
+const SEGUNDOS_PALET_MIN := 20.0
+const SEGUNDOS_PALET_TORO := 14.0  ## Con el toro se va más deprisa
+const SEGUNDOS_PLACAS := 20.0  ## Más, al cargar, para preparar el suelo
+const SEGUNDOS_FLEJES := 11.0  ## Más por palet, al cargar, para llevarlo a precintar
 ## Equilibrio de Alex: sube con cada palet que deja en su sitio y baja si se le cae uno
 const EQUILIBRIO_NIVELES := [30.0, 90.0, 180.0]  ## Con el primero lleva 2 palets juntos; con el segundo, 3; con el último, 4
 const EQUILIBRIO_POR_CAIDA := 3.0  ## Lo que baja con cada caída
@@ -400,7 +414,7 @@ const MUELLE_METER: Array[int] = [3, 4]  ## Y los que pide
 const MUELLE_SUELO: Array[int] = [3, 5, 6, 6]  ## Los que ya hay en el suelo al empezar, por vuelta. Desde la segunda, sin apartar no caben
 const MUELLE_SEGUNDOS: Array[float] = [12.0, 26.0]  ## Por cada palet de los demás: al sacar y al meter
 const MUELLE_APARTAR: Array[float] = [16.0, 22.0, 22.0, 22.0]  ## Y por cada uno que se saca, por vuelta: hay que buscarle sitio
-const MUELLE_LLENO_FLEJES := 9.0  ## Más por palet nuestro: la mitad llega ya con flejes
+const MUELLE_LLENO_FLEJES := 16.0  ## Más por palet nuestro: la mitad llega ya con flejes
 const CAMION_BASE := 40.0  ## Lo que espera un camión con prisa: esto, más lo de cada palet
 const CAMION_PALET := 26.0
 const CAMION_SIN_PRISA: Array[float] = [2.2, 2.9, 2.9, 2.9]  ## Los demás esperan por esto, según la vuelta
@@ -418,9 +432,11 @@ const PALETS_TORO_MAX := 10
 const CAMINO_BASE := 12
 const CAMINO_PASO := 2  ## Lo que crece en cada pedido
 const CAMINO_MAX := 34
-## Tiempo del viaje: lo que se tarda a tope, por esto
-const HOLGURA_VIAJE := 2.5
-const HOLGURA_VIAJE_MIN := 2.1
+## Tiempo del viaje: lo que se tarda a tope, por esto. Con cuidado se tarda 1,2 y, con tráfico, 1,26:
+## yendo bien tienen que sobrar unos 10 segundos
+const HOLGURA_VIAJE := 1.5
+const HOLGURA_VIAJE_MIN := 1.35
+const SEGUNDOS_RIVALES := 12.0  ## Más, por los camiones que cierran el paso
 
 # Límites para apilar
 const MAX_ALTURAS_CAJAS := 4  ## Cajas en un palet
@@ -452,6 +468,18 @@ const TORO_ATRAS := 0.8  ## Lo que corre marcha atrás, de lo que corre hacia de
 const TORO_ENCARA := 0.22  ## Radianes de error de la palanca o el dedo que se corrigen para ir recto
 const TORO_AYUDA := 0.32  ## Lo más que se tuerce solo para encarar un palet
 const TORO_SACAR := 52.0  ## Px que hay que retroceder tras dejar un palet para poder girar
+## Las traspaletas: la rueda del timón y los rodillos de las púas, separados, así que hace falta espacio
+const TIMON_LARGO := 90.0  ## Px entre la rueda y los rodillos. Más: giro más abierto
+const TIMON_RODILLOS := 45.0  ## Del centro de la máquina a los rodillos
+const TIMON_TOPE := 1.05  ## Radianes que tuerce la rueda como mucho. Menos: giro más abierto
+const TIMON_CRUZADO := 1.5  ## Y sin sitio para girar así, casi de lado: pivota sobre las puntas
+const TIMON_ROCE := 15  ## Px que se aparta sola al rozar una esquina
+const TIMON_CARGA := 0.45  ## Lo que inclinan la carga las curvas: se gira andando, y no de golpe como el toro
+const TIMON_VIVO := 2.2  ## Cuánto tuerce por lo que le falta
+const TIMON_RAPIDO := 7.0  ## Radianes por segundo
+const TIMON_TIRA := 100.0  ## Empujando, si se pulsa a más grados que estos de las púas, se da la vuelta y tira
+const TIMON_EMPUJA := 50.0  ## Y tirando, si se pulsa a menos, empuja
+const TIMON_BRAZO := 16.0  ## Lo que se separa Alex al tirar
 const EMPUJE_CHOQUE := 0.12  ## Extra por px/s al chocar
 const EMPUJE_BACHE := 42.0  ## Al pasar un bache a velocidad máxima
 const VELOCIDAD_BACHE := 100.0  ## Por debajo, el bache no afecta
@@ -482,7 +510,7 @@ const PUNTOS_MEJOR_TIEMPO := 200  ## Al batir los segundos por palet
 const PUNTOS_VIAJE := 200  ## Por llegar al destino
 const PUNTOS_SEGUNDO := 10
 const PUNTOS_CAJA_ROTA := -50
-const ESTRELLA_RAPIDEZ := 0.3  ## Fracción que debe sobrar del tiempo de todo el pedido
+const ESTRELLA_RAPIDEZ := 0.2  ## Fracción que debe sobrar del tiempo de todo el pedido
 
 # --- Táctil ---
 const ARRASTRE_MAXIMO := 90.0  ## Px de arrastre para ir a tope

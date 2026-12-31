@@ -1,5 +1,5 @@
 class_name Electrica
-extends Traspaleta
+extends TraspaletaTimon
 ## La traspaleta eléctrica: Alex va andando, a la velocidad de la normal, pero acelera, frena y gira
 ## mejor y sube la carga para dejarla encima de otra, hasta Ajustes.ALTURA_ELECTRICA. Lleva su propia
 ## batería, que solo se carga dejándola en su plaza de la sala de máquinas.
@@ -35,12 +35,7 @@ func _giro_propio() -> float:
 
 
 ## El palet va en alto: no le estorban los demás palets, pero sí las paredes.
-func _cabe_en(pos: Vector2, d: Vector2i) -> bool:
-	if not _huellas(pos, d).all(func(r: Rect2) -> bool: return nivel.cabe(r, _ignorados)):
-		return false
-	if palet == null:
-		return true
-	var centro := pos + tipo.punto_palet(d)
+func _cabe_carga(centro: Vector2) -> bool:
 	var h := Palet.HUELLA * float(nivel.escala_en(centro))
 	return nivel.cabe_en_alto(Rect2(centro - h / 2, h))
 

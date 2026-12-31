@@ -145,6 +145,11 @@ static func cual() -> String:
 	return Guardado.leer("corto").get("cual", "")
 
 
+## Nunca ha salido: la primera vez se juega. Después se puede saltar.
+static func primera_vez() -> bool:
+	return int(Guardado.leer("cortos_ronda")) == 1 and cual() != ELEGIR and cual() not in hechos()
+
+
 ## Falta jugar el de este pedido.
 static func toca() -> bool:
 	return not Guardado.leer("corto").get("hecho", true)
@@ -192,4 +197,4 @@ static func cerrar() -> void:
 
 ## Los botones del final, en los que también se juegan desde RETOS.
 static func botones(otra: Callable, retos: Callable, arbol: SceneTree) -> Array:
-	return [["OTRA VEZ", otra], ["SEGUIR", acabar.bind(arbol)] if activo else ["RETOS", retos]]
+	return [["SEGUIR", acabar.bind(arbol)] if activo else ["RETOS", retos], ["OTRA VEZ", otra]]

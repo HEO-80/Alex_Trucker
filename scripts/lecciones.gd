@@ -7,22 +7,22 @@ extends RefCounted
 ## Entre llaves, el botón: cambia con el teclado, el mando y el dedo. Cortas: una frase cada una
 const TEXTOS := {
 	"l_subir": "Para llevar la máquina o bajarte de ella, {montar}.",
-	"l_coger": "Con las púas debajo del palet, {horquilla} para levantarlo y para dejarlo.",
-	"l_descargar": "Entra en el camión, {horquilla} para coger un palet y déjalo en un sitio marcado.",
+	"l_coger": "Con las púas debajo del palet, {horquilla} para levantarlo y {palas} para dejarlo.",
+	"l_descargar": "Entra en el camión, {horquilla} para coger un palet y {palas} para dejarlo en un sitio marcado.",
 	"l_toro_pie": "Para cambiar la batería, deja el toro en su recuadro mirando hacia arriba y {bajar}.",
 	"l_llave": "Primero apágalo: por la izquierda del toro, {usar}.",
 	"l_puerta": "Por la derecha del toro, {usar} para abrir la puerta y otra vez para desenchufar.",
 	"l_sacar": "Coge la traspaleta, mete las púas bajo la batería por la derecha y {horquilla}.",
-	"l_dejar": "Llévala al sitio libre, bajo el cargador, y {horquilla} para bajarla.",
+	"l_dejar": "Llévala al sitio libre, bajo el cargador, y {palas} para bajarla.",
 	"l_cargar": "Bájate y, al lado de la gastada, {usar} para enchufarla.",
 	"l_buena": "Desenchufa la de la luz verde: {usar}, y levántala con la máquina.",
-	"l_meter": "Métela en el toro por la derecha, despacio, y cuando salga el aviso, {horquilla}.",
+	"l_meter": "Métela en el toro por la derecha, despacio, y cuando salga el aviso, {palas}.",
 	"l_cerrar": "Bájate y, por la derecha del toro, {usar} para enchufarla y otra vez para cerrar.",
 	"l_arrancar": "Por la izquierda del toro, {usar} y arranca.",
 }
 const DE_BATERIA: Array[String] = ["l_llave", "l_puerta", "l_sacar", "l_dejar", "l_cargar", "l_buena", "l_meter", "l_cerrar", "l_arrancar"]
 ## Para el botón "!": el cambio entero, en corto
-const PASOS := "1: A pie, {usar} para apagar el toro, abrir la puerta y desenchufar. 2: Con otra máquina, {horquilla} para sacar la batería y dejarla bajo el cargador libre. 3: A pie, {usar} para enchufarla y desenchufar la de la luz verde. 4: Con la máquina, {horquilla} para meter la cargada cuando salga la luz verde. 5: A pie, {usar} para enchufarla, cerrar y encender."
+const PASOS := "1: A pie, {usar} para apagar el toro, abrir la puerta y desenchufar. 2: Con otra máquina, {horquilla} para sacar la batería y {palas} para dejarla bajo el cargador libre. 3: A pie, {usar} para enchufarla y desenchufar la de la luz verde. 4: Con la máquina, {palas} para dejar la cargada en el toro cuando salga la luz verde. 5: A pie, {usar} para enchufarla, cerrar y encender."
 
 
 static func frases(cual: String, nivel: Node) -> Array:
@@ -34,8 +34,8 @@ static func pasos() -> String:
 
 
 static func _con_botones(t: String, montar: String) -> String:
-	return t.format({"montar": _boton("montar", montar), "bajar": _boton("montar", "BAJAR"),
-		"usar": _boton("usar", ""), "horquilla": _boton("horquilla", "SUBIR / BAJAR")})
+	return t.format({"montar": _boton("montar", montar), "bajar": _boton("montar", "BAJARSE"),
+		"usar": _boton("usar", ""), "horquilla": _boton("horquilla", "SUBIR / BAJAR"), "palas": _boton("bajar", "SUBIR / BAJAR")})
 
 
 static func _boton(accion: String, dedo: String) -> String:

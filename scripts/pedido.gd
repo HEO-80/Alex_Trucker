@@ -129,7 +129,12 @@ static func palets(n: int, semilla: int, toro: bool) -> Array[TipoPalet]:
 
 ## Si al cargar hay más camiones que el nuestro. Ver camiones.gd
 static func con_camiones(n: int) -> bool:
-	return especial(n) == "muelle" or (Probar.actual.id == "vaciar" if Probar.activa else Cortos.con_camion(n))
+	return especial(n) == "muelle" or (Probar.actual.id == "vaciar" if Probar.activa else Cortos.con_camion(n) or dos_camiones(n))
+
+
+## Uno que vaciar y el nuestro, a la vez.
+static func dos_camiones(n: int) -> bool:
+	return not de_vuelta() and n in Ajustes.DOS_CAMIONES and n <= Vueltas.ultimo() and not Guardado.leer("primera_hecha") and especial(n) in ["torre", "contrarreloj"]
 
 
 static func _barajar(lista: Array, d: RandomNumberGenerator) -> void:
@@ -392,7 +397,8 @@ static func segundos_viaje(n: int, distancia: float) -> float:
 		holgura = Ajustes.HOLGURA_CONTRARRELOJ[Vueltas.grado(n)]
 	elif helado(n):
 		holgura *= Ajustes.HIELO_HOLGURA
-	return roundf(distancia / Ajustes.CAMION_VELOCIDAD * holgura + 6.0)
+	# Con cajas que pesan corre menos: el tiempo cuenta con ello
+	return roundf(distancia / (Ajustes.CAMION_VELOCIDAD * Partida.lastre("corre")) * holgura + 6.0 + (Ajustes.SEGUNDOS_RIVALES if especial(n) == "rivales" else 0.0))
 
 
 ## Baches de la carretera: px desde el principio. Cada vez más juntos.

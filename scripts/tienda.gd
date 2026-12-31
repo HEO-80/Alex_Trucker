@@ -124,6 +124,8 @@ func _pintar() -> void:
 			pie = "YA LO TIENES PARA ESTE CAMIÓN" if p.consumible else "COMPRADO"
 			if p.usos():
 				pie = "TE DURA %d PEDIDO%s" % [p.usos(), "" if p.usos() == 1 else "S"]
+			if p.id == &"herramientas":
+				pie = "QUEDA%s %d ARREGLO%s" % (["", 1, ""] if int(Guardado.leer("arreglos")) == 1 else ["N", Guardado.leer("arreglos"), "S"])
 			color = Ui.VERDE
 		elif pie == "":
 			pie = "PUEDES COMPRARLO"

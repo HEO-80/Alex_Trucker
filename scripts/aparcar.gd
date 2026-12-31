@@ -367,6 +367,7 @@ func _acabar(otro: bool) -> void:
 	var e := 0 if otro else patio.estrellas(tiempo)
 	var batido := false
 	if not otro:
+		Tiempos.anotar("APARCAR", tiempo)
 		var records: Dictionary = Guardado.leer("record_aparcar")
 		var r: Array = records.get(str(_cual), [])
 		batido = r.is_empty() or e > r[0] or (e == r[0] and patio.maniobras < r[1])

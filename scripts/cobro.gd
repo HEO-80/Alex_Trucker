@@ -3,6 +3,8 @@ extends RefCounted
 ## Lo que pasa al acabar un pedido: las broncas del jefe, el resumen, el recibo y la
 ## tienda. Lo usan el almacén y el curling. Los cuadros quedan en `nivel._panel`.
 
+const MUCHAS := "¡¿Pero cómo has roto tantas cajas?!"
+
 var nivel: Node
 var interfaz: Control
 
@@ -21,10 +23,18 @@ func broncas(rotas: int) -> float:
 		await nivel.get_tree().create_timer(0.6).timeout
 		var j := await Eleccion.excusa(interfaz, "jefe_tarde")
 		Partida.apuntar("Llegaste tarde", -roundf(Ajustes.RETRASO_EUROS * j.parte))
-	if Guardado.leer("pedido_rotas") + rotas <= 0:
+	var todas := int(Guardado.leer("pedido_rotas")) + rotas
+	if todas <= 0:
 		return 1.0
 	await nivel.get_tree().create_timer(0.6).timeout
-	return (await Eleccion.excusa(interfaz, "jefe_cajas")).parte
+	return (await Eleccion.excusa(interfaz, "jefe_cajas", MUCHAS if todas >= Ajustes.ROTAS_MUCHAS else "", _quien_paga)).parte
+
+
+## Por qué se descuentan las cajas rotas.
+func _quien_paga(j: Dictionary) -> String:
+	if Guardado.leer("pedido") <= Ajustes.PEDIDO_SIN_DESCUENTO:
+		return "Por ser el primer día, estas las pago yo. Las próximas salen de tu sueldo."
+	return "Pero la mitad de lo que has roto te lo descuento del sueldo." if j.como == "buena" else "Yo no voy a pagar lo que tú has roto. Te lo descuento del sueldo."
 
 
 ## `c`: lo que devuelve Partida.acabar_descarga().

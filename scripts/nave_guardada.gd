@@ -50,7 +50,7 @@ static func guardar(n: Nivel) -> void:
 	var t := n.traspaleta
 	var d := {
 		"pedido": n.pedido, "descarga": n.descarga, "trabajo": n.trabajo, "semilla": Guardado.leer("semilla"), "tiene_toro": n.tiene_toro,
-		"maquina": n.maquina, "pos": [t.position.x, t.position.y], "dir": [t.dir.x, t.dir.y], "lleva": _carga(t),
+		"maquina": n.maquina, "pos": [t.position.x, t.position.y], "dir": [t.dir.x, t.dir.y], "rumbo": t._mira().angle(), "lleva": _carga(t),
 		"aparcadas": _paradas(n),
 		"palets": n.palets.filter(func(p: Palet) -> bool: return not t.lleva(p)).map(_palet), "reponer": n._por_reponer.duplicate(true),
 		"tiempo": n.tiempo, "tiempo_total": n.tiempo_total, "rotas": n.cajas_rotas, "perdidos": n.perdidos, "segundos_lleno": n._segundos_lleno, "flejes": n.flejes, "film": n.film,
@@ -97,7 +97,7 @@ static func _paradas(n: Nivel) -> Dictionary:
 static func _colocar(n: Nivel, t: Traspaleta, d: Dictionary) -> void:
 	t.position = Vector2(d.pos[0], d.pos[1])
 	t.dir = Vector2i(int(d.dir[0]), int(d.dir[1]))
-	if t is ToroBarato:
+	if t is ToroBarato or t is TraspaletaTimon:
 		t.rumbo = d.get("rumbo", Vector2(t.dir).angle())
 	t._vista = t._mira().angle()
 	for x: Dictionary in d.lleva:

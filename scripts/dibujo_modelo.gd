@@ -7,6 +7,7 @@ extends RefCounted
 const HONDO := 0.925  ## Lo que se ve del suelo a lo hondo en el dibujo de las máquinas
 const DE_FRENTE := 0.156  ## Y en el de Alex, que está visto más de frente
 const PIVOTE := 31.0  ## De los pies de Alex a donde nace el timón
+const PIVOTE_TIRA := 46.0  ## Lo mismo cuando tira de ella: va delante y el timón, tumbado
 const TIMON := {"m": -24.0, "e": -33.0}  ## Y de ahí al centro de la máquina
 const LARGO := {"m": 48.0, "e": 56.0}  ## Del centro de la máquina al del palet, en el modelo
 const POSTURAS := 6  ## De un paso entero. La siguiente es la de quieto
@@ -33,6 +34,8 @@ func _init(dueno: Traspaleta) -> void:
 	for c: String in capas:
 		_nueva(c, "electrica" if _que == "e" else "traspaleta")
 	_nueva("alex", "alex_empuja")
+	if dueno is TraspaletaTimon:
+		_nueva("tira", "alex_tira")
 
 
 func _nueva(capa: String, hoja: String) -> void:
@@ -63,7 +66,12 @@ func andar(vel: Vector2, delta: float) -> void:
 	if _que == "" and _anda:
 		_vista = rotate_toward(_vista, vel.angle(), VUELTA * delta)
 	if _anda:
-		_fase = fposmod(_fase + vel.length() * (-1.0 if vel.dot(Vector2.from_angle(_vista)) < -1.0 else 1.0) * delta / ZANCADA, 1.0)
+		_fase = fposmod(_fase + vel.length() * (-1.0 if not _tira() and vel.dot(Vector2.from_angle(_vista)) < -1.0 else 1.0) * delta / ZANCADA, 1.0)
+
+
+## Alex va delante, de espaldas a la máquina.
+func _tira() -> bool:
+	return _dueno is TraspaletaTimon and _dueno.tirando and not _dueno.vacia
 
 
 func _postura() -> int:
@@ -98,17 +106,26 @@ func colocar(alzado: float, desvio: Vector2) -> void:
 	_capa("cuerpo", _que + "_cuerpo", baja, orden)
 	# Alex y el timón, por detrás de la máquina cuando viene de frente
 	var suyo := orden + (-0.05 if hacia.y > 0.1 else 0.05)
-	_capas.alex.visible = not _dueno.vacia
+	var tira := _tira()
+	_capas.alex.visible = not _dueno.vacia and not tira
+	if _capas.has("tira"):
+		_capas.tira.visible = tira
 	_capas.timon.visible = _dueno.vacia
 	if _dueno.vacia:
 		_capa("timon", _que + "_timon", baja, suyo)
+	elif tira:
+		# Tiene la mitad de direcciones: los pies se ponen para que el timón nazca en su sitio
+		var n := posmod(roundi(_numero() / 2.0) + 16, 32)
+		var suya := Vector2.from_angle(n * TAU / 32)
+		var pies := Vector2(TIMON[_que] * hacia.x + PIVOTE_TIRA * suya.x, TIMON[_que] * HONDO * hacia.y + PIVOTE_TIRA * DE_FRENTE * suya.y)
+		_capa("tira", "tira%d" % _postura(), baja + pies, suyo, n)
 	else:
 		var pies := Vector2((TIMON[_que] - PIVOTE) * hacia.x, (TIMON[_que] * HONDO - PIVOTE * DE_FRENTE) * hacia.y)
 		_capa("alex", "empuja%d" % _postura(), baja + pies, suyo)
 
 
 ## `donde`: lo que se aparta el dibujo. `orden`: a qué altura se ordena con lo demás, que no se nota.
-func _capa(capa: String, dibujo: String, donde: Vector2, orden: float) -> void:
+func _capa(capa: String, dibujo: String, donde: Vector2, orden: float, numero := _numero()) -> void:
 	var s: Calco = _capas[capa]
 	s.position = Vector2(donde.x, orden)
-	s.poner(dibujo, _numero(), Vector2(0, donde.y - orden) * 2.0)
+	s.poner(dibujo, numero, Vector2(0, donde.y - orden) * 2.0)

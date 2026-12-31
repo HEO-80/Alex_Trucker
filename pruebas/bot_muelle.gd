@@ -218,6 +218,8 @@ func _da_la_vuelta(p: Vector2, de: Vector2i, a: Vector2i) -> bool:
 
 ## Va a una de las metas, dentro de la sala, y se queda encarado.
 func _a_metas(metas: Array) -> bool:
+	if _t() is TraspaletaTimon:
+		return await _maniobrar(metas)
 	var sala: int = e.sala
 	for intento in 5:
 		var c := _camino(metas)
@@ -261,12 +263,253 @@ func _a_metas(metas: Array) -> bool:
 	return false
 
 
+# --- Las traspaletas, que no giran en el sitio ---------------------------------
+
+const TRAMO := 32.0  ## Px de cada trozo de maniobra
+const CELDA := 20.0
+const RUMBOS := 16
+const TUERCE := 0.85  ## Algo menos que el tope, para poder corregir
+const ANTES := 170.0  ## A cuánto del sitio se empieza a ir recto
+
+var _suelo := {}
+
+
+## Va a una de las metas maniobrando: tira de ella, se coloca enfrente y la empuja recta. Una meta con
+## un tercer valor en verdadero se hace tirando.
+func _maniobrar(metas: Array) -> bool:
+	var sala: int = e.sala
+	for intento in 5:
+		var c := _ruta_timon(metas)
+		if c.is_empty():
+			_anota("sin maniobra", metas)
+			await _soltarse()
+			continue
+		await esperar()
+		var bien := true
+		for tramo: Array in c[0]:
+			bien = await _seguir(tramo)
+			if diario:
+				print("      tramo %s de %d: llega a %s con %d grados; quería %s con %d. %s" % ["tirando" if tramo[0] else "empujando", tramo[1].size(), _t().position.round(), rad_to_deg(_t().rumbo), tramo[1][-1][0].round(), rad_to_deg(wrapf(tramo[1][-1][1], -PI, PI)), bien])
+			if sigue() and e.sala != sala:
+				await _frenar()
+				return false
+			if not bien or not sigue():
+				break
+		if not sigue():
+			return false
+		var lado := absf((_t().position - c[1][0]).dot(Vector2(c[1][1]).orthogonal()))
+		if bien and lado > 20.0 and not _enfilado([_t().position, _t().rumbo], c[1]) and _t().position.distance_to(c[1][0]) < 170.0 and intento < 4:
+			continue  # se ha ido de lado: maniobra otra vez antes de meterse
+		if bien:
+			await _enfilar(c[1])
+			await _frenar()
+			if e.sala != sala:
+				return false
+			var t := _t()
+			if t.dir == c[1][1] and t.recta() and t.position.distance_to(c[1][0]) < 24:
+				return true
+		atascos += 1
+		_anota("no encarado", [c[1]])
+		await _soltarse()
+	return false
+
+
+## Si cabe esa parte (0 la máquina, 1 Alex, 2 la carga) con el centro ahí, con algo de margen.
+func _libre(parte: int, p: Vector2) -> bool:
+	var k := Vector3i(roundi(p.x / 8.0), roundi(p.y / 8.0), parte)
+	if not _suelo.has(k):
+		var c := Vector2(k.x, k.y) * 8.0
+		if parte == 2:
+			_suelo[k] = _t()._cabe_carga(c) and _t()._cabe_carga(c + Vector2(4, 0)) and _t()._cabe_carga(c - Vector2(4, 0))
+		else:
+			var tam: Vector2 = [Traspaleta.CUERPO, Traspaleta.PIES][parte] + Vector2(8, 6)
+			_suelo[k] = e.cabe(Rect2(c - tam / 2, tam), _t()._ignorados)
+	return _suelo[k]
+
+
+func _cabe_timon(p: Vector2, a: float, tira: bool) -> bool:
+	var t := _t()
+	var pie := t.tipo.alex_en(a) - Vector2.from_angle(a) * (Ajustes.TIMON_BRAZO if tira else 0.0)
+	return _libre(0, p - Vector2(14.0 * cos(a), 0)) and _libre(1, p + pie) and (t.palet == null or _libre(2, p + t.tipo.punto_en(a)))
+
+
+## Los tramos de la maniobra, [si tira, puntos [centro, rumbo]], y la meta a la que lleva.
+func _ruta_timon(metas: Array) -> Array:
+	var t: TraspaletaTimon = _t()
+	_suelo.clear()
+	var utiles := metas.filter(func(m: Array) -> bool: return _t()._cabe_a(m[0], Vector2(m[1]).angle()))
+	if utiles.is_empty():
+		return []
+	var feos: Array = e.baches + e.huecos if e.sala == Nave.MUELLE else []
+	var clave := func(p: Vector2, a: float, tira: bool) -> Vector4i:
+		return Vector4i(roundi(p.x / CELDA), roundi(p.y / CELDA), posmod(roundi(a / TAU * RUMBOS), RUMBOS), int(tira))
+	# Cada nodo: [centro, rumbo, si tira, de cuál viene, coste]
+	var nodos := [[t.position, t.rumbo, t.tirando, -1, 0.0]]
+	var vistos := {}
+	var cubos := {0: [0]}
+	var actual := 0
+	var ultimo := 0
+	var abiertos := 0
+	while actual <= ultimo and abiertos < 9000:
+		if not cubos.has(actual) or cubos[actual].is_empty():
+			actual += 1
+			continue
+		var i: int = cubos[actual].pop_back()
+		var n: Array = nodos[i]
+		var k: Vector4i = clave.call(n[0], n[1], n[2])
+		if vistos.has(k) and i != 0:
+			continue
+		vistos[k] = true
+		abiertos += 1
+		for m: Array in utiles:
+			if _enfilado(n, m):
+				var puntos := []
+				var j := i
+				while j >= 0:
+					puntos.push_front(nodos[j])
+					j = nodos[j][3]
+				var tramos := []
+				for q in range(1, puntos.size()):
+					if tramos.is_empty() or tramos[-1][0] != puntos[q][2]:
+						tramos.append([puntos[q][2], [[puntos[q - 1][0], puntos[q - 1][1]]]])
+					tramos[-1][1].append([puntos[q][0], puntos[q][1]])
+				return [tramos, m]
+		for tira: bool in [true, false]:
+			for tuerce: float in [0.0, TUERCE, -TUERCE]:
+				var p: Vector2 = n[0]
+				var a: float = n[1]
+				var cabe := true
+				for paso in 2:
+					p = t.avanza(p, a, tuerce, TRAMO / 2, tira)
+					a += TRAMO / 2 * sin(tuerce) / Ajustes.TIMON_LARGO
+					if not _cabe_timon(p, a, tira):
+						cabe = false
+						break
+				if not cabe or vistos.has(clave.call(p, a, tira)):
+					continue
+				var coste: float = n[4] + TRAMO + (6.0 if tuerce else 0.0) + (60.0 if tira != n[2] else 0.0)
+				if feos.any(func(h: Vector2) -> bool: return h.distance_to(p) < 60):
+					coste += 60.0
+				var cerca := INF
+				for m: Array in utiles:
+					cerca = minf(cerca, p.distance_to(m[0] - Vector2(m[1]) * 90.0 * (-1.0 if m.size() > 2 and m[2] else 1.0)))
+				var cubo := int((coste + cerca * 1.4) / 8.0)
+				nodos.append([p, a, tira, i, coste])
+				if not cubos.has(cubo):
+					cubos[cubo] = []
+				cubos[cubo].append(nodos.size() - 1)
+				ultimo = maxi(ultimo, cubo)
+				actual = mini(actual, cubo)
+	return []
+
+
+## Si desde ahí ya se llega a la meta: hace la cuenta del tramo final, con lo que tuerce de verdad.
+func _enfilado(n: Array, m: Array) -> bool:
+	var mira := Vector2(m[1])
+	var tira: bool = m.size() > 2 and m[2]
+	if absf(angle_difference(n[1], mira.angle())) > 0.6:
+		return false
+	var va := -mira if tira else mira
+	var lejos: float = (m[0] - n[0]).dot(va)
+	if lejos > ANTES or lejos < -3.0 or absf((m[0] - n[0]).dot(va.orthogonal())) > 60.0:
+		return false
+	var t: TraspaletaTimon = _t()
+	var p: Vector2 = n[0]
+	var a: float = n[1]
+	while (m[0] - p).dot(va) > 4.0:
+		var quiere := _hacia(p, a, m).angle()
+		var tuerce := clampf(angle_difference(a + (PI if tira else 0.0), quiere) * Ajustes.TIMON_VIVO, -TUERCE, TUERCE)
+		p = t.avanza(p, a, tuerce, 6.0, tira)
+		a += 6.0 * sin(tuerce) / Ajustes.TIMON_LARGO
+		if not _cabe_timon(p, a, tira) and (m[0] - p).dot(va) > 10.0:
+			return false
+	return p.distance_to(m[0]) < 10.0 and absf(angle_difference(a, mira.angle())) < 0.2
+
+
+## Hacia dónde pulsar para acabar recto en la meta.
+func _hacia(p: Vector2, a: float, m: Array) -> Vector2:
+	var tira: bool = m.size() > 2 and m[2]
+	var va := Vector2(m[1]) * (-1.0 if tira else 1.0)
+	var lado := (_delantera(m[0], Vector2(m[1]).angle(), tira) - _delantera(p, a, tira)).dot(va.orthogonal())
+	return va.rotated(-signf(lado) * clampf(absf(lado) * 0.05, 0.24, 1.1)) if absf(lado) > 3.0 else va
+
+
+## La rueda, si tira, o los rodillos, si empuja: lo que va por delante.
+func _delantera(p: Vector2, a: float, tira: bool) -> Vector2:
+	return p + Vector2.from_angle(a) * (Ajustes.TIMON_RODILLOS - Ajustes.TIMON_LARGO if tira else Ajustes.TIMON_RODILLOS)
+
+
+func _prisa() -> float:
+	var p := _t().palet
+	if p and p.tipo.nada_encima:
+		return 0.8 if p.precintado else 0.6
+	return 0.75 if p and not p.precintado else 1.0
+
+
+## Para pasar de tirar a empujar, o al revés, se pulsa primero justo hacia donde toca.
+func _de_modo(u: Vector2, tira: bool) -> Vector2:
+	var t: TraspaletaTimon = _t()
+	return u if t.tirando == tira else Vector2.from_angle(t.rumbo) * (-1.0 if tira else 1.0)
+
+
+## Persigue un punto un poco más adelante, como quien mira hacia dónde va.
+func _seguir(tramo: Array) -> bool:
+	var tira: bool = tramo[0]
+	var guia: Array = tramo[1].map(func(x: Array) -> Vector2: return _delantera(x[0], x[1], tira))
+	var fin: Vector2 = guia[-1]
+	var sale: Vector2 = (fin - guia[-2]).normalized()
+	guia.append(fin + sale * 60.0)
+	var i := 0
+	var parado := 0
+	var sala: int = e.sala
+	for vez in 1500:
+		if not sigue() or e.sala != sala:
+			return true
+		var yo := _delantera(_t().position, _t().rumbo, tira)
+		while i < guia.size() - 1 and yo.distance_to(guia[i]) < 26.0:
+			i += 1
+		var falta := (fin - yo).dot(sale)
+		if i >= guia.size() - 2 and falta < 4.0:
+			await _frenar()
+			return true
+		var antes := _t().position
+		await _tic(_de_modo((guia[i] - yo).normalized(), tira) * clampf(falta / 70.0 if i >= guia.size() - 2 else 1.0, 0.3, _prisa()))
+		parado = parado + 1 if _t().position.distance_to(antes) < 0.2 else 0
+		if parado > 40:
+			return false
+	return false
+
+
+## Recto hasta la meta, corrigiendo lo que se vaya de lado.
+func _enfilar(m: Array) -> void:
+	var va := Vector2(m[1]) * (-1.0 if m.size() > 2 and m[2] else 1.0)
+	var parado := 0
+	var sala: int = e.sala
+	for vez in 600:
+		if not sigue() or e.sala != sala:
+			return
+		var falta: Vector2 = m[0] - _t().position
+		var lejos := falta.dot(va)
+		if lejos < 4.0:
+			return
+		var u := _de_modo(_hacia(_t().position, _t().rumbo, m), m.size() > 2 and m[2])
+		var antes := _t().position
+		await _tic(u * clampf(lejos / 60.0, 0.25, _prisa()))
+		parado = parado + 1 if _t().position.distance_to(antes) < 0.2 else 0
+		if parado > 40:
+			return
+
+
 ## Atascado: prueba a apartarse un poco hacia cualquier lado.
 func _soltarse() -> void:
-	var d := Vector2.from_angle(_azar.randi() % 4 * PI / 2)
-	for i in 25:
-		if sigue():
-			await _tic(d)
+	var sale := _azar.randi() % 8
+	var antes := _t().position
+	for d in 8:  # hacia donde se pueda
+		for i in 25:
+			if sigue():
+				await _tic(Vector2.from_angle((sale + d * 3) % 8 * PI / 4))
+		if not _t() is TraspaletaTimon or _t().position.distance_to(antes) > 25:
+			break
 	await _frenar()
 
 
@@ -290,7 +533,7 @@ func a_sala(cual: int) -> bool:
 		var lado: Vector2i = Nave.PASOS[i].lado
 		var delante := Nave.centro_paso(i) - Vector2(lado) * ((150.0 if _t().palet else 70.0) + (45.0 if e.con_toro else 0.0))
 		var aqui: int = e.sala
-		if not await _a_metas([[delante, lado]]):
+		if not await _a_metas([[delante, lado], [delante, -lado, true]] if _t() is TraspaletaTimon else [[delante, lado]]):
 			if e.sala == aqui:
 				await _soltarse()
 			continue
@@ -437,6 +680,8 @@ func jugar(limite := 60 * 60 * 25) -> void:
 					p = null
 			if p == null or p == con_flejes and p.fleje < 1.0 and e._para_precintar(e.FLEJES) == p:
 				esperas += 15
+				if esperas % 1800 == 0:
+					_anota("espera: siguiente %s, con flejes %s %s, en puesto %s, flejes %d, camiones %s" % [p, con_flejes, con_flejes.fleje if con_flejes else -1.0, e.palet_en_puesto(e.FLEJES), e.flejes, e.camiones.fase if e.camiones else ""], [])
 				await esperar(0.25)
 				continue
 			if not await coger(p):

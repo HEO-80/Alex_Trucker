@@ -85,9 +85,9 @@ var _guardar_en := 0.0
 var _explica: Explicaciones
 var _cobro: Cobro  ## Guardado aquí: si no, se borra y el botón COBRAR no hace nada
 var _ver_perdido := 0.0  # segundos que le quedan al aviso de palet perdido
-var _pulsado := 0.0  # segundos con el botón apretado
 var flejes := 0  ## Palets que se pueden precintar en este pedido
-var _herramientas := false
+var _herramientas := false  # y le quedan arreglos
+var agujeros_salas: Array[Vector2] = []  ## Los de los pasillos de las otras salas, sin arreglar
 var _arreglando := Vector2.INF  ## El bache o el hueco que se está arreglando
 var _c_bateria: Contador
 var _obra := {}  # sitio -> de 0 a 1, lo que lleva arreglado
@@ -163,7 +163,7 @@ func _ready() -> void:
 	var semilla := int(Guardado.leer("semilla"))
 	var carga: Array = Guardado.leer("carga").duplicate()
 	_enflejadora = Partida.tiene("maquina_flejes")
-	_herramientas = Partida.tiene("herramientas")
+	_herramientas = Partida.tiene("herramientas") and Guardado.leer("arreglos") > 0
 	flejes = Partida.material("flejes")
 	film = Partida.material("film")
 	_retractiladora = Partida.tiene("retractiladora")
@@ -196,7 +196,7 @@ func _ready() -> void:
 	else:
 		for t in Pedido.palets(pedido, semilla, tiene_toro):
 			tipos.append(Pedido.tipo(t.id))
-		if Pedido.con_camiones(pedido):
+		if Pedido.con_camiones(pedido) and (antes.is_empty() or antes.has("camiones")):
 			muelle.assign([0, 0, 0])
 			camiones = Camiones.new(self, tipos.size(), semilla)
 			add_child(camiones)
@@ -864,7 +864,7 @@ func _maquinas() -> Array[String]:
 
 
 func _crear_maquina(id: String) -> Traspaleta:
-	var t: Traspaleta = {"": AlexAPie, "traspaleta": Traspaleta, "electrica": Electrica, "toro": ToroBarato, "toro_agil": Toro}[id].new()
+	var t: Traspaleta = {"": AlexAPie, "traspaleta": TraspaletaTimon, "electrica": Electrica, "toro": ToroBarato, "toro_agil": Toro}[id].new()
 	t.tipo = {"": Ajustes.ALEX, "traspaleta": Ajustes.TRASPALETA, "electrica": Ajustes.ELECTRICA}.get(id, Ajustes.TORO)
 	return t
 
@@ -1044,8 +1044,7 @@ func _bajarse() -> void:
 
 ## Recta y, si está casi en su plaza o en el recuadro de las baterías, justo en él.
 func _cuadrar(t: Traspaleta) -> void:
-	if t is ToroBarato and t._cabe_a(t.position, Vector2(t.dir).angle()):
-		t.rumbo = Vector2(t.dir).angle()
+	t.cuadrar()
 	if t.palet == null and t.position.distance_to(_plaza(maquina)) < 50 and t.dir.x != 0 and t._cabe_en(_plaza(maquina), t.dir):
 		t.position = _plaza(maquina)
 	elif bateria:
@@ -1058,8 +1057,8 @@ func _sitio_para_bajar(t: Traspaleta) -> Vector2:
 	var vale := func(p: Vector2) -> bool:
 		var r := Rect2(p - Traspaleta.PIES / 2, Traspaleta.PIES)
 		return cabe_a_pie(r) and not suyo.any(func(o: Rect2) -> bool: return o.intersects(r))
-	if not t is Toro and vale.call(t.position + t.tipo.punto_alex(t.dir)):
-		return t.position + t.tipo.punto_alex(t.dir)
+	if not t is Toro and vale.call(t.position + t.pies()):
+		return t.position + t.pies()
 	var mejor := Vector2.INF
 	for lejos in range(24, 110, 6):
 		for i in 16:
@@ -1105,15 +1104,13 @@ func _para_usar() -> Dictionary:
 	var p := traspaleta.position
 	if bateria and sala == Nave.MAQUINAS:
 		return bateria.para_usar(p)
-	if sala != Nave.MUELLE:
-		return {}
-	for sitio: Vector2 in [FLEJES, FILM]:
+	for sitio: Vector2 in [FLEJES, FILM] if sala == Nave.MUELLE else []:
 		var d := (p - sitio).abs()
 		if d.x < 82 and d.y < 60 and _a_mano != sitio and _para_precintar(sitio):
 			return {"verbo": "PRECINTAR", "texto": "PARA PRECINTARLO TÚ: MÁS RÁPIDO", "icono": "rollo_film" if sitio == FILM else "flejadora_mano", "nodo": _para_precintar(sitio), "hacer": func() -> void: _a_mano = sitio}
 	var h := _para_arreglar()
 	if h != Vector2.INF and _arreglando == Vector2.INF:
-		return {"verbo": "ARREGLAR", "texto": "PARA ARREGLARLO", "icono": "caja_herramientas", "nodo": _agujeros[h], "hacer": func() -> void: _arreglando = h}
+		return {"verbo": "ARREGLAR", "texto": "PARA ARREGLARLO: " + ("QUEDA 1 ARREGLO" if int(Guardado.leer("arreglos")) == 1 else "QUEDAN %d ARREGLOS" % Guardado.leer("arreglos")), "icono": "caja_herramientas", "nodo": _agujeros[h], "hacer": func() -> void: _arreglando = h}
 	return {}
 
 
@@ -1182,7 +1179,7 @@ func _ver_botones() -> void:
 		_btn_montar.offset_bottom = -136.0
 		_btn_montar.offset_top = _btn_montar.offset_bottom - _btn_montar.custom_minimum_size.y
 	if _btn_montar.visible:
-		_btn_montar.get_child(0).text = "SUBIR" if id in TOROS else ("COGER" if pie else "BAJAR")
+		_btn_montar.get_child(0).text = "SUBIR" if id in TOROS else ("COGER" if pie else "BAJARSE")
 		_btn_montar.get_meta("icono").texture = DIBUJOS[id]
 	_btn_usar.visible = jugando and not que.is_empty()
 	if que:
@@ -1214,7 +1211,10 @@ func _ver_letrero(que: Dictionary, id: String) -> void:
 		else:
 			var de_bateria: bool = bateria != null and bateria.lleva() == l
 			var vale: bool = bateria.donde(punto) != Vector2.INF if de_bateria else _aqui_se_deja(punto, l)
-			_letrero.poner("horquilla", "BAJAR" if vale and traspaleta.vel.length() < 90.0 else "", Vector2(punto.x, traspaleta.parte_mas_alta() - 40.0))
+			if para_juntar():
+				_letrero.poner("horquilla", "LEVANTAR", Vector2(punto.x, traspaleta.parte_mas_alta() - 40.0))
+				return
+			_letrero.poner("bajar", "BAJAR" if vale and traspaleta.vel.length() < 90.0 else "", Vector2(punto.x, traspaleta.parte_mas_alta() - 40.0))
 
 
 ## Un sitio donde el palet hace falta: en el camión, en lo marcado o en los flejes.
@@ -1361,11 +1361,28 @@ func _pintar_suelo() -> void:
 		l.width = 4
 		l.default_color = Color("d9a934", 0.9)
 		add_child(l)
+	_poner_agujeros_salas()
 	_marcar_puesto(FLEJES)
 	_marcar_puesto(FILM)
 	_texto_suelo("FILM", FILM + Vector2(0, 42))
 	_texto_suelo("FLEJES", FLEJES + Vector2(0, 56))
 	_texto_suelo("PLACAS", ESTANTE + Vector2(0, 66))
+
+
+## Los de los pasillos de los almacenes pequeño y mediano, que son de la nave y no del pedido.
+func _poner_agujeros_salas() -> void:
+	for sala_de_agujero: int in Nave.AGUJEROS:
+		for p: Vector2 in Nave.AGUJEROS[sala_de_agujero]:
+			var sitio := Nave.punto(sala_de_agujero, p)
+			if Guardado.leer("arreglados").any(func(a: Array) -> bool: return Vector2(a[0], a[1]).distance_to(sitio) < 2):
+				add_child(_sprite(load(PARCHE), sitio))
+			else:
+				agujeros_salas.append(sitio)
+				_poner_agujero("hueco", sitio)
+
+
+func factor_suelo(p: Vector2) -> float:
+	return Ajustes.VELOCIDAD_HUECO if agujeros_salas.any(func(h: Vector2) -> bool: return _pisa(p, h)) else super(p)
 
 
 ## El recuadro donde se deja el palet.
@@ -1628,28 +1645,24 @@ func _precintar(delta: float) -> void:
 			Sonido.sonar("palet_colocado")
 
 
-## El bache o el hueco que Alex tiene al alcance, si tiene las herramientas y las manos libres.
+## El bache o el hueco que Alex tiene al alcance, a pie y con las herramientas. Nunca es obligatorio.
 func _para_arreglar() -> Vector2:
-	if not _herramientas or traspaleta.palet or (not a_pie() and palet_en(traspaleta.punto_horquilla())):
+	if not _herramientas or not a_pie():
 		return Vector2.INF
 	var mejor := Vector2.INF
-	if a_pie():
-		for h: Vector2 in huecos + baches:
-			var d := (h - traspaleta.position).abs()
-			if d.x < 76 and d.y < 50 and not _tapado(h) and h.distance_to(traspaleta.position) < mejor.distance_to(traspaleta.position):
-				mejor = h
-		return mejor
-	for h: Vector2 in huecos + baches:
-		var d := (h - traspaleta.punto_horquilla()).abs()
-		if (d.x < 60 and d.y < 42 or _pisa(traspaleta.position, h)) and not _tapado(h):
-			if h.distance_to(traspaleta.position) < mejor.distance_to(traspaleta.position):
-				mejor = h
+	for h: Vector2 in huecos + baches + agujeros_salas:
+		var d := (h - traspaleta.position).abs()
+		if d.x < 76 and d.y < 50 and not _tapado(h) and h.distance_to(traspaleta.position) < mejor.distance_to(traspaleta.position):
+			mejor = h
 	return mejor
 
 
 func _arreglar(sitio: Vector2) -> void:
 	baches.erase(sitio)
 	huecos.erase(sitio)
+	agujeros_salas.erase(sitio)
+	Guardado.sumar("arreglos", -1)
+	_herramientas = Guardado.leer("arreglos") > 0
 	_agujeros[sitio].texture = load(PARCHE)
 	for p in placas:
 		if p.zona == PARTIDA and p.position.distance_to(sitio) < 8:
@@ -1698,10 +1711,17 @@ func _pulsar_accion() -> void:
 	if con_toro and _fallando and -_falla > Ajustes.AVERIA_AVISO and traspaleta.palet == null and palet_en(traspaleta.punto_horquilla()):
 		_averiar()
 		return
-	_arreglando = _para_arreglar()
-	_pulsado = 0.0
-	if _arreglando == Vector2.INF:
-		_usar_horquilla()
+	_usar_horquilla()
+
+
+func _pulsar_subir() -> void:
+	if a_pie() or traspaleta.palet == null or para_juntar():
+		_pulsar_accion()
+
+
+func _pulsar_bajar() -> void:
+	if not a_pie() and traspaleta.palet:
+		traspaleta.usar_horquilla(false)
 
 
 ## La batería del toro no se levanta si está enchufada.
@@ -1715,15 +1735,6 @@ func _usar_horquilla() -> void:
 		traspaleta.usar_horquilla()
 		if traspaleta.palet != p:
 			bateria.cambio.encajada = encajada
-
-
-func _soltar_accion() -> void:
-	if not a_pie():
-		_arreglando = Vector2.INF
-
-
-func _quieto() -> bool:
-	return not a_pie() and _arreglando != Vector2.INF and _pulsado >= Ajustes.TOQUE_CORTO
 
 
 func _tiempo_parado() -> bool:
@@ -1766,7 +1777,7 @@ func _trabajar(delta: float) -> void:
 	_barra.visible = false
 	_barra_film.visible = false
 	_precintar(delta)
-	var espera := _explica.texto != "" or (bateria != null and _tiempo_parado())  # cambiando la batería, los demás esperan
+	var espera := bateria != null and sala == Nave.MAQUINAS and bateria.cambio.en_marcha()  # cambiando la batería, los demás esperan. Una explicación no los para: faltarían palets
 	if cinta and not espera:
 		cinta.tic(delta)
 	if camiones and not espera:
@@ -1774,10 +1785,9 @@ func _trabajar(delta: float) -> void:
 		if camiones.lleno and estado == Estado.JUGANDO:
 			_mirar_si_se_llena(delta)
 	if _arreglando != Vector2.INF:
-		_pulsado += delta
 		if _para_arreglar() != _arreglando:
 			_arreglando = Vector2.INF
-		elif _quieto() or a_pie():
+		else:
 			var avance: float = _obra.get(_arreglando, 0.0) + delta / Ajustes.SEGUNDOS_CEMENTO
 			_obra[_arreglando] = avance
 			_ensenar_barra(_barra, _arreglando - Vector2(-16, 62), avance, "caja_herramientas", 0.45)
@@ -1786,12 +1796,6 @@ func _trabajar(delta: float) -> void:
 				_arreglando = Vector2.INF
 				_barra.visible = false
 	_ver_botones()
-	# El botón cambia de dibujo cuando hay que mantenerlo
-	var icono := "icono_horquilla"
-	if _para_arreglar() != Vector2.INF:
-		icono = "caja_herramientas"
-	_btn_horquilla.get_meta("icono").texture = load("res://assets/sprites/%s.png" % icono)
-	_btn_horquilla.get_child(0).text = "SUBIR / BAJAR" if icono == "icono_horquilla" else "MANTENER"
 
 
 # --- Lo que la máquina pregunta al nivel -------------------------------------
@@ -2329,8 +2333,6 @@ func _objetivo() -> Array[String]:
 		texto += "\nLlena desde el fondo y apila de dos en dos. Los grises, abajo.\nEncima de una torre no se puede poner nada."
 	elif not descarga:
 		texto += "\nEmpieza por el fondo. Después, a la carretera."
-	if _herramientas and not (baches + huecos).is_empty():
-		texto += "\nCon las herramientas, arregla los baches y los huecos."
 	if cinta:
 		texto = "OBJETIVO: con %s, mete en el camión las %d neveras que trae la cinta." % [con_que, tipos.size()]
 		texto += "\nSi la cinta se llena, la primera se cae y se pierde."
@@ -2379,14 +2381,14 @@ func _que_toca() -> Array:
 		return ["PON EL TORO EN SU RECUADRO, MIRANDO HACIA ARRIBA", Bateria.sitio_toro() - Vector2(0, 60)]
 	var nueva := _por_probar()
 	if nueva != "" and traspaleta.palet == null and palets_cargados() == 0:
-		return [("TOCA BAJAR" if Ui.tactil else _con_boton("montar", "PARA BAJARTE")) + " Y VE A LA SALA DE MÁQUINAS A POR " + NOMBRES[nueva], _aparcadas[nueva].position - Vector2(0, 100)]
+		return [("TOCA BAJARSE" if Ui.tactil else _con_boton("montar", "PARA BAJARTE")) + " Y VE A LA SALA DE MÁQUINAS A POR " + NOMBRES[nueva], _aparcadas[nueva].position - Vector2(0, 100)]
 	if con_toro and traspaleta.palet == null and Bateria.avisa() and (Bateria.queda() <= 0.0 or fmod(tiempo, 12.0) < 4.0):
 		return ["TORO SIN BATERÍA: LLÉVALO A CAMBIARLA" if Bateria.queda() <= 0.0 else "QUEDA POCA BATERÍA: LLEVA EL TORO A CAMBIARLA", Bateria.sitio_toro() - Vector2(0, 60)]
 	if maquina == "electrica" and traspaleta.palet == null and Electrica.avisa() and (Electrica.queda() <= 0.0 or fmod(tiempo, 12.0) < 4.0):
 		return ["SIN BATERÍA: DÉJALA CARGANDO Y COGE LA OTRA" if Electrica.queda() <= 0.0 else "QUEDA POCA BATERÍA: DÉJALA CARGANDO EN SU PLAZA", _plaza("electrica") - Vector2(0, 90)]
 	var llevado := traspaleta.palet
 	var delante: Palet = null if llevado else palet_en(traspaleta.punto_horquilla())
-	if traspaleta is ToroBarato and traspaleta.sin_sitio > 0.5:
+	if (traspaleta is ToroBarato or traspaleta is TraspaletaTimon) and traspaleta.sin_sitio > 0.5:
 		return ["AQUÍ NO PUEDE GIRAR: DA MARCHA ATRÁS", Vector2.ZERO]
 	if llevado == null and delante == null and quietos.any(func(o: Palet) -> bool: return o.position.distance_to(traspaleta.punto_horquilla()) < 70):
 		return ["ESE NO HACE FALTA AHORA", Vector2.ZERO]
@@ -2404,8 +2406,6 @@ func _que_toca() -> Array:
 		if delante and delante.tipo.placa:
 			return [_con_horquilla("PARA COGERLA"), Vector2.ZERO]
 		return ["VE A POR UNA PLACA", _placa_libre() - Vector2(0, 150)]
-	if _para_arreglar() != Vector2.INF:
-		return ["MANTÉN PULSADO %s PARA ARREGLARLO" % ("EL BOTÓN" if Ui.tactil else Mando.tecla("horquilla")), Vector2.ZERO]
 	var suelto := llevado if llevado else delante
 	if not descarga and cinta == null and suelto and not suelto.tipo.placa and not suelto.precintado and suelto.casilla.x < 0:
 		if flejes == 0 and _junto_a(FLEJES):
@@ -2422,7 +2422,7 @@ func _que_toca() -> Array:
 	if llevado and not llevado.precintado and llevado.tipo.se_rompe() and _avisa_flejes() and (muelle.is_empty() or (puerta_que_conviene() == 1 and camiones.es_nuestro(1))):
 		var va := _destino(traspaleta.punto_horquilla(), llevado)
 		if va.has("flejes"):
-			return [_con_horquilla("PARA DEJARLO"), Vector2.ZERO]
+			return [_con_bajar("PARA DEJARLO"), Vector2.ZERO]
 		if not va.is_empty() and va.casilla.x >= 0:
 			return ["VA SUELTO: SE ROMPERÁN CAJAS POR EL CAMINO", FLEJES - Vector2(0, 60)]
 		if palet_en_puesto(FLEJES) == null and not (not va.is_empty() and not va.pila.is_empty()):
@@ -2437,7 +2437,7 @@ func _que_toca() -> Array:
 		if d.is_empty() and _no_cabe_de_alto(llevado):
 			return ["TAN ALTO NO CABE EN EL CAMIÓN", Vector2.ZERO]
 		if d.has("antesala") and not _se_cae(d.pila, llevado) and not _aplasta(d.pila, llevado):
-			return [_con_horquilla("PARA APARTARLO AQUÍ"), Vector2.ZERO]
+			return [_con_bajar("PARA APARTARLO AQUÍ"), Vector2.ZERO]
 		if d.is_empty() and Nave.tapa_paso(Rect2(traspaleta.punto_horquilla() - Palet.HUELLA / 2, Palet.HUELLA)):
 			return ["AQUÍ NO: TAPARÍA EL PASO", Vector2.ZERO]
 		if avisa:
@@ -2446,7 +2446,7 @@ func _que_toca() -> Array:
 			if avisa and (_se_cae(d.pila, llevado) or _aplasta(d.pila, llevado)):
 				return ["AHÍ SE CAE: BUSCA OTRO SITIO", donde]
 			if d.zona >= 0 if descarga else d.casilla.x >= 0:
-				return [_con_horquilla("PARA DEJARLO"), Vector2.ZERO]
+				return [_con_bajar("PARA DEJARLO"), Vector2.ZERO]
 		if not descarga and (muelle.is_empty() or puerta_que_conviene() >= 0) and casilla_que_conviene(llevado, maxi(0, puerta_que_conviene())) == NINGUNA and palets.any(func(o: Palet) -> bool: return o.girado and o.casilla.x >= 0):
 			return ["NO CABE: SACA EL CRUZADO Y GÍRALO", Vector2.ZERO]
 		if not muelle.is_empty():
@@ -2561,7 +2561,7 @@ func _que_toca_placa(p: Palet) -> Array:
 	var punto := traspaleta.punto_horquilla()
 	var sitio := _destino_placa(punto, p)
 	if sitio in huecos or sitio in baches:
-		return [_con_horquilla("PARA DEJARLA"), Vector2.ZERO]
+		return [_con_bajar("PARA DEJARLA"), Vector2.ZERO]
 	var mejor := Vector2.INF
 	for h in huecos_sin_tapar():
 		if h.distance_to(punto) < mejor.distance_to(punto):
@@ -2752,6 +2752,7 @@ func _ganar() -> void:
 	estado = Estado.FIN
 	NaveGuardada.borrar()
 	_fin_de_partida()
+	_apuntar_tiempo(true)
 	if descarga:
 		_cobro = Cobro.new(self, _interfaz)
 		var parte := await _cobro.broncas(cajas_rotas)
@@ -2867,6 +2868,7 @@ func bateria_cambiada(c: CambioBateria, carga: float, cargando: bool) -> void:
 	_soltar_dedos()
 	Sonido.sonar("record")
 	var estrellas := c.estrellas()
+	Tiempos.anotar("CAMBIAR LA BATERÍA", c.tiempo, 0.0, true, 0, c.maquina)
 	var filas := [["Tiempo", "%.1f s" % c.tiempo, "icono_tiempo"], ["Fallos", str(c.fallos), "icono_caja_rota"]]
 	var titulo := "¡BATERÍA CAMBIADA!"
 	Guardado.escribir("bateria_jugada", true, false)
@@ -2924,7 +2926,7 @@ func al_comprar(id: String) -> void:
 		"retractiladora":
 			_cambiar_a_retractiladora()
 		"herramientas":
-			_herramientas = true
+			_herramientas = Guardado.leer("arreglos") > 0
 		"fleje":
 			flejes += Ajustes.PAQUETE.fleje[1]
 			_contar(_txt_flejes, flejes)
@@ -2963,7 +2965,18 @@ func _poner_dedo(dedo: int, pos: Vector2) -> void:
 		super(dedo, pos)
 
 
+## Lo que ha tardado, para ajustar los tiempos.
+func _apuntar_tiempo(bien: bool) -> void:
+	var que: String = {"descargar": "DESCARGAR AL ALMACÉN", "traer": "DESCARGAR LOS DE VUELTA", "guardar": "GUARDAR EN ESTANTERÍAS", "preparar": "PREPARAR UN PEDIDO"}.get(trabajo, "DESCARGAR" if descarga else "CARGAR")
+	if camiones:
+		que = "MUELLE LLENO" if camiones.lleno else "DOS CAMIONES"
+	elif cinta:
+		que = "CARGAR NEVERAS"
+	Tiempos.anotar(que, tiempo_total - tiempo, tiempo_total, bien, por_cargar(), maquina)
+
+
 func _perder() -> void:
+	_apuntar_tiempo(false)
 	NaveGuardada.borrar()
 	super()
 

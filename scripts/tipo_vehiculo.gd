@@ -49,6 +49,12 @@ func punto_en(a: float) -> Vector2:
 	return Vector2(cos(a) * palet_lado.x, y * (-palet_arriba.y if y < 0 else palet_abajo.y) + palet_lado.y * absf(cos(a)))
 
 
+## Y dónde va Alex, para el que la lleva andando.
+func alex_en(a: float) -> Vector2:
+	var y := sin(a)
+	return Vector2(cos(a) * alex_lado.x, y * (-alex_arriba.y if y < 0 else alex_abajo.y) + alex_lado.y * absf(cos(a)))
+
+
 func cuerpo_en(a: float) -> Rect2:
 	var de_lado := 1.0 - absf(angle_difference(0.0 if cos(a) >= 0 else PI, a)) / (PI / 2)
 	var recto := cuerpo_arriba if sin(a) < 0 else cuerpo_abajo

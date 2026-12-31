@@ -18,15 +18,19 @@ static func pedir(padre: Control, linea: Dictionary, opciones: Array) -> int:
 
 
 ## La bronca completa: pregunta, excusa y cómo se la toma. Devuelve Llamadas.juzgar().
-static func excusa(padre: Control, id: String) -> Dictionary:
+## `pregunta`: otra distinta de la suya. `remata`: según cómo se la toma, lo que añade al final.
+static func excusa(padre: Control, id: String, pregunta := "", remata := Callable()) -> Dictionary:
 	var x: Dictionary = Llamadas.datos().excusas[id]
 	var p := Llamadas.persona(x.quien)
 	var lista := Llamadas.excusas(id)
 	var enfadado: Dictionary = p.reacciones.mala
-	var i := await pedir(padre, {"nombre": p.nombre, "cara": enfadado.get("cara", p.cara), "tipo": "grito", "texto": x.pregunta},
+	var i := await pedir(padre, {"nombre": p.nombre, "cara": enfadado.get("cara", p.cara), "tipo": "grito", "texto": pregunta if pregunta != "" else x.pregunta},
 		lista.map(func(r: Dictionary) -> String: return r.texto))
 	var j := Llamadas.juzgar(id, lista[i])
-	var d := Dialogo.new([{"nombre": p.nombre, "cara": j.cara, "tipo": "grito" if j.como == "mala" else "habla", "texto": j.texto}])
+	var dice := [{"nombre": p.nombre, "cara": j.cara, "tipo": "grito" if j.como == "mala" else "habla", "texto": j.texto}]
+	if remata.is_valid():
+		dice.append({"nombre": p.nombre, "cara": p.cara, "texto": remata.call(j)})
+	var d := Dialogo.new(dice)
 	padre.add_child(d)
 	if j.gesto != "":
 		d.poner_gesto(j.gesto)

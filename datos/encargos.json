@@ -20,6 +20,31 @@
 		{"cara": "jefe_cara_serio", "texto": "En ese almacén te piden que te lleves 4 palets. Tráelos al taller, y el camión lo aparcas tú."},
 		{"cara": "jefe_cara_serio", "texto": "Otra vez te dan 4 palets para la vuelta. Tráelos enteros."}
 	],
+	"corto_tuberia": [
+		{"cara": "jefe_cara_furioso", "tipo": "grito", "texto": "¡Se ha roto la tubería! Si se mojan los palets, hoy no cargamos. ¡Arréglala!"},
+		{"cara": "jefe_cara_furioso", "tipo": "grito", "texto": "¡Otra vez la tubería! Arréglala antes de cargar, que se mojan los palets."}
+	],
+	"corto_torre": [
+		{"cara": "jefe_cara_sonriente", "texto": "Tu camión llega con retraso. Mientras esperas, a ver cuántas cajas llevas de una vez."},
+		{"cara": "jefe_cara_sonriente", "texto": "El camión vuelve a venir tarde. ¿Hoy llevas más cajas o qué?"}
+	],
+	"corto_moto": [
+		{"cara": "jefe_cara_serio", "texto": "Se ha quedado aquí un paquete que tenía que ir en el camión. El cliente lo quiere ya: llévalo en la moto."},
+		{"cara": "jefe_cara_furioso", "texto": "¡Otro paquete que se queda en tierra! Coge la moto y llévalo."}
+	],
+	"corto_bateria": [
+		{"cara": "jefe_cara_serio", "texto": "El toro se ha quedado sin batería y hoy hace falta. Cámbiala antes de cargar."}
+	],
+	"corto_estanterias": [
+		{"cara": "jefe_cara_serio", "texto": "Han pedido unos palets de las estanterías. Prepáralos mientras llega tu camión."}
+	],
+	"corto_elegir": [
+		{"cara": "jefe_cara_serio", "texto": "Tu camión aún no ha llegado y hay varias cosas por hacer. Elige tú por cuál empiezas."},
+		{"cara": "jefe_cara_serio", "texto": "Hay faena mientras llega el camión. Elige."}
+	],
+	"dos_camiones": [
+		{"cara": "jefe_cara_serio", "texto": "Hoy vienen dos camiones a la vez: vacía el 1 y carga el 2, que es el nuestro."}
+	],
 	"almacen": [
 		{"cara": "jefe_cara_serio", "texto": "Hoy, carga normal. Pero vienen muchos palets cruzados: enderézalos."}
 	],

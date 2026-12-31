@@ -1,7 +1,8 @@
 extends Control
 ## Presenta el minijuego corto que toca entre dos pedidos (cortos.gd) y lo pone en marcha.
 ## Habla el jefe, con las frases de datos/encargos.json,
-## y un cuadro deja empezar o saltarlo. Desde la segunda ronda, se elige.
+## que siempre dice por qué toca ahora. Un cuadro deja empezar y, si ya se ha jugado antes, saltarlo.
+## Desde la segunda ronda, se elige.
 
 ## Título, explicación y dibujo
 const TITULOS := {
@@ -35,6 +36,7 @@ func _ready() -> void:
 	add_child(_interfaz)
 	Ui.ajustar_a_zona_segura(_interfaz)
 	if Cortos.cual() == Cortos.ELEGIR:
+		await _hablar(_frase(Cortos.ELEGIR))
 		$Figuras.visible = false
 		_elegir()
 		return
@@ -42,21 +44,27 @@ func _ready() -> void:
 		$Figuras.visible = false
 		_jugar.call_deferred(Cortos.cual())
 		return
-	var frase := _frase(Cortos.cual())
+	await _hablar(_frase(Cortos.cual()))
+	_presentar(Cortos.cual())
+
+
+func _hablar(frase: Dictionary) -> void:
 	$Figuras.visible = not frase.is_empty()
 	if frase:
 		var d := Dialogo.new([frase])
 		_interfaz.add_child(d)
 		await d.terminado
 		d.queue_free()
-	_presentar(Cortos.cual())
 
 
-## El cuadro con EMPEZAR y SALTAR.
+## El cuadro con EMPEZAR y, si no es la primera vez, SALTAR.
 func _presentar(cual: String) -> void:
-	var c := Ui.cuadro(_interfaz, TITULOS[cual][0], [], [["EMPEZAR", func() -> void:
+	var botones := [["EMPEZAR", func() -> void:
 		_interfaz.visible = false
-		_jugar(cual)], ["SALTAR", Cortos.saltar.bind(get_tree())]], -1, false)
+		_jugar(cual)]]
+	if not Cortos.primera_vez():
+		botones.append(["SALTAR", Cortos.saltar.bind(get_tree())])
+	var c := Ui.cuadro(_interfaz, TITULOS[cual][0], [], botones, -1, false)
 	Ui.poner_mensaje(c, TITULOS[cual][1])
 	var dibujo := Ui.imagen(TITULOS[cual][2], Vector2(120, 96))
 	dibujo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -113,21 +121,19 @@ func _enlazar(trabajos: Array, saltar: Control, columnas: int) -> void:
 	saltar.focus_next = trabajos[0].get_path()
 
 
-## La primera vez, la primera frase; después, la otra. Las de aparcar hablan del destino: aquí no
-## valen, y la moto solo tiene la de repetir.
+## Por qué toca ahora: la primera vez, la primera frase; después, la otra. Sin jefe lo dice el cuadro.
 func _frase(cual: String) -> Dictionary:
-	if Partida.propio() or cual in ["aparcar", "camion"] or (cual == "moto" and not Guardado.leer("moto_jugada")):
+	if Partida.propio():
 		return {}
-	var frases: Array = JSON.parse_string(FileAccess.get_file_as_string("res://datos/encargos.json")).get(cual, [])
+	var todas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://datos/encargos.json"))
+	var frases: Array = todas.get("corto_" + cual, todas.get(cual, []))
 	if frases.is_empty():
 		return {}
-	if cual in Existencias.TRABAJOS:
-		var ya: bool = cual in Guardado.leer("explicado")
-		if not ya:
-			Guardado.escribir("explicado", Guardado.leer("explicado") + [cual])
-		return frases[-1 if ya else 0].merged({"nombre": "JEFE"})
-	var otra: bool = Guardado.leer({"tuberia": "averia_jugada", "torre": "torre_jugada"}.get(cual, "moto_jugada"))
-	return frases[-1 if otra else 0].merged({"nombre": "JEFE"})
+	var clave := cual if cual in Existencias.TRABAJOS else "corto_" + cual
+	var ya: bool = clave in Guardado.leer("explicado")
+	if not ya:
+		Guardado.escribir("explicado", Guardado.leer("explicado") + [clave])
+	return frases[-1 if ya else 0].merged({"nombre": "JEFE"})
 
 
 func _jugar(cual: String) -> void:

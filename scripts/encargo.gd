@@ -28,6 +28,9 @@ static func lineas(n: int) -> Array:
 	if que == "averia":
 		que = Averia.toca(n, 0)
 	var frases: Array = JSON.parse_string(FileAccess.get_file_as_string(ARCHIVO)).get(que, [])
+	if Pedido.dos_camiones(n):  # lo del propio pedido y, además, lo del muelle
+		var todas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ARCHIVO))
+		return (frases.slice(0, 1) + todas.dos_camiones).map(func(x: Dictionary) -> Dictionary: return x.merged({"nombre": "JEFE"}))
 	if frases.is_empty():
 		return []
 	var f: Dictionary = frases[0] if v == 0 or frases.size() == 1 else frases[1 + (v - 1) % (frases.size() - 1)]

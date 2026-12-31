@@ -92,9 +92,14 @@ func recta() -> bool:
 	return absf(angle_difference(rumbo, Vector2(dir).angle())) < deg_to_rad(25)
 
 
-func usar_horquilla() -> void:
+func cuadrar() -> void:
+	if _cabe_a(position, Vector2(dir).angle()):
+		rumbo = Vector2(dir).angle()
+
+
+func usar_horquilla(junta := true) -> void:
 	var llevaba := palet
-	super()
+	super(junta)
 	if llevaba and palet != llevaba and not llevaba.tipo.placa and not lleva(llevaba):
 		_dejado = llevaba
 

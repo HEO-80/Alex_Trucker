@@ -388,10 +388,10 @@ func que_toca() -> Array:
 	var maquina := "" if a_pie else "BÁJATE Y "
 	if l:
 		if _cargada(l) and suya == null:
-			return [_boton("PARA DEJARLA EN EL TORO") if donde(nivel.traspaleta.punto_horquilla()) == dentro() else "MÉTELA EN EL TORO POR LA DERECHA, HASTA LA LUZ VERDE", lado]
+			return [nivel._con_bajar("PARA DEJARLA EN EL TORO") if donde(nivel.traspaleta.punto_horquilla()) == dentro() else "MÉTELA EN EL TORO POR LA DERECHA, HASTA LA LUZ VERDE", lado]
 		for i in 2:
 			if en_sitio(i) == null:
-				return [_boton("PARA BAJARLA AQUÍ") if donde(nivel.traspaleta.punto_horquilla()) == sitio(i) else "DEJA LA BATERÍA EN EL SITIO LIBRE, BAJO EL CARGADOR", sitio(i) - Vector2(0, 50)]
+				return [nivel._con_bajar("PARA BAJARLA AQUÍ") if donde(nivel.traspaleta.punto_horquilla()) == sitio(i) else "DEJA LA BATERÍA EN EL SITIO LIBRE, BAJO EL CARGADOR", sitio(i) - Vector2(0, 50)]
 	if not a_pie:
 		var delante := en(nivel.traspaleta.punto_horquilla())
 		if delante and not recien_puesta(delante):

@@ -2,12 +2,34 @@
 
 Qué se ha incorporado, por fechas. Salen de git y de la fecha de los archivos. Lo que pone "falta que Héctor lo pruebe" está hecho, pero solo lo ha probado un bot.
 
+## 31-12-2026, falta que Héctor lo pruebe
+
+- Arreglado: en el muelle lleno, un cartel de ayuda a medias paraba a los demás camiones y faltaba un palet que no llegaba a salir
+- Los camiones llegan poco a poco: primero uno, en los pedidos 4 y 5 dos a la vez, y los tres en el 7. Las partidas que ya iban por el 5 siguen con su orden
+- Menos tiempo para todo: cargar, descargar, trabajos del almacén y viajes. En un viaje normal sobran unos 10 segundos
+- El juego apunta lo que se tarda en cada cosa: ESTADÍSTICAS, botón TIEMPOS
+- Cobro: sin propinas, 1 € por segundo que sobra en vez de 2, y 15 € menos por caja rota en vez de 10. El fijo por viaje sube a 530 € para que a Alex le quede lo mismo
+- Con cajas rotas, el jefe pregunta cómo ha sido y dice que se lo descuenta del sueldo
+- Las herramientas dan 2 arreglos, a pie, y luego se compra más material por 60 €. Hay 2 agujeros en el almacén pequeño y 2 en el mediano. Nada de eso es obligatorio
+- Antes de cada minijuego el jefe dice por qué toca. La primera vez no se puede saltar, y en la primera tubería no hay mecánico salvo que se derrame
+- Las partidas se borran desde la lista, con confirmación
+- Teclado en pantalla para el nombre, con el mando y con el dedo
+- Bosque alrededor de la carretera
+- La batería de la traspaleta eléctrica dura lo mismo que la del toro
+- README nuevo, con capturas de ahora y el enlace para jugar en itch.io
+
 ## 30-12-2026, falta que Héctor lo pruebe
 
+- Las dos traspaletas se llevan detrás, con Alex tirando de ellas, y se empujan solo para meterlas. Ya no giran en el sitio: hace falta espacio para maniobrar. En las estanterías y en La Torre siguen como antes
+- Hay 3 segundos más por palet con las traspaletas, y 15 más para las tres estrellas de la batería
+- Un botón sube las palas y otro las baja: A y B en el mando, ESPACIO y X en el teclado. En el móvil sigue siendo uno
+- Neveras: la cinta va el doble de rápida y llega una cada 15 segundos, en vez de cada 21. Ya no se meten debajo de la que se acaba de coger
+- Cobro nuevo: 500 € fijos por viaje y menos por palet. A Alex le quedan unos 300 si va muy mal, 400 a 500 normal y hasta 900 o 1.000 con casi todas las mejoras
 - La batería del toro ya no hay que encajarla justa: una luz verde dice cuándo se puede levantar o dejar, sin llegar al fondo, y se coloca sola. En rojo, si sigue enchufada
 - Dentro del camión, el toro y las traspaletas se paran a la distancia de coger el palet y ya no quedan tapados por él
 - Tienda: la lista baja y sube con lo que se señala, con la rueda o con el dedo, y dos flechas dicen si hay más filas
 - Subirse y bajarse de las máquinas tiene su botón: Y en el mando y F en el teclado, también con carga
+- Al acabar algo, SEGUIR es el primer botón y OTRA VEZ, el segundo
 - El medidor de equilibrio enseña a los lados con qué se endereza, Q y E o LB y RB, y se enciende el que toca
 - Las dos traspaletas y Alex, nuevos en todo el juego, también en la web: hechos en 3D como el toro, en 64 direcciones, y Alex a pie en 32. Giran sin torcerse ni fundirse. Los dibujos de antes están en `arte_original/traspaletas_antiguas/`
 - Toro nuevo en todo el juego, también en la web: hecho en 3D y sacado en 64 direcciones con cel shading. Gira sin parpadear, sin torcerse ni fundirse. También se ve vacío desde cualquier lado y con la puerta de la batería abierta. Los dibujos de antes están en `arte_original/toro_antiguo/`

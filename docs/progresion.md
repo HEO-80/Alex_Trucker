@@ -80,24 +80,25 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 | 1 | Introducción, primer trayecto y traspaleta |
 | 2 | La avería: la tubería |
 | 3 | Marcha atrás. Primera llamada y primeros palets cruzados |
-| 4 | La Torre |
-| 5 | Muelle lleno |
-| 6 | Contrarreloj con la policía: si se para, no se llega a tiempo. Mientras persigue, no hay tráfico |
-| 7 | El paquete urgente, en moto |
+| 4 | La Torre. Dos camiones a la vez: vaciar el 1 y cargar el 2 |
+| 5 | Contrarreloj con la policía: si se para, no se llega a tiempo. Mientras persigue, no hay tráfico. Otra vez dos camiones |
+| 6 | El paquete urgente, en moto |
+| 7 | Muelle lleno, con los tres |
 | 8 | Piquete y el jefe cambia la entrega |
 | 9 | Camiones de la competencia |
 | 10 | Neveras por la cinta. Si se llena, la primera se cae |
 | 11 | Carretera helada: derrapes, placas de hielo, nieve y camiones aparcados |
 | 12 | Curling y despedida del jefe |
 
+- **Los camiones, poco a poco:** primero se descarga y se carga uno; en el 4 y el 5, dos a la vez (`DOS_CAMIONES`); en el 7, los tres. Las partidas que ya iban por el 5 siguen con el orden de antes.
 - **Segunda vuelta y siguientes:** salen todos otra vez, en otro orden, con el jefe o por su cuenta. La primera de una vuelta nunca es la última de la anterior. Neveras, hielo y curling van seguidos. El pedido 1 se repite como un pedido normal con más palets y carretera más larga.
 - **Más difícil en cada vuelta**, hasta la cuarta, que es el tope: menos sitio al aparcar, más tubos, más palets en el muelle, menos tiempo en la moto y en la torre, más piquetes, más competencia, neveras más rápidas, más hielo y más golpes a la carga.
-- **Paga más:** la segunda vuelta, alrededor de un 30 % más por pedido que la primera con las mismas compras. Cada palet paga siempre 70 €, más un 30 % en la segunda, un 45 % en la tercera y un 60 % desde la cuarta.
+- **Paga más:** la segunda vuelta, alrededor de un 30 % más por pedido que la primera con las mismas compras. El viaje y los palets pagan un 30 % más en la segunda, un 45 % en la tercera y un 60 % desde la cuarta.
 - **Llamadas y animales** salen en cualquier viaje. No cuentan como minijuego.
 - **El jefe avisa** al volver al almacén de qué pasa hoy, desde el pedido 2. Frases en `datos/encargos.json`. Por su cuenta no avisa.
 - **Partidas de antes:** siguen con los minijuegos que les falten y luego empiezan otra vuelta.
 - **Curling:** se apunta, se elige la fuerza y se lanza cada nevera hacia tres dianas de 20, 30 y 50 puntos. Cada punto es 1 €. Nunca se pierde.
-- **Neveras:** no se precintan. Con la traspaleta son 6 y con el toro, 10, apiladas.
+- **Neveras:** llega una cada 15 segundos, o cada 12 con el toro, y la cinta corre el doble que antes. No se precintan. Con la traspaleta son 6 y con el toro, 10, apiladas.
 
 ## Entre un pedido y el siguiente
 
@@ -110,7 +111,8 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - Si el pedido ya trae uno propio, cuenta como jugado. Los que traen los dos pedidos siguientes se guardan para entonces. El de un pedido sí puede haber salido ya en la ronda.
 - Si lo que falta no se puede hacer ese día, se repite un trabajo del almacén.
 - Nunca dos iguales seguidos.
-- **Saltar:** siempre se puede. No quita nada. Los trabajos del almacén los hace otro.
+- **Siempre dice por qué toca:** el jefe lo explica antes, también cuando deja elegir. Frases en `datos/encargos.json`, con `corto_` delante. Por su cuenta, lo dice el cuadro.
+- **Saltar:** solo si ya ha salido alguna vez. No quita nada. Los trabajos del almacén los hace otro.
 - **Estanterías:** desactivado con `corto_estanterias` en `ajustes.gd`, hasta que Héctor lo juegue.
 - Se pueden repetir o dejar mal: el pedido sigue. Si sale bien, 20 € al cobrar. La batería paga lo suyo.
 - Policía, llamadas, piquetes, competencia y hielo son cosas del camión: no cuentan.
@@ -129,7 +131,7 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 - **Se recuerda** dónde queda cada palet, con sus flejes y sus cajas rotas. Lo que no toca ese día se ve en su sitio y no se coge.
 - Al cargar, los palets preparados pasan a tener las cajas elegidas.
 - Un palet perdido no tiene castigo ni despido. Si se acaba el tiempo, se repite o lo termina otro.
-- El tiempo es `TRABAJO_BASE` más `TRABAJO_PALET` por palet. Un bot torpe tarda la mitad.
+- El tiempo es `TRABAJO_BASE` más `TRABAJO_PALET` por palet. A un bot torpe con la traspaleta le sobran entre 34 y 63 segundos.
 - Antes del muelle lleno, el almacén pequeño se vacía. Después se quedan hasta 6 palets de los que se apartaron.
 - Con el toro, en las estanterías se entra por detrás: de frente no cabe entre dos filas.
 
@@ -187,12 +189,14 @@ Solo cargar y llevar. La meta es pagar la deuda y ahorrar para el almacén peque
 
 | Vuelta | Máquina | Cómo | Tarda | Tiempo que da |
 |---|---|---|---|---|
-| 1 | Traspaleta | Todo en el muelle | 313 a 315 | 455 |
+| 1 | Traspaleta | Todo en el muelle | 355 | 473 |
 | 1 | Traspaleta | Apartando | 376 | 455 |
-| 2 | Traspaleta | Apartando | 557 a 579, ningún camión perdido | 717 |
+| 2 | Traspaleta | Apartando | 593 a 601, uno perdido | 735 |
 | 2 | Toro ágil | Apartando | 589 a 684, ninguno o uno perdido | 949 |
 | 3 | Traspaleta | Apartando | 575, con 2 perdidos | 853 |
 | 4 | Traspaleta | Apartando | 613 a 653, con 2 perdidos | 931 |
+
+Las de 1 apartando, 3 y 4 son de antes de que las traspaletas giraran como las de verdad.
 
 Desde la segunda vuelta, el bot que no usa la antesala se queda sin sitio y no acaba: lo que se descarga ya no se carga en otro camión y no cabe todo en el muelle.
 
@@ -212,6 +216,8 @@ Desde la segunda vuelta, el bot que no usa la antesala se queda sin sitio y no a
 - **Carga alta:** cuanto más alta, más se mueve, sobre todo al girar. Con el mando a tope, un giro tira unas cajas altas o dos o más palets sin flejes; a medias, aguantan. En recto se aguanta siempre, y con cuatro hay que frenar suave. Con flejes o film se mueve un 40 % menos. Un palet bajo va como siempre. Los valores son `ALTURA_RECTO` y `ALTURA_GIRO`, y se miden con `pruebas/medir_equilibrio.tscn`.
 - **Despacio:** con la C mantenida, todas las máquinas van a la mitad, con un cambio suave. Es lo mismo que la palanca a medias.
 - **Apilar:** con la traspaleta normal, nunca. Con el toro, en el camión caben tres bajos, o uno bajo y uno de cajas altas. En el almacén, hasta cuatro bajos, o dos y uno de cajas altas, para cuando falta sitio. Encima de unas cajas altas, nada. En la parte 2 también podrán la elevadora, la retráctil y, en los pasillos, la trilateral.
+- **Cómo se llevan las traspaletas:** detrás de Alex, con las púas hacia atrás, tirando de ellas. Si se pulsa hacia donde apuntan las púas, Alex se da la vuelta y las empuja, para meterlas en un palet. No giran en el sitio: hay que coger espacio y maniobrar. Solo en la nave: en las estanterías y en La Torre siguen como antes. Los valores son `TIMON_*`, en `ajustes.gd`.
+- **Las palas:** A las sube y B las baja; en el teclado, ESPACIO y X. En el móvil, el mismo botón hace las dos cosas.
 - **Traspaleta eléctrica (400 €):** a la velocidad de la normal, pero acelera, frena y gira mejor. Lleva un palet y lo deja encima de otro: hasta tres bajos, o uno bajo y uno de cajas altas. Su batería dura 360 s moviéndose; a cero va muy lenta. Se carga sola en su plaza de la sala de máquinas, en 150 s, o entera de un pedido a otro si se dejó allí. Si no, el pedido empieza con la normal.
 - **Varios palets juntos:** ver Habilidad.
 - **Cajas desordenadas:** los palets salen con las cajas sueltas y mal puestas. Se queda así: es parte del trabajo.
@@ -253,7 +259,7 @@ Los palets grises pesan 1,4 veces más. Los valores son `PESO_...` en `ajustes.g
 - **En Opciones** se puede poner "Volante": izquierda y derecha del camión, con pedales de acelerar y frenar.
 - **Es viejo:** tarda en girar y en coger velocidad, da un tirón al arrancar y frena largo. Si no se pulsa nada, se va muy poco a poco a la derecha. Las piezas de la tienda lo quitan.
 - **Campo a través:** se sale y se entra por donde se quiera. Por la hierba va al 60 % y la carga se mueve más. Paran los edificios, las vallas, el piquete, los camiones aparcados y los troncos de los árboles. Los matorrales, no.
-- **Árboles y matorrales** a los lados. Personas y animales salen siempre de detrás de un matorral. En la carretera nevada no hay.
+- **Bosque** a los lados, con claros: árboles y matorrales juntos hasta donde alcanza la vista. Personas y animales salen siempre de detrás de un matorral. En la carretera nevada no hay.
 - **Qué rompe cajas:**
   - Curva con el medidor en rojo: una por curva.
   - Susto, si se echa encima de una persona o un animal: una.
@@ -283,7 +289,7 @@ Los palets grises pesan 1,4 veces más. Los valores son `PESO_...` en `ajustes.g
 
 | Quién | Qué pasa |
 |---|---|
-| Jefe | Avisa de piquetes, de propinas y de cambios de entrega. Llama dos veces. No cogerlo cuesta 60 € y 2 méritos |
+| Jefe | Avisa de piquetes y de cambios de entrega. Llama dos veces. No cogerlo cuesta 60 € y 2 méritos |
 | Cliente | Sustituye al jefe en los cambios de entrega cuando Alex va por su cuenta. Llama dos veces y no cogerlo cuesta lo mismo, sin excusas. Sale con la silueta de desconocido |
 | Novia | Tres corazones. Contestar bien da uno y no cogerlo o contestar mal lo quita. A cero, corta y no vuelve a llamar |
 | Amigos | Fiestas: 20 € y Alex se anima. Tras tres plantones seguidos dejan de llamar |
@@ -331,6 +337,7 @@ Una por vuelta: en la primera, la tubería del almacén. Después se turnan la t
 
 - Avisa antes con ruido o humo. El tiempo del pedido se para. Salir al menú no la quita.
 - Arreglarla da 1 mérito. Soltar el líquido antes de tiempo da además 25 € al cobrar.
+- La primera tubería hay que arreglarla: el mecánico solo se ofrece si se derrama.
 - El mecánico cuesta 150 €, que se suman a la deuda. En la carretera llega en su furgoneta y aparca detrás.
 - Con las herramientas, el líquido tarda 12 s más en salir.
 - Los tubos amarillos corren el doble y los azules, la mitad. Las barreras no se mueven.
@@ -377,7 +384,7 @@ Una vez por vuelta, al llegar al destino, hay que meter el camión de culo en el
 
 Alex se baja de la máquina y anda por la nave. Va más rápido que cualquier traspaleta.
 
-- **Subirse y bajarse:** Y en el mando, F en el teclado y, en el móvil, un botón que sale solo. Solo se baja con la máquina parada, fuera del camión y con sitio al lado. Con carga, igual.
+- **Subirse y bajarse:** Y en el mando, F en el teclado y, en el móvil, el botón BAJARSE. Solo se baja con la máquina parada, fuera del camión y con sitio al lado. Con carga, igual.
 - **Usar:** X en el mando, C en el teclado. Lo que se puede usar lleva un borde amarillo.
 - **Ayudas:** encima de lo que se puede tocar, coger o dejar sale un letrero con la tecla y lo que hace: APAGAR, ABRIR, DESENCHUFAR, LEVANTAR... En el móvil, el botón lleva ese mismo nombre. La primera vez que toca cada cosa, el jefe la explica con el juego parado y dice con qué botón: subirse, coger y dejar, descargar y cada paso de la batería. En la sala de máquinas, el botón "!" enseña los pasos del cambio. Las frases están en `scripts/lecciones.gd`.
 - **Las máquinas se quedan donde se dejan**, con su carga y su horquilla, también al cambiar de sala o salir de la partida. Estorban. En la rampa, el camión no sale hasta que se quitan.
@@ -385,7 +392,8 @@ Alex se baja de la máquina y anda por la nave. Va más rápido que cualquier tr
 - **Nunca se queda encerrado:** si una máquina tapa un paso, Alex pasa por donde quepa y se puede subir a ella.
 - **Cada pedido empieza** con la última máquina usada, y las demás, en su plaza. Si hay toro y no se empieza con él, hay 15 segundos más; si además su batería está baja, otros 15.
 - **La primera vez de todas** empieza a pie: el jefe le manda a la sala de máquinas a por la traspaleta y el tiempo espera. Al comprar un toro o la eléctrica, un cartel le manda a por ellos.
-- La eléctrica solo se carga si se deja en su plaza.
+- La eléctrica solo se carga si se deja en su plaza. Dura lo mismo que la del toro.
+- **Arreglar el suelo** nunca es obligatorio y se hace a pie. Las herramientas dan 2 arreglos (`ARREGLOS`); después se compra más material por 60 €. Además de los del muelle, hay 2 agujeros en el almacén pequeño y 2 en el pasillo del mediano (`Nave.AGUJEROS`), y no hace falta taparlos.
 - En el almacén de las estanterías y en La Torre todavía no se baja.
 
 ## El cambio de batería
@@ -399,10 +407,10 @@ La batería del toro dura unos dos pedidos moviéndose y avisa al 20 %. Se cambi
 5. Con la máquina, se levanta la cargada y se mete en el toro hasta que sale la luz verde. No hace falta llegar al fondo: al bajarla se coloca sola.
 6. A pie: enchufarla, cerrar la puerta y encender el toro.
 
-- **Con qué:** la traspaleta normal, la eléctrica u otro toro, si se tiene. La mecánica es la de cada una: la normal y la eléctrica maniobran en poco sitio; el toro es largo y cuesta más.
+- **Con qué:** la traspaleta normal, la eléctrica u otro toro, si se tiene. La mecánica es la de cada una: las traspaletas necesitan sitio para girar; el toro es largo y cuesta más.
 - **La luz:** con las púas debajo de una batería, o con ella donde se puede dejar, se ilumina el sitio en verde, como con los palets. En rojo, si aún está enchufada.
 - **Fallos:** desenchufar o levantar con algo conectado (chispazo, 5 segundos), encender sin enchufar, con la puerta abierta o con una sin carga, y acabar sin dejar la gastada cargando. Si no se deja cargando, la próxima vez no hay ninguna llena y hay que esperar 30 segundos.
-- **Estrellas:** tres, sin fallos y a tiempo; la batería dura entonces un 50 % más. Dos, con un fallo o más despacio. El tiempo depende de la máquina: 60 y 90 segundos con las traspaletas, 110 y 165 con el toro ágil, y 120 y 180 con el barato. Un bot sin fallos tarda 47, 87 y 95. Se cobran 10, 20 o 30 € y 1 mérito. No cuenta en la vuelta de 12.
+- **Estrellas:** tres, sin fallos y a tiempo; la batería dura entonces un 50 % más. Dos, con un fallo o más despacio. El tiempo depende de la máquina: 75 y 110 segundos con las traspaletas, 110 y 165 con el toro ágil, y 120 y 180 con el barato. Un bot sin fallos tarda 53, 87 y 105. Se cobran 10, 20 o 30 € y 1 mérito. No cuenta en la vuelta de 12.
 - Se puede dejar a medias y salir de la partida: todo sigue donde estaba.
 - Suelto, entre pedidos, en RETOS y en PRUEBAS, se juega en la misma sala, sin palets.
 
@@ -443,19 +451,29 @@ Botón RETOS del menú. Cada uno sale cuando ya se ha jugado una vez; el almacé
 
 | Ejemplo, desde el pedido 2 | Euros |
 |---|---|
-| 5 palets entregados | +215 |
+| Viaje hecho | +500 |
+| 5 palets entregados | +248 |
 | Rapidez: te han sobrado 40 s | +80 |
 | 3 cajas rotas | -30 |
-| Total del viaje | 265 |
-| Pago de la deuda (la mitad) | -133 |
-| Para ti | 132 |
-| Deuda pendiente | 4.867 |
+| Total del viaje | 798 |
+| Pago de la deuda (la mitad) | -399 |
+| Para ti | 399 |
+| Deuda pendiente | 4.601 |
 
-Cada palet paga 38 € en el primer pedido y 5 € más en cada uno de la primera vuelta. En las demás, 60 € más lo de la vuelta.
+Cada viaje paga 530 € fijos, y cada palet, 48 € en el primer pedido y 1,50 € más en cada uno de la primera vuelta. En las demás, 48 € más lo de la vuelta, que cuenta también para los 530. Cada segundo que sobra del viaje, 1 €. Las propinas están quitadas de momento (`CON_PROPINAS`).
 
-Cada caja rota descuenta 10 €, y entre todas nunca más de la mitad de lo que pagan los palets: siempre se cobra algo.
+Lo que le queda a Alex en la primera vuelta, después de pagar la deuda, por cálculo:
 
-Medido con el bot el 28-12-2026, jugando cada pedido por separado y sumando:
+| Cómo va | Le quedan por viaje |
+|---|---|
+| Muy mal: pierde un palet, 6 cajas rotas y sin prisa | 344 a 381 € |
+| Normal, sin comprar nada | 397 a 483 € |
+| Con toro, las dos máquinas de precintar y tres piezas | 483 a 699 € |
+| Con todo comprado | 582 a 925 € |
+
+Si se rompen cajas, el jefe pregunta cómo ha sido, Alex se excusa y el jefe dice que se lo descuenta del sueldo. Cada caja rota descuenta 15 €, y entre todas nunca más de la mitad de lo que pagan los palets: siempre se cobra algo.
+
+**De antes de cambiar los pagos el 30-12-2026.** Medido con el bot el 28-12-2026, jugando cada pedido por separado y sumando:
 
 | Cómo se juega | Pedido en el que llega para el almacén |
 |---|---|
@@ -480,6 +498,20 @@ En los 12 primeros, comprando, gana 9.246 €. El toro llega al acabar el pedido
 | 10 | 1.234 € | 617 € |
 | 11 | 1.457 € | 728 € |
 | 12 | 1.558 € | 779 € |
+
+## Los tiempos
+
+**Hecho. Falta que Héctor los pruebe.** Cada cosa tiene su propio reloj, que empieza de cero: descargar, cada trabajo del almacén, cargar y el viaje. Lo que sobra de uno no pasa al siguiente. Medido el 31-12-2026 con el bot torpe:
+
+| Qué | Tarda | Hay |
+|---|---|---|
+| Cargar 6 palets con la traspaleta | 171 a 198 s | 226 s |
+| Descargar 6 donde el cliente, con la traspaleta | 102 a 117 s | 140 s |
+| Dos camiones, con la traspaleta | 263 a 267 s | 314 s |
+| Muelle lleno, con la traspaleta | 437 s | 480 s |
+| Viajes de la primera vuelta, con cuidado y sin tráfico | 35 a 65 s | 14 o 15 s más |
+
+**Lo que tarda Héctor** se apunta solo en `user://tiempos.csv` (`tiempos.gd`) y se ve en ESTADÍSTICAS, con el botón TIEMPOS: veces, mejor, media, última y lo que da el juego. Sirve para ajustarlos.
 
 ## La tienda
 
